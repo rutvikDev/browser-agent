@@ -1,0 +1,391 @@
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import { createPortal } from 'react-dom'
+import { ArrowUp, CalendarClock, Clipboard, ExternalLink, History, MessageSquarePlus, Plus, Settings2, Square, Trash2 } from 'lucide-react'
+import { errorMessage, hostPermission, store, websiteAddressInText, type Template, type Website } from '../data'
+import { suggestMessage } from './suggestions'
+import { ScheduleForm, ScheduleList } from './Scheduler'
+import { routerOrigin, type Job } from './router'
+import { command, draftReference, initialChat, sessionKey, type ChatState, type SavedChat } from './session'
+import { CreateEntry, type EntryKind } from './CreateEntry'
+import { gatewayBase, isChatKey } from './localGateway'
+import { builtInConnection, defaultRemoteGateway, remoteGateway } from './remoteGateway'
+
+function fitComposer(textarea: HTMLTextAreaElement) {
+  textarea.style.height = 'auto'
+  textarea.style.height = textarea.scrollHeight + 'px'
+}
+
+function WorkingStatus({ text }: { text: string }) {
+  return <p className="chat-working" role="status">
+    <span className="chat-loading-dots" aria-hidden="true"><i /><i /><i /></span>
+    <span>{text}</span>
+  </p>
+}
+
+export function RouterSettings({ notify }: { notify: (text: string, error?: boolean) => void }) {
+  const [key, setKey] = useState('')
+  const [stored, setStored] = useState(false)
+  const [provider, setProvider] = useState('local')
+  const [remoteBase, setRemoteBase] = useState(defaultRemoteGateway)
+  const [remoteKey, setRemoteKey] = useState('')
+  const [remoteStored, setRemoteStored] = useState(false)
+  const [managedAvailable, setManagedAvailable] = useState(false)
+  useEffect(() => {
+    void Promise.all([chrome.storage.local.get(['aiProvider', 'remoteGatewayBase']), builtInConnection()]).then(([data, managed]) => {
+      setManagedAvailable(Boolean(managed))
+      const selected = data.aiProvider
+      setProvider(typeof selected === 'string' && ['local', 'openrouter', 'remote', 'managed'].includes(selected) ? selected : managed ? 'managed' : 'local')
+      if (typeof data.remoteGatewayBase === 'string') setRemoteBase(data.remoteGatewayBase)
+    })
+    void chrome.storage.session.get('remoteConnection').then(data => setRemoteStored(Boolean(data.remoteConnection)))
+  }, [])
+  useEffect(() => { void chrome.storage.session.get('routerKey').then(data => setStored(Boolean(data.routerKey))) }, [])
+  async function save(event: FormEvent) {
+    event.preventDefault()
+    try {
+      if (!(await chrome.permissions.request({ origins: [routerOrigin] }))) throw new Error('Chrome access to OpenRouter is required for AI requests.')
+      await chrome.storage.session.set({ routerKey: key.trim() })
+      setStored(true)
+      setKey('')
+      notify('OpenRouter key saved for this browser session.')
+    } catch (error) { notify(errorMessage(error), true) }
+  }
+  async function saveRemote(event: FormEvent) {
+    event.preventDefault()
+    if (!remoteKey.trim()) return
+    try {
+      const { base, origin } = remoteGateway(remoteBase)
+      if (!await chrome.permissions.request({ origins: [origin] })) throw new Error('Chrome access to the remote gateway is required.')
+      await chrome.storage.session.set({ remoteConnection: { base, key: remoteKey.trim() } })
+      await chrome.storage.local.set({ remoteGatewayBase: base, aiProvider: 'remote' })
+      setRemoteBase(base)
+      setRemoteStored(true)
+      setRemoteKey('')
+      notify('Remote FreeLLMAPI connection saved for this browser session.')
+    } catch (error) { notify(errorMessage(error), true) }
+  }
+  return <section className="panel router-settings"><div className="panel-head"><h2>AI connection</h2></div>
+    <div className="editor-body"><label>AI provider<select value={provider} onChange={async e => {
+      const next = e.target.value
+      try { await chrome.storage.local.set({ aiProvider: next }); setProvider(next) }
+      catch (error) { notify(errorMessage(error), true) }
+    }}>{managedAvailable && <option value="managed">Preconfigured FreeLLMAPI</option>}<option value="local">FreeLLMAPI on this PC</option><option value="remote">Remote FreeLLMAPI</option><option value="openrouter">OpenRouter</option></select></label></div>
+    {provider === 'managed' ? <div className="editor-body"><p>FreeLLMAPI is preconfigured for this build.</p></div> :
+    provider === 'local' ? <div className="editor-body grid gap-3"><p>{gatewayBase}</p>
+      <p>The Windows connector uses the installed gateway key. FreeLLMAPI sends chat and selected profile details to an available model. Photos go directly to the selected website.</p>
+      <a className="button secondary" href="http://127.0.0.1:3001/" target="_blank" rel="noreferrer">Open FreeLLMAPI dashboard</a></div> : provider === 'remote' ?
+    <form onSubmit={saveRemote} className="editor-body grid gap-3">
+      <label>Remote API URL<input type="url" required value={remoteBase} onChange={event => setRemoteBase(event.target.value)} /></label>
+      <label>FreeLLMAPI unified key<input type="password" required autoComplete="off" spellCheck={false} value={remoteKey} onChange={event => setRemoteKey(event.target.value)} /></label>
+      <div className="flex flex-wrap gap-2"><button className="button primary" disabled={!remoteKey.trim()}>Save connection</button>
+        {remoteStored && <button type="button" className="button secondary" onClick={async () => {
+          try { await chrome.storage.session.remove('remoteConnection'); setRemoteStored(false); notify('Remote gateway key removed.') }
+          catch (error) { notify(errorMessage(error), true) }
+        }}>Remove remote key</button>}</div>
+      <small>The URL stays saved. Chrome clears the key when the browser session ends.</small>
+    </form> :
+    <form onSubmit={save} className="editor-body grid gap-3">
+      <p>Chat uses OpenRouter’s free-model router. OpenRouter and its model provider receive the conversation, profile and site names, and the selected profile’s details and page field descriptions during a run. Photos go directly to the selected website.</p>
+      <label>{stored ? 'Replace session API key' : 'Session API key'}<input type="password" autoComplete="off" spellCheck={false} value={key} onChange={e => setKey(e.target.value)} /></label>
+      <div className="flex flex-wrap gap-2"><button className="button primary" disabled={!key.trim()}>Save key</button>
+      {stored && <button className="button secondary" type="button" onClick={async () => {
+        try { await chrome.storage.session.remove('routerKey'); setStored(false); notify('Session key removed.') }
+        catch (error) { notify(errorMessage(error), true) }
+      }}>Remove key</button>}</div>
+      <small>Chrome clears this key when the browser session ends.</small>
+    </form>}</section>
+}
+
+export function AssistantChat({ openSettings, openChat, sidebar, popup = false }: { openSettings: () => void; openChat?: () => void; sidebar?: HTMLElement | null; popup?: boolean }) {
+  const [chat, setChat] = useState<ChatState>(initialChat)
+  const [input, setInput] = useState('')
+  const [provider, setProvider] = useState<unknown>('local')
+  const [hasKey, setHasKey] = useState(false)
+  const [hasRemoteKey, setHasRemoteKey] = useState(false)
+  const connected = provider === 'openrouter' ? hasKey : provider === 'remote' ? hasRemoteKey : true
+  const connectLabel = provider === 'remote' ? 'Connect FreeLLMAPI' : 'Connect OpenRouter'
+  const [error, setError] = useState('')
+  const [ready, setReady] = useState(false)
+  const [sending, setSending] = useState(false)
+  const [entry, setEntry] = useState<EntryKind>()
+  const [panel, setPanel] = useState<'add' | 'history' | 'schedules'>()
+  const [schedulePlan, setSchedulePlan] = useState('')
+  const [savedChats, setSavedChats] = useState<SavedChat[]>([])
+  const [notice, setNotice] = useState('')
+  const [profiles, setProfiles] = useState<Template[]>([])
+  const [websites, setWebsites] = useState<Website[]>([])
+  const [showSuggestions, setShowSuggestions] = useState(false)
+  const [aiPrediction, setAiPrediction] = useState<{ draft: string; text: string }>()
+  const [atEnd, setAtEnd] = useState(true)
+  const [composerScroll, setComposerScroll] = useState(0)
+  const log = useRef<HTMLDivElement>(null)
+  const toolsPanel = useRef<HTMLDivElement>(null)
+  const composer = useRef<HTMLTextAreaElement>(null)
+  const submitting = useRef(false)
+  const draftTouched = useRef(false)
+  const busy = chat.phase !== 'idle'
+  const suggestions = showSuggestions && atEnd && !busy && !sending ? suggestMessage(input, profiles, websites) : []
+  const canRank = suggestions.length > 1
+  useLayoutEffect(() => {
+    const textarea = composer.current
+    if (textarea) fitComposer(textarea)
+  }, [input])
+  useLayoutEffect(() => {
+    const textarea = composer.current
+    const editor = textarea?.parentElement
+    if (!textarea || !editor) return
+    let width = editor.clientWidth
+    const observer = new ResizeObserver(() => {
+      if (editor.clientWidth === width) return
+      width = editor.clientWidth
+      fitComposer(textarea)
+    })
+    observer.observe(editor)
+    return () => observer.disconnect()
+  }, [])
+  useEffect(() => {
+    if (!globalThis.chrome?.storage) return
+    let mounted = true
+    const refreshCatalog = () => void store.read().then(({ templates, websites }) => {
+      if (mounted) { setProfiles(templates); setWebsites(websites) }
+    }).catch(e => { if (mounted) setError(errorMessage(e)) })
+    const change = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
+      if (area === 'local' && Object.keys(changes).some(key => /^(template|website):/.test(key))) refreshCatalog()
+      if (area === 'local' && changes.aiProvider) setProvider(changes.aiProvider.newValue)
+      if (area === 'local' && changes.savedAssistantChats) setSavedChats((changes.savedAssistantChats.newValue ?? []) as SavedChat[])
+      if (area !== 'session') return
+      if (changes[sessionKey]) setChat(changes[sessionKey].newValue as ChatState ?? initialChat)
+      if (changes.routerKey) setHasKey(Boolean(changes.routerKey.newValue))
+      if (changes.remoteConnection) setHasRemoteKey(Boolean(changes.remoteConnection.newValue))
+    }
+    chrome.storage.onChanged.addListener(change)
+    void command({ action: 'init' }).then(async () => {
+      refreshCatalog()
+      const [data, settings] = await Promise.all([chrome.storage.session.get([sessionKey, 'routerKey', 'remoteConnection', 'chatDraft']), chrome.storage.local.get(['aiProvider', 'savedAssistantChats'])])
+      if (!mounted) return
+      setChat(data[sessionKey] as ChatState ?? initialChat)
+      setHasKey(Boolean(data.routerKey))
+      setHasRemoteKey(Boolean(data.remoteConnection))
+      setProvider(settings.aiProvider)
+      setSavedChats((settings.savedAssistantChats ?? []) as SavedChat[])
+      if (!draftTouched.current && typeof data.chatDraft === 'string') setInput(data.chatDraft)
+      setReady(true)
+    }).catch(e => { if (mounted) setError(errorMessage(e)) })
+    return () => { mounted = false; chrome.storage.onChanged.removeListener(change) }
+  }, [])
+  useEffect(() => {
+    if (log.current && chat.messages.length) log.current.scrollTop = log.current.scrollHeight
+  }, [chat])
+  useEffect(() => {
+    if ((panel || entry) && log.current && toolsPanel.current) log.current.scrollTop = toolsPanel.current.offsetTop
+  }, [panel, entry])
+  useEffect(() => {
+    if (!ready || !connected || !canRank || input.length > 600 || isChatKey(input)) return
+    let port: chrome.runtime.Port | undefined
+    let cancelled = false
+    const timer = window.setTimeout(() => {
+      port = chrome.runtime.connect({ name: 'draft-completion' })
+      port.onDisconnect.addListener(() => { void chrome.runtime.lastError })
+      port.onMessage.addListener((text: string) => {
+        if (!cancelled) setAiPrediction({ draft: input, text })
+        port?.disconnect()
+      })
+      port.postMessage(input)
+    }, 700)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+      port?.disconnect()
+    }
+  }, [ready, connected, canRank, input])
+  function draft(text: string) {
+    draftTouched.current = true
+    setInput(text)
+    setAiPrediction(undefined)
+    void chrome.storage.session.set({ chatDraft: isChatKey(text) ? '' : text }).catch(e => setError(errorMessage(e)))
+  }
+  async function send(event: FormEvent) {
+    event.preventDefault()
+    if (!ready || !input.trim() || busy || submitting.current) return
+    if (chat.plan.length && /^(?:yes[,]? )?schedule (?:it|this)[.!]?$/i.test(input.trim())) {
+      setSchedulePlan(chat.planId)
+      draft('')
+      return
+    }
+    const creation = /^(?:please\s+)?(?:add|create|save|register)\s+(?:(?:a|an|new|another|one|a new)\s+)?(profile|website|site)(?:\s|[.!?]|$)/i.exec(input.trim())
+    if (creation) {
+      setEntry(creation[1].toLowerCase() === 'profile' ? 'profile' : 'website')
+      setPanel(undefined)
+      return
+    }
+    submitting.current = true
+    setSending(true)
+    setError('')
+    try {
+      if (!connected && draftReference(input) === undefined) throw new Error(connectLabel + ' in Settings to send this message.')
+      await command({ action: 'send', text: input })
+      draft('')
+    } catch (e) { setError(errorMessage(e)) }
+    finally { submitting.current = false; setSending(false) }
+  }
+  async function switchChat(id?: string) {
+    setError('')
+    try {
+      await command(id ? { action: 'restore-chat', id } : { action: 'new-chat' })
+      draft('')
+      setPanel(undefined)
+      setEntry(undefined)
+      setNotice('')
+      openChat?.()
+      composer.current?.focus()
+    } catch (e) { setError(errorMessage(e)) }
+  }
+  async function deleteChat(id: string) {
+    if (!window.confirm('Delete this conversation?')) return
+    try {
+      await command({ action: 'delete-chat', id })
+      if (id === 'current') draft('')
+    } catch (e) { setError(errorMessage(e)) }
+  }
+  async function start(action: 'run' | 'retry', id: string, jobs: Job[]) {
+    setError('')
+    try {
+      const origins = [...new Set(jobs.map(job => hostPermission(job.destination.url).origins[0]))]
+      if (!await chrome.permissions.request({ origins })) throw new Error('Chrome needs access to the selected websites.')
+      await command({ action, id })
+    } catch (e) { setError(errorMessage(e)) }
+  }
+  async function approveDraft(id: string, url: string) {
+    setError('')
+    try {
+      if (!await chrome.permissions.request(hostPermission(url))) throw new Error('Chrome needs access to the draft website.')
+      await command({ action: 'submit-draft', id })
+    } catch (e) { setError(errorMessage(e)) }
+  }
+  async function readWebsite(id: string, url: string) {
+    setError('')
+    try {
+      if (!await chrome.permissions.request(hostPermission(url))) throw new Error('Chrome needs access to read the website.')
+      await command({ action: 'read-website', id })
+    } catch (e) { setError(errorMessage(e)) }
+  }
+  const submitted = chat.rows.filter(row => row.status === 'Submitted').length
+  const currentJob = chat.rows.find(row => row.status === 'Running')
+  const draftToSubmit = chat.draftSubmission
+  const websiteQuestion = chat.websiteQuestion
+  const workflowPrompt = [...chat.messages].reverse().find(message => message.role === 'user')?.content ?? ''
+  const expectsSchedule = /\b(?:schedul\w*|tomorrow|today|later|\d{1,2}:\d{2}|\d{1,2}\s*(?:am|pm)|next\s+(?:week|monday|tuesday|wednesday|thursday|friday|saturday|sunday))\b/i.test(workflowPrompt.replace(websiteAddressInText, ''))
+  const modelChoice = aiPrediction?.draft === input && suggestions.includes(aiPrediction.text) ? aiPrediction.text : undefined
+  const completion = modelChoice ?? suggestions[0]
+  const ghost = completion?.slice(input.length)
+  const current = chat.conversation?.id ?? 'current'
+  const conversations = savedChats.filter(item => item.id !== current)
+  if (chat.messages.length) conversations.push({ id: current, savedAt: chat.conversation?.savedAt ?? '\uffff', title: chat.conversation?.title, messages: chat.messages })
+  const historyRows = conversations.length ? conversations.sort((a, b) => b.savedAt.localeCompare(a.savedAt) || a.id.localeCompare(b.id)).map(item => {
+    const selected = item.id === current && chat.messages.length > 0
+    const title = item.title || 'Untitled conversation'
+    return <div className={'conversation-row' + (selected ? ' current' : '')} key={item.id}>
+      <button aria-current={selected ? 'true' : undefined} disabled={!selected && (busy || sending)} onClick={() => selected ? openChat?.() : void switchChat(item.id)} title={title}>{title}</button>
+      <button className="conversation-delete" aria-label={'Delete ' + title} title="Delete conversation" disabled={busy || sending} onClick={() => void deleteChat(selected ? 'current' : item.id)}><Trash2 size={15} aria-hidden="true" /></button>
+    </div>
+  }) : <p className="conversation-empty">No conversations yet.</p>
+  return <>
+    {sidebar && createPortal(<><button className="conversation-new" disabled={!ready || busy || sending} onClick={() => void switchChat()}><MessageSquarePlus size={17} aria-hidden="true" />New chat</button><h2 className="conversation-heading">Conversations</h2><div className="conversation-list">{historyRows}</div></>, sidebar)}
+    <section className="panel chat-panel">
+      {popup && <div className="panel-head chat-header"><h2><img className="chat-mark" src="./icons/assistant-48.png" alt="" />AI Assistant</h2>
+        <button className="button secondary small chat-dashboard" onClick={() => void chrome.runtime.openOptionsPage().catch(e => setError(errorMessage(e)))}>Dashboard <ExternalLink size={13} /></button>
+        <div className="chat-tools chat-header-actions">
+          <button className="button secondary small" aria-label="Add website or profile" aria-expanded={panel === 'add'} onClick={() => setPanel(panel === 'add' ? undefined : 'add')}><Plus size={14} />Add</button>
+          <button className="button secondary small" aria-expanded={panel === 'history'} onClick={() => setPanel(panel === 'history' ? undefined : 'history')}><History size={14} />Chat history</button>
+          <button className="button secondary small" aria-expanded={panel === 'schedules'} onClick={() => setPanel(panel === 'schedules' ? undefined : 'schedules')}><CalendarClock size={14} />Schedules</button>
+          <button className="button secondary small" disabled={!ready || busy || sending} onClick={() => void switchChat()}><MessageSquarePlus size={14} />New chat</button>
+          <button className="button secondary small" onClick={openSettings}><Settings2 size={14} />{connected ? 'Settings' : connectLabel}</button>
+        </div>
+      </div>}
+      <div className="chat-log" ref={log} role="log" aria-label="Chat conversation" tabIndex={0}>
+        {(panel || entry || notice) && <div ref={toolsPanel}>
+        {panel === 'add' && <div className="chat-tools"><button className="button secondary small" onClick={() => { setEntry('website'); setPanel(undefined) }}>Add website</button><button className="button secondary small" onClick={() => { setEntry('profile'); setPanel(undefined) }}>Add profile</button></div>}
+        {panel === 'history' && <section className="chat-plan"><h3>Saved chats</h3>
+          {historyRows}
+        </section>}
+        {panel === 'schedules' && <ScheduleList onError={setError} />}
+        {entry && <CreateEntry kind={entry} close={() => setEntry(undefined)} saved={message => { setEntry(undefined); draft(''); setNotice(message) }} />}
+        {notice && <p className="notice" role="status">{notice}</p>}
+        </div>}
+        {!chat.messages.length && <div className="chat-empty"><img className="chat-mark" src="./icons/assistant-128.png" alt="" /><h3>What would you like to do?</h3><button type="button" className="button secondary small" onClick={() => { draft("Submit Arjun and Dev's profiles to Casting Profile"); composer.current?.focus() }}>Prepare a casting workflow</button></div>}
+        {chat.messages.map((message, i) => message.jobId && chat.rows.some(row => row.id === message.jobId) ? null : <div className={'chat-message ' + message.role} key={i}><strong>{message.role === 'user' ? 'You' : 'Assistant'}</strong><p>{message.content}</p>{message.role === 'user' && <button className="message-copy" type="button" aria-label="Copy message" title="Copy message" onClick={() => void navigator.clipboard.writeText(message.content).catch(e => setError(errorMessage(e)))}><Clipboard size={13} /></button>}
+          {message.links?.map(site => <div key={site.url}><small>{site.url}</small><button className="button secondary small" onClick={() => void chrome.tabs.create({ url: site.url }).catch(e => setError(errorMessage(e)))}><ExternalLink size={14} />Open website</button></div>)}</div>)}
+        {chat.rows.length > 0 && <section className="chat-results" aria-label="Profile results">
+          <h3>Workflow progress</h3>
+          {chat.rows.some(row => row.job.submit) && <small>{submitted} of {chat.rows.filter(row => row.job.submit).length} confirmed</small>}
+          {chat.rows.map(row => <article className="job-row" key={row.id} aria-label={row.job.profile.name}>
+            <header><strong>{row.job.profile.name}</strong><span className={'badge ' + ({ Submitted: 'completed', 'Needs review': 'review-required', Failed: 'failed', Running: 'running' } as Record<string,string>)[row.status]}>{row.status}</span></header>
+            <small>{row.job.destination.name}</small>
+            {row.status !== 'Running' && row.note && <p>{row.note}</p>}
+            {row.receipt && <blockquote><p>{row.receipt.text}</p><small>{new Date(row.receipt.confirmedAt).toLocaleString()}</small></blockquote>}
+            <div className="chat-tools">
+              {!row.receipt && <button className="link-button" onClick={() => void command({ action: 'view', id: row.id }).catch(e => setError(errorMessage(e)))}>{row.status === 'Draft ready' ? 'Open filled form' : 'Open website'}</button>}
+              {row.retryable && !chat.plan.length && <button className="button secondary small" disabled={busy || !connected} onClick={() => void start('retry', row.id, [row.job])}>Retry profile</button>}
+            </div>
+          </article>)}
+        </section>}
+        {websiteQuestion && <section className="chat-plan" aria-label="Website access">
+          <div><strong>{websiteQuestion.site.name}</strong><small>{websiteQuestion.site.url}</small></div>
+          <button className="button primary" disabled={busy} onClick={() => void readWebsite(websiteQuestion.id, websiteQuestion.site.url)}>Read website</button>
+        </section>}
+        {draftToSubmit && <section className="chat-plan" aria-label="Submit filled form">
+          <h3>Submit filled form</h3>
+          <div><strong>{draftToSubmit.profile}</strong><small>{draftToSubmit.url}</small>
+            {draftToSubmit.filenameOnly && <p>This form sends the photo filename only.</p>}
+          </div>
+          <div className="chat-tools">
+            <button className="button primary" disabled={busy} onClick={() => void approveDraft(draftToSubmit.id, draftToSubmit.url)}>Submit form</button>
+            <button className="button secondary" disabled={busy} onClick={() => void command({ action: 'cancel-draft-submission', id: draftToSubmit.id }).catch(e => setError(errorMessage(e)))}>Cancel</button>
+          </div>
+        </section>}
+        {chat.plan.length > 0 && <div className="chat-plan"><h3>Proposed workflow</h3>
+          {chat.plan.map(job => <div key={job.profile.id + job.destination.url}><strong>{job.profile.name} · {job.submit ? 'Fill and submit' : 'Fill for review'}</strong><small>{job.destination.url}</small><p>{job.instructions || 'Use the saved profile details and matching photos.'}</p>
+            {job.details.map(detail => <p key={detail.id}>{detail.label} · {detail.value}</p>)}</div>)}
+          <div className="chat-tools">
+            <button className="button primary" disabled={busy || !connected} onClick={() => void start('run', chat.planId, chat.plan)}>Run workflow</button>
+            <button className="button secondary" aria-expanded={expectsSchedule || schedulePlan === chat.planId} onClick={() => setSchedulePlan(chat.planId)}>Schedule</button>
+            <button className="button secondary small" onClick={() => void command({ action: 'cancel-plan', id: chat.planId }).catch(e => setError(errorMessage(e)))}>Cancel</button>
+          </div>
+          {(expectsSchedule || schedulePlan === chat.planId) && <ScheduleForm key={chat.planId} planId={chat.planId} jobs={chat.plan} prompt={workflowPrompt} done={() => { setSchedulePlan(''); setPanel('schedules') }} />}
+        </div>}
+        {(busy || sending) && <WorkingStatus text={currentJob?.note || (chat.phase === 'running' ? 'Preparing the workflow…' : 'Preparing your response…')} />}
+      </div>
+      <form className="chat-compose" onSubmit={send}>
+        {error && <p className="notice error" role="alert">{error}</p>}
+        <div className="chat-input">
+          <div className="chat-editor">
+          {ghost?.trim() && <div className="chat-ghost" aria-hidden="true"><div style={{ transform: 'translateY(-' + composerScroll + 'px)' }}><span>{input}</span>{ghost}</div></div>}
+          <textarea aria-label="Message" aria-autocomplete="inline"
+          ref={composer} rows={1} value={input} onBlur={() => setShowSuggestions(false)}
+          onScroll={event => setComposerScroll(event.currentTarget.scrollTop)}
+          onSelect={event => setAtEnd(event.currentTarget.selectionStart === event.currentTarget.value.length)}
+          onChange={event => { draft(event.target.value); setShowSuggestions(true); setAtEnd(event.target.selectionStart === event.target.value.length) }} placeholder="Ask a question or request a workflow…"
+          onKeyDown={event => {
+            if (event.nativeEvent.isComposing || event.keyCode === 229) return
+            if (ghost?.trim() && event.key === 'Escape') {
+              event.preventDefault()
+              setShowSuggestions(false)
+            } else if (completion && ghost?.trim() && event.key === 'Tab' && !event.shiftKey) {
+              event.preventDefault()
+              draft(completion)
+              setAtEnd(true)
+            } else if (event.key === 'Enter' && !event.shiftKey) {
+              event.preventDefault()
+              if (event.repeat) return
+              event.currentTarget.form?.requestSubmit()
+            }
+          }} />
+          </div>
+          <button className="button primary" aria-label="Send" title="Send" disabled={!ready || busy || sending || !input.trim()}><ArrowUp size={18} /></button></div>
+        <div className="chat-compose-footer"><small>{ghost?.trim() ? 'Tab to accept · Enter to send' : 'Enter to send · Shift+Enter for a new line'}</small>
+          {busy && <button className="button secondary" type="button" onClick={() => void command({ action: 'stop' }).catch(e => setError(errorMessage(e)))}><Square size={14} />Stop</button>}
+        </div>
+      </form>
+    </section>
+  </>
+}

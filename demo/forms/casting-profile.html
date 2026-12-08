@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Casting Profile</title>
+  <link rel="stylesheet" href="./profile.css">
+  <script src="./form.js" defer></script>
+</head>
+<body>
+  <main>
+    <nav aria-label="Demo forms"><a href="/">All demo forms</a><a href="./performer-intake">Performer Intake</a></nav>
+    <header>
+      <h1>Casting Profile</h1>
+      <p>Add your performer details and three photos. All fields are required.</p>
+    </header>
+    <form method="post" enctype="multipart/form-data" data-profile-demo>
+      <fieldset>
+        <legend>Profile details</legend>
+        <div class="form-grid">
+          <label class="wide">Full name<input name="contact" autocomplete="name" required></label>
+          <label>Age in years<input name="years" type="number" min="18" max="120" required></label>
+          <label>Gender<select name="identity" required>
+            <option value="">Select an option</option><option value="woman">Female</option><option value="man">Male</option><option value="other">Other</option><option value="undisclosed">Prefer not to say</option>
+          </select></label>
+          <label>Occupation<select name="work" required>
+            <option value="">Select an option</option><option value="screen_actor">Actor</option><option value="screen_actress">Actress</option><option value="other">Other</option>
+          </select></label>
+          <label>Based in<input name="home_base" required></label>
+          <label>Spoken languages<input name="spoken" required></label>
+          <label>Performance skills<input name="performance" required></label>
+          <label class="wide">About you<textarea name="introduction" rows="4" required></textarea></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Photos</legend>
+        <div class="form-grid photos">
+          <label>Profile picture
+            <span class="photo-tile"><img alt="" hidden><input name="closeup_file" type="file" accept="image/*" required></span>
+          </label>
+          <label>Waist-up portrait
+            <span class="photo-tile"><img alt="" hidden><input name="medium_file" type="file" accept="image/*" required></span>
+          </label>
+          <label>Full-body photo
+            <span class="photo-tile"><img alt="" hidden><input name="standing_file" type="file" accept="image/*" required></span>
+          </label>
+        </div>
+      </fieldset>
+      <button type="submit">Submit casting profile</button>
+      <p id="result" role="status"></p>
+    </form>
+    <section aria-labelledby="recent-heading"><h2 id="recent-heading">Recent uploads</h2><div id="recent-profiles"></div></section>
+  </main>
+</body>
+</html>

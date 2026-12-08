@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Performer Intake</title>
+  <link rel="stylesheet" href="./profile.css">
+  <script src="./form.js" defer></script>
+</head>
+<body>
+  <main>
+    <nav aria-label="Demo forms"><a href="/">All demo forms</a><a href="./casting-profile">Casting Profile</a></nav>
+    <header>
+      <h1>Performer Intake</h1>
+      <p>Enter your casting information and attach three JPEG or PNG photos. All fields are required.</p>
+    </header>
+    <form method="post" enctype="multipart/form-data" data-profile-demo>
+      <fieldset>
+        <legend>Performer details</legend>
+        <div class="form-grid">
+          <label class="wide">Performer name<input name="credit" autocomplete="name" required></label>
+          <label>Years old<input name="age_years" type="number" min="18" max="120" required></label>
+          <label>Sex<select name="demographic" required>
+            <option value="">Select an option</option><option value="f">Female</option><option value="m">Male</option><option value="other">Other</option><option value="undisclosed">Prefer not to say</option>
+          </select></label>
+          <fieldset class="wide choices">
+            <legend>Acting role</legend>
+            <label><input name="casting_role" type="radio" value="a" required> Actor</label>
+            <label><input name="casting_role" type="radio" value="b"> Actress</label>
+            <label><input name="casting_role" type="radio" value="c"> Other</label>
+          </fieldset>
+          <label>Current city<input name="residence" required></label>
+          <label>Languages spoken<input name="fluency" required></label>
+          <label class="wide">Talents<input name="abilities" required></label>
+          <label class="wide">Artist biography<textarea name="statement" rows="4" required></textarea></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Casting photos</legend>
+        <div class="form-grid photos">
+          <label>Casting headshot
+            <span class="photo-tile"><img alt="" hidden><input name="shot_a" type="file" accept=".jpg,.jpeg,.png" required></span>
+          </label>
+          <label>Mid-length photo
+            <span class="photo-tile"><img alt="" hidden><input name="shot_b" type="file" accept=".jpg,.jpeg,.png" required></span>
+          </label>
+          <label>Head-to-toe photo
+            <span class="photo-tile"><img alt="" hidden><input name="shot_c" type="file" accept=".jpg,.jpeg,.png" required></span>
+          </label>
+        </div>
+      </fieldset>
+      <button type="submit">Submit performer intake</button>
+      <p id="result" role="status"></p>
+    </form>
+    <section aria-labelledby="recent-heading"><h2 id="recent-heading">Recent uploads</h2><div id="recent-profiles"></div></section>
+  </main>
+</body>
+</html>
