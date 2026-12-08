@@ -1,7 +1,7 @@
 import { store, errorMessage, hostPermission, type Activity } from './data'
 import { seedCastingProfiles } from './casting'
 import { mediaStore } from './media'
-import { answerFromSite, askRouter, interpret, type Destination, type Job } from './assistant/router'
+import { answerFromSite, askRouter, interpret, type Destination, type Job, type Message } from './assistant/router'
 import { isChatKey } from './assistant/localGateway'
 import { executeJob, recoverAssistantRuns, submitPreparedDraft } from './assistant/runner'
 import { confirmsWorkflow, draftReference, initialChat, sessionKey, type ChatState, type ChatCommand, type JobRow, type SavedChat } from './assistant/session'
@@ -44,6 +44,10 @@ chrome.runtime.onConnect.addListener(port => {
     } catch { /* Local suggestions remain available when inference fails. */ }
   })
 })
+
+function appendMessage(message: Omit<Message, 'sentAt'>) {
+  state.messages.push({ ...message, sentAt: new Date().toISOString() })
+}
 
 function persist() {
   const snapshot = structuredClone(state)
@@ -116,7 +120,7 @@ async function initialize() {
         else Object.assign(row, { status: 'Needs review', note: 'The browser interrupted this job. Check the website for its outcome.', retryable: false })
       }
     }
-    state.messages.push({ role: 'assistant', content: 'The browser interrupted the previous request. ' + state.rows.map(describe).join(' ') })
+    appendMessage({ role: 'assistant', content: 'The browser interrupted the previous request. ' + state.rows.map(describe).join(' ') })
     state.phase = 'idle'
     await persist()
   }
@@ -153,7 +157,7 @@ async function answerWebsiteQuestion(site: Destination, signal: AbortSignal) {
   signal.throwIfAborted()
   const result = await answerFromSite(state.messages, templates, websites, site, content, signal)
   signal.throwIfAborted()
-  state.messages.push({ role: 'assistant', content: result.reply, links: result.links })
+  appendMessage({ role: 'assistant', content: result.reply, links: result.links })
 }
 
 async function runScheduled(name: string) {
@@ -218,7 +222,7 @@ async function runRows(rows: JobRow[], signal: AbortSignal) {
     try { row.job = await rememberJob(row.job) }
     catch (error) {
       Object.assign(row, { status: 'Failed', note: errorMessage(error), retryable: false })
-      state.messages.push({ role: 'assistant', content: describe(row), jobId: row.id })
+      appendMessage({ role: 'assistant', content: describe(row), jobId: row.id })
       await persist()
       continue
     }
@@ -232,7 +236,7 @@ async function runRows(rows: JobRow[], signal: AbortSignal) {
       void persist().catch(console.error)
     }, state.conversation?.id)
     Object.assign(row, { status: result.status, note: result.text, retryable: result.retryable, tabId: result.tabId, receipt: 'receipt' in result ? result.receipt : undefined })
-    state.messages.push({ role: 'assistant', content: describe(row), jobId: row.id })
+    appendMessage({ role: 'assistant', content: describe(row), jobId: row.id })
     await persist()
     if (row.receipt || (row.retryable && result.status !== 'Needs review')) await closeTemporaryTab(row)
   }
@@ -254,19 +258,19 @@ async function offerDraftSubmission(conversationId: string, reference: string, s
     const content = matches.length > 1
       ? 'There are multiple matching drafts in this chat. Use Open filled form to review and submit the intended tab.'
       : 'There is no matching filled form linked to this chat. Run the fill workflow to prepare a new draft.'
-    state.messages.push({ role: 'assistant', content })
+    appendMessage({ role: 'assistant', content })
     return
   }
   const entry = matches[0]
   if (entry.status === 'Completed' || entry.error || entry.assistantRunning) {
-    state.messages.push({ role: 'assistant', content: entry.status === 'Completed'
+    appendMessage({ role: 'assistant', content: entry.status === 'Completed'
       ? 'The form for ' + entry.template + ' was already submitted and confirmed by the website.'
       : 'A submission may already have been attempted. Check the original website tab for its outcome.' })
     return
   }
   const draft = entry.draft!
   state.draftSubmission = { id: entry.id, profile: entry.template, url: draft.url, filenameOnly: Boolean(draft.action.filenameOnly && entry.attachedImages) }
-  state.messages.push({ role: 'assistant', content: 'An open draft is linked to ' + entry.template + '. Review it below before submitting.' })
+  appendMessage({ role: 'assistant', content: 'An open draft is linked to ' + entry.template + '. Review it below before submitting.' })
 }
 
 async function perform(work: (signal: AbortSignal) => Promise<void>, controller: AbortController, conversationToName?: string) {
@@ -274,7 +278,7 @@ async function perform(work: (signal: AbortSignal) => Promise<void>, controller:
     await work(controller.signal)
   } catch (error) {
     const note = controller.signal.aborted ? 'Stopped.' : errorMessage(error)
-    state.messages.push({ role: 'assistant', content: note })
+    appendMessage({ role: 'assistant', content: note })
     for (const row of state.rows) {
       if (row.status === 'Queued') Object.assign(row, { status: 'Stopped', note: 'This job had not started.', retryable: true })
       if (row.status === 'Running') Object.assign(row, { status: 'Needs review', note: 'Check the website for the result. ' + note, retryable: false })
@@ -363,7 +367,7 @@ async function handle(request: ChatCommand) {
       }
       if (state.plan !== jobs) return
       state.plan = []
-      state.messages.push({ role: 'assistant', content: 'Scheduled ' + entries.length + (entries.length === 1 ? ' run.' : ' runs.') })
+      appendMessage({ role: 'assistant', content: 'Scheduled ' + entries.length + (entries.length === 1 ? ' run.' : ' runs.') })
       await persist()
     })
     return
@@ -399,9 +403,9 @@ async function handle(request: ChatCommand) {
     state.conversation ??= { id: crypto.randomUUID(), savedAt: new Date().toISOString() }
     const conversationId = state.conversation.id
     const reference = draftReference(text)
-    state.messages.push({ role: 'user', content: text })
+    appendMessage({ role: 'user', content: text })
     if (state.planId && state.plan.length && confirmsWorkflow(text)) {
-      state.messages.push({ role: 'assistant', content: 'Your workflow is ready. Choose Run workflow or Schedule.' })
+      appendMessage({ role: 'assistant', content: 'Your workflow is ready. Choose Run workflow or Schedule.' })
       await persist()
       return
     }
@@ -427,10 +431,10 @@ async function handle(request: ChatCommand) {
         const site = result.readSite
         if (await chrome.permissions.contains(hostPermission(site.url))) return answerWebsiteQuestion(site, signal)
         state.websiteQuestion = { id: crypto.randomUUID(), site }
-        state.messages.push({ role: 'assistant', content: `Allow access to ${site.name} so I can read the page and answer your question.` })
+        appendMessage({ role: 'assistant', content: `Allow access to ${site.name} so I can read the page and answer your question.` })
         return
       }
-      state.messages.push({ role: 'assistant', content: result.reply, links: result.links,
+      appendMessage({ role: 'assistant', content: result.reply, links: result.links,
         awaitingProfileFor: result.awaitingProfileFor, catalogTopic: result.catalogTopic })
       state.plan = result.jobs
       state.planId = crypto.randomUUID()
@@ -458,7 +462,7 @@ async function handle(request: ChatCommand) {
         if (result.receipt) row.job = { ...row.job, submit: true }
         Object.assign(row, { status: result.status, note: result.text, receipt: result.receipt, retryable: false })
       }
-      state.messages.push({ role: 'assistant', content: row ? describe(row) : selection.profile + ' — ' + result.text, jobId: row?.id })
+      appendMessage({ role: 'assistant', content: row ? describe(row) : selection.profile + ' — ' + result.text, jobId: row?.id })
     }
   } else if (request.action === 'run' || request.action === 'retry') {
     let rows: JobRow[]

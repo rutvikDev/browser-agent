@@ -10,8 +10,10 @@ function Popup() {
   return settings
     ? <div className="popup-settings">
         <button className="link-button" onClick={() => { setSettings(false); setMessage('') }}><ArrowLeft size={15} />Back to chat</button>
-        <RouterSettings notify={setMessage} />
-        {message && <p role="status">{message}</p>}
+        <div className="popup-settings-content">
+          <RouterSettings notify={setMessage} />
+          {message && <p role="status">{message}</p>}
+        </div>
       </div>
     : <AssistantChat popup openSettings={() => setSettings(true)} />
 }

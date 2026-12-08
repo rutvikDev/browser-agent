@@ -1,9 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { ExternalLink, FileText, Globe, ImagePlus, Plus, Trash2 } from 'lucide-react'
-import { Editor, Empty, Heading, MediaAsset } from './components'
-import { errorMessage, fieldTypes, hostPermission, store, websiteUrl, type Template, type Website } from './data'
-import { mediaStore, sizeLabel, type Media } from './media'
-import { useSchedules } from './assistant/Scheduler'
+import { ExternalLink, Globe, Plus, Trash2 } from 'lucide-react'
+import { Editor, Empty, Heading } from './components'
+import { errorMessage, hostPermission, store, websiteUrl, type Website } from './data'
 
 type Notify = (message: string, error?: boolean) => void
 
@@ -95,90 +93,5 @@ export function Websites({ records, notify }: { records: Website[]; notify: Noti
         </div>
       </article>)}
     </section>
-  </>
-}
-
-export function Templates({ records, media, notify }: { records: Template[]; media: Media[]; notify: Notify }) {
-  const schedules = useSchedules()
-  const [draft, setDraft] = useState<Template>()
-  const [busy, setBusy] = useState(false)
-  async function save(event: FormEvent) {
-    event.preventDefault()
-    if (!draft || busy) return
-    setBusy(true)
-    try {
-      const name = draft.name.trim()
-      const fields = draft.fields.map(field => ({ ...field, label: field.label.trim() }))
-      if (!name || fields.some(field => !field.label)) throw new Error('Enter a name for the template and each field.')
-      await store.save('template', { ...draft, name, fields })
-      setDraft(undefined)
-      notify('Template saved.')
-    } catch (error) { notify(errorMessage(error), true) }
-    finally { setBusy(false) }
-  }
-  return <>
-    <Heading title="Data Template Master" description="Save reusable values and attach references from your media library." action={<button className="button primary" onClick={() => setDraft({ id: crypto.randomUUID(), name: '', fields: [] })}><Plus size={18} /> New template</button>} />
-    {draft && <Editor title={records.some(item => item.id === draft.id) ? 'Edit template' : 'New template'} onClose={() => setDraft(undefined)}>
-      <form className="editor-body grid gap-4" onSubmit={save}>
-        <label>Template name<input autoFocus required value={draft.name} onChange={event => setDraft({ ...draft, name: event.target.value })} /></label>
-        {draft.fields.map((field, index) => {
-          const update = (changes: Partial<typeof field>) => setDraft({ ...draft, fields: draft.fields.map(item => item.id === field.id ? { ...item, ...changes } : item) })
-          const isMedia = field.type === 'Image' || field.type === 'Video'
-          const options = media.filter(item => item.file.type.startsWith(`${field.type.toLowerCase()}/`))
-          return <div className="field-editor" key={field.id}>
-            <label>Field name<input aria-label={`Field ${index + 1} name`} required value={field.label} onChange={event => update({ label: event.target.value })} placeholder="e.g. Description" /></label>
-            <label>Type<select aria-label={`Field ${index + 1} type`} value={field.type} onChange={event => update({ type: event.target.value as typeof field.type, value: '' })}>{fieldTypes.map(type => <option key={type}>{type}</option>)}</select></label>
-            <label>Saved value{isMedia ? <select value={field.value} onChange={event => update({ value: event.target.value })}>
-              <option value="">Select a library file</option>{field.value && !options.some(item => item.id === field.value) && <option value={field.value}>Removed file</option>}{options.map(item => <option value={item.id} key={item.id}>{item.file.name}</option>)}
-            </select> : field.type === 'Checkbox' ? <select value={field.value} onChange={event => update({ value: event.target.value })}><option value="">Choose</option><option value="true">Checked</option><option value="false">Unchecked</option></select> : field.type === 'Text' ? <textarea rows={1} value={field.value} onChange={event => update({ value: event.target.value })} /> : <input type={field.type.toLowerCase()} step={field.type === 'Number' ? 'any' : undefined} value={field.value} onChange={event => update({ value: event.target.value })} />}</label>
-            <button className="icon-button danger" type="button" aria-label={`Remove field ${index + 1}`} onClick={() => setDraft({ ...draft, fields: draft.fields.filter(item => item.id !== field.id) })}><Trash2 size={17} /></button>
-          </div>
-        })}
-        <div className="flex flex-wrap gap-2"><button type="button" className="button secondary" onClick={() => setDraft({ ...draft, fields: [...draft.fields, { id: crypto.randomUUID(), label: '', type: 'Text', value: '' }] })}><Plus size={17} /> Add field</button><button className="button primary" disabled={busy}>Save template</button></div>
-      </form>
-    </Editor>}
-    <section className="panel">
-      {!records.length && <Empty>No saved templates.</Empty>}
-      {records.map(template => <article key={template.id} className="record">
-        <span className="tile-icon mint"><FileText size={20} /></span><div className="record-info"><h3>{template.name}</h3><p>{template.fields.length} {template.fields.length === 1 ? 'field' : 'fields'} · {template.fields.filter(field => ['Image', 'Video'].includes(field.type) && field.value).length} media references</p>
-          <p>{schedules.filter(item => item.status === 'pending' && item.jobs.some(job => job.profile.id === template.id)).length} pending schedules</p></div>
-        <button className="button secondary small" onClick={() => setDraft(template)}>Edit</button>
-        <button className="icon-button danger" aria-label={`Delete ${template.name}`} onClick={async () => {
-          if (!window.confirm(`Delete ${template.name}?`)) return
-          try {
-            await store.remove('template', template.id)
-            if (draft?.id === template.id) setDraft(undefined)
-          } catch (error) { notify(errorMessage(error), true) }
-        }}><Trash2 size={17} /></button>
-      </article>)}
-    </section>
-  </>
-}
-
-export function Library({ media, refresh, notify }: { media: Media[]; refresh: () => Promise<void>; notify: Notify }) {
-  const [busy, setBusy] = useState(false)
-  return <>
-    <Heading title="Media Library" description="Keep images and videos ready for manual attachment." action={<label className="button primary upload"><ImagePlus size={18} /> Add media<input type="file" multiple disabled={busy} accept="image/*,video/*" onChange={async event => {
-      const files = [...(event.target.files ?? [])]
-      event.target.value = ''
-      setBusy(true)
-      try {
-        const results = await Promise.allSettled(files.map(file => Promise.resolve().then(() => mediaStore.add(file))))
-        await refresh()
-        const errors = results.flatMap(result => result.status === 'rejected' ? [errorMessage(result.reason)] : [])
-        notify(errors.length ? errors.join(' ') : `${files.length} ${files.length === 1 ? 'file' : 'files'} added.`, Boolean(errors.length))
-      } catch (error) { notify(errorMessage(error), true) }
-      finally { setBusy(false) }
-    }} /></label>} />
-    {!media.length && <section className="panel"><Empty>Select a local image or video to get started. Maximum 100 MB per file.</Empty></section>}
-    <div className="media-grid">{media.map(item => <article className="panel media-card" key={item.id}>
-      <h3>{item.file.name}</h3><p>{item.file.type} · {sizeLabel(item.file.size)}</p>
-      <MediaAsset item={item} preview />
-      <button className="icon-button danger" aria-label={`Remove ${item.file.name}`} disabled={busy} onClick={async () => {
-        if (!window.confirm(`Remove ${item.file.name} from the library?`)) return
-        try { await mediaStore.remove(item.id); await refresh() }
-        catch (error) { notify(errorMessage(error), true) }
-      }}><Trash2 size={17} /></button>
-    </article>)}</div>
   </>
 }

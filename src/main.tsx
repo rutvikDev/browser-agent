@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Activity as ActivityIcon, ArrowRight, ArrowUpRight, CalendarClock, ChevronRight, ContactRound, FileText, Globe, Images, LayoutDashboard, Plus, ScanLine, Settings2, ShieldCheck, Workflow as WorkflowIcon, X } from 'lucide-react'
+import { Activity as ActivityIcon, ArrowRight, ArrowUpRight, CalendarClock, ChevronRight, ContactRound, Globe, LayoutDashboard, Plus, ScanLine, Settings2, ShieldCheck, Workflow as WorkflowIcon, X } from 'lucide-react'
 import { Empty, Heading, StatusBadge } from './components'
 import { demoWebsites, errorMessage, store, type Activity } from './data'
-import { Library, Templates, Websites } from './Masters'
+import { Websites } from './Masters'
+import { Profiles } from './Profiles'
 import { mediaStore, type Media } from './media'
 import { seedCastingProfiles } from './casting'
 import { Workflow, type Run } from './Workflow'
@@ -13,8 +14,8 @@ import { recoverAssistantRuns } from './assistant/runner'
 import './styles.css'
 
 const navigation = [
-  ['Overview', LayoutDashboard], ['Website Master', Globe], ['Data Template Master', ContactRound],
-  ['Media Library', Images], ['Workflow Configuration', WorkflowIcon], ['Activity History', ActivityIcon],
+  ['Overview', LayoutDashboard], ['Website Master', Globe], ['Profiles', ContactRound],
+  ['Workflow Configuration', WorkflowIcon], ['Activity History', ActivityIcon],
 ] as const
 type Section = typeof navigation[number][0] | 'AI Assistant' | 'Settings' | 'Schedules'
 type Records = Awaited<ReturnType<typeof store.read>>
@@ -49,6 +50,10 @@ function History({ entries, compact = false, activeId, notify }: {
 function App() {
   const [section, setSection] = useState<Section>('AI Assistant')
   const [chatSidebar, setChatSidebar] = useState<HTMLDivElement | null>(null)
+  const main = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    if (main.current) main.current.scrollTop = 0
+  }, [section])
   useEffect(() => {
     const showChat = () => { if (location.hash === '#assistant') setSection('AI Assistant') }
     window.addEventListener('hashchange', showChat)
@@ -93,24 +98,26 @@ function App() {
   const recent = [...records.activity].sort((left, right) => right.started.localeCompare(left.started))
   const stats = [
     { label: 'Enabled websites', value: records.websites.filter(site => site.enabled).length, icon: Globe, tone: 'indigo', target: 'Website Master' },
-    { label: 'Saved templates', value: records.templates.length, icon: FileText, tone: 'mint', target: 'Data Template Master' },
-    { label: 'Media assets', value: media.length, icon: Images, tone: 'amber', target: 'Media Library' },
+    { label: 'Saved profiles', value: records.templates.length, icon: ContactRound, tone: 'mint', target: 'Profiles' },
     { label: 'Completed workflows', value: records.activity.filter(entry => entry.status === 'Completed').length, icon: ShieldCheck, tone: 'blue', target: 'Activity History' },
   ] as const
 
-  return <div className={section === 'AI Assistant' ? 'shell chat-shell' : 'shell'}>
+  return <div className={section === 'AI Assistant' ? 'shell chat-shell' : 'shell settings-shell'}>
     <aside className="sidebar">
       <button className="brand" onClick={() => setSection('AI Assistant')}><img src="./icons/assistant-48.png" alt="" /><span>Smart Browser<small>Assistant</small></span></button>
       <div ref={setChatSidebar} className="conversation-sidebar" />
       <nav aria-label="Dashboard sections" className="settings-nav"><button onClick={() => setSection('Settings')}><Settings2 size={18} />Settings</button></nav>
     </aside>
-    <div className="main-shell">{section !== 'AI Assistant' && <div className="breadcrumb"><strong>Settings</strong></div>}
-      <main>
-        {section !== 'AI Assistant' && <nav aria-label="Settings pages" className="settings-tabs">
+    <div className="main-shell">
+      {section !== 'AI Assistant' && <>
+        <div className="breadcrumb"><strong>Settings</strong></div>
+        <nav aria-label="Settings pages" className="settings-tabs">
           <button aria-current={section === 'Settings' ? 'page' : undefined} onClick={() => setSection('Settings')}>General</button>
           {navigation.map(([name, Icon]) => <button key={name} aria-current={section === name ? 'page' : undefined} onClick={() => setSection(name)}><Icon size={16} />{name}</button>)}
           <button aria-current={section === 'Schedules' ? 'page' : undefined} onClick={() => setSection('Schedules')}><CalendarClock size={16} />Schedules</button>
-        </nav>}
+        </nav>
+      </>}
+      <main ref={main}>
         <div hidden={section !== 'AI Assistant'} className="dashboard-chat"><AssistantChat sidebar={chatSidebar} openChat={() => setSection('AI Assistant')} openSettings={() => setSection('Settings')} /></div>
         {section === 'Overview' && <>
           <Heading title="Overview" description="Manage saved data and review what goes into each website." action={<button className="button secondary" onClick={() => setSection('Activity History')}><ActivityIcon size={17} /> View activity</button>} />
@@ -129,8 +136,7 @@ function App() {
           <History compact entries={recent.slice(0, 4)} />
         </>}
         {section === 'Website Master' && <Websites records={records.websites} notify={notify} />}
-        {section === 'Data Template Master' && <Templates records={records.templates} media={media} notify={notify} />}
-        {section === 'Media Library' && <Library media={media} refresh={refreshMedia} notify={notify} />}
+        {section === 'Profiles' && <Profiles records={records.templates} media={media} refresh={refreshMedia} notify={notify} />}
         <div hidden={section !== 'Workflow Configuration'}><Workflow websites={records.websites} templates={records.templates} media={media} selected={selected} setSelected={setSelected} run={run} setRun={setRun} notify={notify} /></div>
         {section === 'Activity History' && <><Heading title="Activity History" description="Review workflow status, validation issues, and errors." /><History entries={recent} activeId={run?.activity.id} notify={notify} /></>}
         {section === 'Schedules' && <ScheduleList onError={message => notify(message, true)} />}

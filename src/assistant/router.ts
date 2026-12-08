@@ -5,7 +5,7 @@ import { builtInConnection, remoteCompletion } from './remoteGateway'
 
 type CatalogCollection = 'profiles' | 'websites'
 type CatalogQuery = { collection: CatalogCollection; action: 'count' | 'list' }
-export type Message = { role: 'user' | 'assistant'; content: string; jobId?: string; links?: Destination[]; awaitingProfileFor?: string; catalogTopic?: CatalogCollection }
+export type Message = { role: 'user' | 'assistant'; content: string; sentAt?: string; jobId?: string; links?: Destination[]; awaitingProfileFor?: string; catalogTopic?: CatalogCollection }
 export type Destination = { name: string; url: string; savedId?: string }
 export type Job = { profile: Template; destination: Destination; instructions: string; submit: boolean; details: TemplateField[] }
 export type ChatAnswer = { reply: string; jobs: Job[]; links: Destination[]; awaitingProfileFor?: string; readSite?: Destination; catalogTopic?: CatalogCollection }

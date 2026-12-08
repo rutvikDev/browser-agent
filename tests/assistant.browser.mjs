@@ -272,6 +272,38 @@ try {
   await app.getByLabel('Message',{exact:true}).press('Enter')
   const previewButton = app.getByRole('button',{name:'Open website',exact:true})
   await previewButton.waitFor()
+  const firstMessageTime = await app.locator('.chat-message.user time').first().getAttribute('datetime')
+  for (const role of ['user', 'assistant']) {
+    const message = app.locator('.chat-message.' + role).last()
+    const bubble = message.locator('.message-bubble')
+    const metadata = message.locator('.message-meta')
+    const time = metadata.locator('time')
+    assert.ok(Number.isFinite(Date.parse(await time.getAttribute('datetime'))))
+    assert.match(await time.innerText(), /^(?:[1-9]|1[0-2]):\d{2}\s*[ap]m$/i)
+    assert.equal(await metadata.evaluate(element => getComputedStyle(element).opacity), '0')
+    await bubble.hover()
+    assert.equal(await metadata.evaluate(element => getComputedStyle(element).opacity), '1')
+    assert.ok(await metadata.evaluate(element => {
+      const bubble = element.parentElement.querySelector('.message-bubble').getBoundingClientRect()
+      const footer = element.getBoundingClientRect()
+      const time = element.querySelector('time').getBoundingClientRect()
+      if (footer.top < bubble.bottom || footer.left < bubble.left - 1 || footer.right > bubble.right + 1) return false
+      const copy = element.querySelector('.message-copy')?.getBoundingClientRect()
+      return copy ? Math.abs(time.top + time.height / 2 - copy.top - copy.height / 2) <= 1 : Math.abs(footer.left - bubble.left) <= 1
+    }))
+    await app.mouse.move(0, 0)
+    assert.equal(await metadata.evaluate(element => getComputedStyle(element).opacity), '0')
+  }
+  await app.evaluate(() => {
+    Object.defineProperty(navigator.clipboard, 'writeText', { configurable: true, value: async () => {} })
+  })
+  const copiedMessage = app.locator('.chat-message.user').last()
+  await copiedMessage.locator('.message-bubble').hover()
+  await copiedMessage.getByRole('button', { name: 'Copy message', exact: true }).click()
+  await copiedMessage.getByRole('button', { name: 'Message copied', exact: true }).waitFor()
+  await app.mouse.move(0, 0)
+  assert.equal(await copiedMessage.locator('.message-meta').evaluate(element => getComputedStyle(element).opacity), '0')
+  await app.evaluate(() => { delete navigator.clipboard.writeText })
   assert.equal(await worker.evaluate(async () => (await chrome.tabs.query({})).length), beforePreview)
   const previewOpened = context.waitForEvent('page')
   await previewButton.click()
@@ -352,6 +384,7 @@ try {
   app=await context.newPage()
   await app.goto(popupUrl)
   await app.getByText('2 of 2 confirmed').waitFor()
+  assert.equal(await app.locator('.chat-message.user time').first().getAttribute('datetime'), firstMessageTime)
   assert.deepEqual(posts.slice(4).map(post=>post.author), ['Arjun Khanna','Dev Narayanan'])
   mode.value='pair-retry'
   mode.emptyAnswers=3
@@ -424,6 +457,7 @@ try {
   await history.getByRole('button', { name: 'Website preview', exact: true }).waitFor()
   await history.getByRole('button', { name: 'Selenium profile form', exact: true }).click()
   await app.getByText(/and fill Anika Rao’s profile/).waitFor()
+  assert.equal(await app.locator('.chat-message time').count(), 0)
   const restoredTitle = await worker.evaluate(async () => (await chrome.storage.local.get('assistantConversation')).assistantConversation.title)
   assert.equal(restoredTitle, 'Selenium profile form')
   assert.equal(legacyTitleAttempts, 2)

@@ -1,6 +1,12 @@
 export type Media = { id: string; file: File }
 const maxBytes = 100 * 1024 * 1024
-const formats = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/avif', 'video/mp4', 'video/webm', 'video/quicktime', 'video/ogg']
+export const imageFormats = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/avif']
+const formats = [...imageFormats, 'video/mp4', 'video/webm', 'video/quicktime', 'video/ogg']
+
+export function validateMediaFile(file: File) {
+  if (!formats.includes(file.type)) throw new Error(`${file.name} uses an unsupported format.`)
+  if (!file.size || file.size > maxBytes) throw new Error(`${file.name} must contain data and be no larger than 100 MB.`)
+}
 
 async function database() {
   return new Promise<IDBDatabase>((resolve, reject) => {
@@ -30,8 +36,7 @@ async function transact<T>(mode: IDBTransactionMode, action: (store: IDBObjectSt
 export const mediaStore = {
   list: () => transact<Media[]>('readonly', store => store.getAll()),
   add(file: File) {
-    if (!formats.includes(file.type)) throw new Error(`${file.name} uses an unsupported format.`)
-    if (!file.size || file.size > maxBytes) throw new Error(`${file.name} must contain data and be no larger than 100 MB.`)
+    validateMediaFile(file)
     return transact('readwrite', store => store.add({ id: crypto.randomUUID(), file }))
   },
   saveBatch(items: Media[]) {
@@ -42,6 +47,3 @@ export const mediaStore = {
   remove: (id: string) => transact('readwrite', store => store.delete(id)),
 }
 
-export function sizeLabel(bytes: number) {
-  return bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`
-}

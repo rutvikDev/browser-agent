@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowUp, CalendarClock, Clipboard, ExternalLink, History, MessageSquarePlus, Plus, Settings2, Square, Trash2 } from 'lucide-react'
+import { ArrowUp, CalendarClock, Check, Clipboard, ExternalLink, History, MessageSquarePlus, Plus, Settings2, Square, Trash2 } from 'lucide-react'
 import { errorMessage, hostPermission, store, websiteAddressInText, type Template, type Website } from '../data'
 import { suggestMessage } from './suggestions'
 import { ScheduleForm, ScheduleList } from './Scheduler'
@@ -9,6 +9,39 @@ import { command, draftReference, initialChat, sessionKey, type ChatState, type 
 import { CreateEntry, type EntryKind } from './CreateEntry'
 import { gatewayBase, isChatKey } from './localGateway'
 import { builtInConnection, defaultRemoteGateway, remoteGateway } from './remoteGateway'
+
+const messageTimeFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', hour12: true })
+
+function MessageTime({ sentAt }: { sentAt: string }) {
+  const time = new Date(sentAt)
+  if (!Number.isFinite(time.getTime())) return null
+  return <time className="message-time" dateTime={sentAt}>{messageTimeFormat.format(time)}</time>
+}
+
+function CopyMessageButton({ text, onError }: { text: string; onError: (message: string) => void }) {
+  const [copiedAt, setCopiedAt] = useState<number>()
+  const copied = copiedAt !== undefined
+  useEffect(() => {
+    if (copiedAt === undefined) return
+    const timeout = window.setTimeout(() => setCopiedAt(undefined), 1800)
+    return () => window.clearTimeout(timeout)
+  }, [copiedAt])
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopiedAt(performance.now())
+    } catch (error) {
+      setCopiedAt(undefined)
+      onError(errorMessage(error))
+    }
+  }
+
+  const label = copied ? 'Message copied' : 'Copy message'
+  return <button className="message-copy" type="button" aria-label={label} title={label} onClick={() => void copy()}>
+    {copied ? <Check size={13} aria-hidden="true" /> : <Clipboard size={13} aria-hidden="true" />}
+  </button>
+}
 
 function fitComposer(textarea: HTMLTextAreaElement) {
   textarea.style.height = 'auto'
@@ -313,8 +346,20 @@ export function AssistantChat({ openSettings, openChat, sidebar, popup = false }
         {notice && <p className="notice" role="status">{notice}</p>}
         </div>}
         {!chat.messages.length && <div className="chat-empty"><img className="chat-mark" src="./icons/assistant-128.png" alt="" /><h3>What would you like to do?</h3><button type="button" className="button secondary small" onClick={() => { draft("Submit Arjun and Dev's profiles to Casting Profile"); composer.current?.focus() }}>Prepare a casting workflow</button></div>}
-        {chat.messages.map((message, i) => message.jobId && chat.rows.some(row => row.id === message.jobId) ? null : <div className={'chat-message ' + message.role} key={i}><strong>{message.role === 'user' ? 'You' : 'Assistant'}</strong><p>{message.content}</p>{message.role === 'user' && <button className="message-copy" type="button" aria-label="Copy message" title="Copy message" onClick={() => void navigator.clipboard.writeText(message.content).catch(e => setError(errorMessage(e)))}><Clipboard size={13} /></button>}
-          {message.links?.map(site => <div key={site.url}><small>{site.url}</small><button className="button secondary small" onClick={() => void chrome.tabs.create({ url: site.url }).catch(e => setError(errorMessage(e)))}><ExternalLink size={14} />Open website</button></div>)}</div>)}
+        {chat.messages.map((message, i) => {
+          if (message.jobId && chat.rows.some(row => row.id === message.jobId)) return null
+          return <div className={'chat-message ' + message.role} key={i} tabIndex={message.sentAt ? 0 : undefined}>
+            <div className="message-bubble">
+              <strong>{message.role === 'user' ? 'You' : 'Assistant'}</strong>
+              <p>{message.content}</p>
+              {message.links?.map(site => <div key={site.url}><small>{site.url}</small><button className="button secondary small" onClick={() => void chrome.tabs.create({ url: site.url }).catch(e => setError(errorMessage(e)))}><ExternalLink size={14} />Open website</button></div>)}
+            </div>
+            {(message.sentAt || message.role === 'user') && <div className="message-meta">
+              {message.sentAt && <MessageTime sentAt={message.sentAt} />}
+              {message.role === 'user' && <CopyMessageButton key={current + ':' + (message.sentAt ?? message.content)} text={message.content} onError={setError} />}
+            </div>}
+          </div>
+        })}
         {chat.rows.length > 0 && <section className="chat-results" aria-label="Profile results">
           <h3>Workflow progress</h3>
           {chat.rows.some(row => row.job.submit) && <small>{submitted} of {chat.rows.filter(row => row.job.submit).length} confirmed</small>}

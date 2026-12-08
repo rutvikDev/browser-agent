@@ -15,7 +15,7 @@ After rebuilding, use **Reload** on the extension’s Chrome settings card. Clic
 
 ## Use AI chat
 
-To schedule a workflow, choose **Schedule** in its preview or ask for a future submission. Add one row for each date and time. Chrome runs the approved workflow in the background at each time, or after reopening if it was closed when a run was due. Use **Schedules** to check results or cancel pending runs. **Data Template Master** shows each profile's pending schedule count.
+To schedule a workflow, choose **Schedule** in its preview or ask for a future submission. Add one row for each date and time. Chrome runs the approved workflow in the background at each time, or after reopening if it was closed when a run was due. Use **Schedules** to check results or cancel pending runs. Open a profile in **Profiles** to see its pending schedule count.
 
 1. Click the extension icon. On this PC, **Settings → AI provider** defaults to **FreeLLMAPI on this PC**. The installed connector supplies the gateway key. To use a separate OpenRouter account, select **OpenRouter** and save its session key.
 2. Return to **AI Assistant** and describe a task, for example “Pick Arjun and post his profile on this website.” Open chat from the toolbar on the form page to use “this website,” or name a saved website or paste its form URL. For a draft, ask it to fill the form for review.
@@ -60,9 +60,9 @@ The Windows connector and dashboard credentials are under `%LOCALAPPDATA%\SmartB
 4. Click **Apply values**, then **View website tab**. If you paired a library image with **Product image** in the template, choose **Apply and attach 1 image** during review. Otherwise choose an image in the form’s picker. Click **Submit demo** to see an in-tab confirmation.
 5. Return to the dashboard and click **Mark submitted**. The resulting activity record appears in **Activity History**.
 
-To use an image or video from the library, first add the file in **Media Library**. Then add an Image or Video field to a template and select the file. The review suggests compatible images for visible standard file inputs. You can change the proposed files, then apply to attach them. Videos and custom upload pickers use the website’s own attachment flow. The review provides download links for manual selection.
+Open **Profiles** to add details and up to three photos to a profile. You can also select saved images or add a Video detail in the profile dialog. The workflow review suggests compatible images for visible standard file inputs. You can change the proposed files, then apply to attach them. Videos and custom upload pickers use the website’s own attachment flow. The review provides download links for manual selection.
 
-The first dashboard launch with casting profiles included adds ten editable fictional actor and actress templates and thirty generated JPEGs. The templates use the same fields, and each has a linked headshot, portrait, and full-length photo. Open **Data Template Master** to view the profiles and **Media Library** to preview or download their photos.
+The first dashboard launch with casting profiles included adds ten editable fictional actor and actress templates and thirty generated JPEGs. The templates use the same fields, and each has a linked headshot, portrait, and full-length photo. Open a row in **Profiles** to edit its details or preview and download its photos.
 
 To try the same casting template on two differently labeled forms, select **Casting Profile** or **Performer Intake** in **Workflow Configuration**. Choose a casting template, click **Open & scan**, then **Apply and attach 3 images**. Both pages are listed on the local demo homepage. Submitting either form displays a confirmation in its tab.
 
