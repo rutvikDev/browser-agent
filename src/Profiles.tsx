@@ -3,7 +3,7 @@ import { ImagePlus, Plus, Trash2 } from 'lucide-react'
 import { Empty, Heading, MediaAsset, MediaPreview, MediaThumbnail, ProfileDialog } from './components'
 import { errorMessage, fieldTypes, store, type Template, type TemplateField } from './data'
 import { imageFormats, mediaStore, validateMediaFile, type Media } from './media'
-import { profileDetails, profileField, profilePhotos, saveProfile } from './profileData'
+import { profileDetails, profileField, profilePhotos, saveProfile, templateProfileChoices, templateProfileHints, templateProfileSections } from './profileData'
 import { useSchedules } from './assistant/Scheduler'
 
 type Notify = (message: string, error?: boolean) => void
@@ -18,8 +18,11 @@ function linkedName(profile: Template) {
   return profile.fields.find(field => field.type === 'Text' && field.label.toLowerCase() === 'name' && field.value === profile.name)
 }
 
-function isProfileDetail(field: TemplateField) {
-  return profileDetails.some(([label, type]) => field.label === label && field.type === type)
+function sectionFields(fields: TemplateField[], definitions: readonly (readonly [string, TemplateField['type']])[]) {
+  return definitions.flatMap(([label, type]) => {
+    const field = fields.find(item => item.label.toLowerCase() === label.toLowerCase() && item.type === type)
+    return field ? [field] : []
+  })
 }
 
 function prepareProfile(profile?: Template): Template {
@@ -27,6 +30,11 @@ function prepareProfile(profile?: Template): Template {
   const fields = [...draft.fields]
   if (linkedName(draft)) {
     for (const [label, type] of profileDetails) {
+      if (!fields.some(field => field.label.toLowerCase() === label.toLowerCase())) fields.push(profileField(label, type))
+    }
+  }
+  for (const section of templateProfileSections) {
+    for (const [label, type] of section.fields) {
       if (!fields.some(field => field.label.toLowerCase() === label.toLowerCase())) fields.push(profileField(label, type))
     }
   }
@@ -38,8 +46,8 @@ function prepareProfile(profile?: Template): Template {
   return { ...draft, fields }
 }
 
-function FieldValue({ field, label, media, setValue }: {
-  field: TemplateField; label: string; media: Media[]; setValue: (value: string) => void
+function FieldValue({ field, label, media, setValue, choices }: {
+  field: TemplateField; label: string; media: Media[]; setValue: (value: string) => void; choices?: readonly string[]
 }) {
   if (isMedia(field)) {
     const options = media.filter(item => item.file.type.startsWith(field.type.toLowerCase() + '/'))
@@ -52,7 +60,15 @@ function FieldValue({ field, label, media, setValue }: {
   if (field.type === 'Checkbox') return <select aria-label={label} value={field.value} onChange={event => setValue(event.target.value)}>
     <option value="">Choose</option><option value="true">Checked</option><option value="false">Unchecked</option>
   </select>
-  if (field.type === 'Text') return <textarea aria-label={label} rows={field.label === 'Bio' ? 3 : 1} value={field.value} onChange={event => setValue(event.target.value)} />
+  if (choices) return <select aria-label={label} value={field.value} onChange={event => setValue(event.target.value)}>
+    <option value="">Choose</option>
+    {field.value && !choices.includes(field.value) && <option value={field.value}>{field.value}</option>}
+    {choices.map(choice => <option key={choice}>{choice}</option>)}
+  </select>
+  if (field.type === 'Text') {
+    const rows = field.label === 'Post body' ? 5 : ['Bio', 'Posting locations', 'Intimate activities'].includes(field.label) ? 3 : 1
+    return <textarea aria-label={label} rows={rows} value={field.value} onChange={event => setValue(event.target.value)} />
+  }
   return <input aria-label={label} type={field.type.toLowerCase()} step={field.type === 'Number' ? 'any' : undefined} value={field.value} onChange={event => setValue(event.target.value)} />
 }
 
@@ -61,7 +77,10 @@ function ProfileEditor({ initial, media, close, refresh, notify }: {
 }) {
   const [draft, setDraft] = useState(() => prepareProfile(initial))
   const [nameFieldId] = useState(() => linkedName(initial ?? draft)?.id)
-  const [standardIds] = useState(() => new Set(draft.fields.filter(isProfileDetail).map(field => field.id)))
+  const [standardIds] = useState(() => new Set([
+    ...sectionFields(draft.fields, profileDetails),
+    ...templateProfileSections.flatMap(section => sectionFields(draft.fields, section.fields)),
+  ].map(field => field.id)))
   const [uploads, setUploads] = useState(new Map<string, File>())
   const [photoError, setPhotoError] = useState<{ fieldId: string; message: string }>()
   const [draggingPhoto, setDraggingPhoto] = useState<string>()
@@ -129,13 +148,36 @@ function ProfileEditor({ initial, media, close, refresh, notify }: {
     finally { setBusy(false) }
   }
 
-  const standard = details.filter(field => standardIds.has(field.id))
+  const standard = sectionFields(details, profileDetails)
   const custom = details.filter(field => !standardIds.has(field.id))
   return <ProfileDialog title={initial ? initial.name : 'Add new profile'} busy={busy} close={close}>
     <form onSubmit={save} className="profile-form">
       <fieldset disabled={busy} className="profile-dialog-content">
         <label>Full name<input autoFocus required value={draft.name} onChange={event => setDraft(previous => ({ ...previous, name: event.target.value }))} /></label>
         {pending > 0 && <p className="muted">{pending} pending {pending === 1 ? 'schedule' : 'schedules'}</p>}
+        <section className="profile-details-section">
+          <h3>Basic details</h3>
+          <div className="profile-details">
+            {standard.map(field => <label key={field.id} className={field.label === 'Bio' ? 'profile-bio' : undefined}>
+              {field.label}<FieldValue field={field} label={field.label} media={media} setValue={value => update(field, { value })} />
+            </label>)}
+          </div>
+        </section>
+        <section className="profile-details-section">
+          <h3>Website template details</h3>
+          <p className="muted">Save the values you want AI to copy into the form. Leave any field you don’t use blank.</p>
+          {templateProfileSections.map((section, index) => <details className="profile-template-section" key={section.title} open={index === 0 || undefined}>
+            <summary>{section.title}</summary>
+            <div className="profile-details">
+              {sectionFields(details, section.fields).map(field => <label key={field.id}
+                className={['Post body', 'Posting locations', 'Intimate activities'].includes(field.label) ? 'profile-bio' : undefined}>
+                {field.label}<FieldValue field={field} label={field.label} media={media}
+                  choices={templateProfileChoices[field.label]} setValue={value => update(field, { value })} />
+                {templateProfileHints[field.label] && <small className="muted">{templateProfileHints[field.label]}</small>}
+              </label>)}
+            </div>
+          </details>)}
+        </section>
         <section className="profile-photo-section">
           <div className="profile-section-heading"><h3>Photos</h3><span className="muted">{photoCount} of {images.length} added</span></div>
           <div className="profile-photos">
@@ -184,11 +226,6 @@ function ProfileEditor({ initial, media, close, refresh, notify }: {
             })}
           </div>
         </section>
-        <div className="profile-details">
-          {standard.map(field => <label key={field.id} className={field.label === 'Bio' ? 'profile-bio' : undefined}>
-            {field.label}<FieldValue field={field} label={field.label} media={media} setValue={value => update(field, { value })} />
-          </label>)}
-        </div>
         <section className="profile-details-section">
           <div className="profile-section-heading"><h3>Additional details</h3><button type="button" className="button secondary small"
             onClick={() => setDraft(previous => ({ ...previous, fields: [...previous.fields, profileField('', 'Text')] }))}><Plus size={15} />Add detail</button></div>

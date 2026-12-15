@@ -9,7 +9,7 @@ import { mediaStore, type Media } from './media'
 import { seedCastingProfiles } from './casting'
 import { Workflow, type Run } from './Workflow'
 import { AssistantChat, RouterSettings } from './assistant/Chat'
-import { ScheduleList } from './assistant/Scheduler'
+import { ModelSchedulePreview, ScheduleList } from './assistant/Scheduler'
 import { recoverAssistantRuns } from './assistant/runner'
 import './styles.css'
 
@@ -48,7 +48,7 @@ function History({ entries, compact = false, activeId, notify }: {
 }
 
 function App() {
-  const [section, setSection] = useState<Section>('AI Assistant')
+  const [section, setSection] = useState<Section>(() => location.hash === '#assistant' ? 'AI Assistant' : 'Schedules')
   const [chatSidebar, setChatSidebar] = useState<HTMLDivElement | null>(null)
   const main = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
@@ -102,23 +102,25 @@ function App() {
     { label: 'Completed workflows', value: records.activity.filter(entry => entry.status === 'Completed').length, icon: ShieldCheck, tone: 'blue', target: 'Activity History' },
   ] as const
 
-  return <div className={section === 'AI Assistant' ? 'shell chat-shell' : 'shell settings-shell'}>
+  return <div className={section === 'AI Assistant' ? 'shell chat-shell' : section === 'Schedules' ? 'shell settings-shell schedules-shell' : 'shell settings-shell'}>
     <aside className="sidebar">
       <button className="brand" onClick={() => setSection('AI Assistant')}><img src="./icons/assistant-48.png" alt="" /><span>Smart Browser<small>Assistant</small></span></button>
+      <nav aria-label="Workspace" className="workspace-nav">
+        <button aria-current={section === 'Schedules' ? 'page' : undefined} onClick={() => setSection('Schedules')}><CalendarClock size={17} />Schedules</button>
+      </nav>
       <div ref={setChatSidebar} className="conversation-sidebar" />
       <nav aria-label="Dashboard sections" className="settings-nav"><button onClick={() => setSection('Settings')}><Settings2 size={18} />Settings</button></nav>
     </aside>
     <div className="main-shell">
-      {section !== 'AI Assistant' && <>
+      {section !== 'AI Assistant' && section !== 'Schedules' && <>
         <div className="breadcrumb"><strong>Settings</strong></div>
         <nav aria-label="Settings pages" className="settings-tabs">
           <button aria-current={section === 'Settings' ? 'page' : undefined} onClick={() => setSection('Settings')}>General</button>
           {navigation.map(([name, Icon]) => <button key={name} aria-current={section === name ? 'page' : undefined} onClick={() => setSection(name)}><Icon size={16} />{name}</button>)}
-          <button aria-current={section === 'Schedules' ? 'page' : undefined} onClick={() => setSection('Schedules')}><CalendarClock size={16} />Schedules</button>
         </nav>
       </>}
       <main ref={main}>
-        <div hidden={section !== 'AI Assistant'} className="dashboard-chat"><AssistantChat sidebar={chatSidebar} openChat={() => setSection('AI Assistant')} openSettings={() => setSection('Settings')} /></div>
+        <div hidden={section !== 'AI Assistant'} className="dashboard-chat"><AssistantChat sidebar={chatSidebar} showSidebarHistory={section === 'AI Assistant'} openChat={() => setSection('AI Assistant')} openSettings={() => setSection('Settings')} /></div>
         {section === 'Overview' && <>
           <Heading title="Overview" description="Manage saved data and review what goes into each website." action={<button className="button secondary" onClick={() => setSection('Activity History')}><ActivityIcon size={17} /> View activity</button>} />
           <section className="hero"><div className="hero-copy"><h2>Fill forms with<br className="hero-break" /> saved templates.</h2><p>Open a configured website, review the matches, and apply your saved values.</p><button className="button hero-button" onClick={() => setSection('Workflow Configuration')}>Start workflow <ArrowRight size={18} /></button></div>
@@ -139,7 +141,10 @@ function App() {
         {section === 'Profiles' && <Profiles records={records.templates} media={media} refresh={refreshMedia} notify={notify} />}
         <div hidden={section !== 'Workflow Configuration'}><Workflow websites={records.websites} templates={records.templates} media={media} selected={selected} setSelected={setSelected} run={run} setRun={setRun} notify={notify} /></div>
         {section === 'Activity History' && <><Heading title="Activity History" description="Review workflow status, validation issues, and errors." /><History entries={recent} activeId={run?.activity.id} notify={notify} /></>}
-        {section === 'Schedules' && <ScheduleList onError={message => notify(message, true)} />}
+        {section === 'Schedules' && <div className="schedules-page">
+          <ModelSchedulePreview />
+          <ScheduleList defaultToToday onError={message => notify(message, true)} />
+        </div>}
         {section === 'Settings' && <>
           <Heading title="Settings" description="Manage websites, profiles, workflows, and your AI connection." />
           <RouterSettings notify={notify} />

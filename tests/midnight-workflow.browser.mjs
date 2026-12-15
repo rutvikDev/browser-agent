@@ -12,6 +12,7 @@ const context = await chromium.launchPersistentContext('', { channel: 'chromium'
   args: ['--disable-extensions-except=' + extension, '--load-extension=' + extension] })
 try {
   const worker = context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker')
+  await worker.evaluate(() => chrome.storage.local.set({ aiProvider: 'local' }))
   const popup = context.pages()[0]
   await popup.goto(worker.url().replace('background.js', 'popup.html'))
   const settings = await context.newPage()

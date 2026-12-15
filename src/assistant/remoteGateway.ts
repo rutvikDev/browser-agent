@@ -1,21 +1,5 @@
 import type { GatewayModel } from './localGateway'
 
-export const defaultRemoteGateway = 'https://hyperploid-serina-glamorously.ngrok-free.dev/v1'
-
-let packagedConnection: Promise<{ base: string; key: string } | undefined> | undefined
-
-export function builtInConnection() {
-  packagedConnection ??= fetch(chrome.runtime.getURL('managed-gateway.json'))
-    .then(async response => {
-      if (!response.ok) return undefined
-      const data = await response.json()
-      return typeof data.key === 'string' && data.key.startsWith('sk-cp-')
-        ? { base: defaultRemoteGateway, key: data.key }
-        : undefined
-    }).catch(() => undefined)
-  return packagedConnection
-}
-
 export function remoteGateway(value: string) {
   const url = new URL(value.trim())
   if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) {

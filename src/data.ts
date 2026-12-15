@@ -1,6 +1,7 @@
 import type { PageAction } from './assistant/page'
 
 export type Website = { id: string; name: string; url: string; enabled: boolean }
+export type WebsiteCredential = { siteId: string; url: string; username: string; password: string }
 export const fieldTypes = ['Text', 'Number', 'Date', 'Time', 'Checkbox', 'Image', 'Video'] as const
 export type FieldType = typeof fieldTypes[number]
 export type TemplateField = { id: string; label: string; type: FieldType; value: string }
@@ -47,6 +48,19 @@ function missingDemoWebsites(websites: Website[], saved: Record<string, unknown>
 }
 
 export const store = {
+  async credential(site: Pick<Website, 'id' | 'url'>) {
+    const key = 'credential:' + site.id
+    const saved = (await chrome.storage.local.get(key))[key] as WebsiteCredential | undefined
+    return saved?.url === site.url ? saved : undefined
+  },
+  async saveCredential(site: Pick<Website, 'id' | 'url'>, username: string, password: string) {
+    const key = 'website:' + site.id
+    const saved = (await chrome.storage.local.get(key))[key] as Website | undefined
+    if (!saved || !saved.enabled || saved.url !== site.url) throw new Error('Save and enable this website before adding its login.')
+    if (!username.trim() || !password) throw new Error('Enter both the login name and password.')
+    await chrome.storage.local.set({ ['credential:' + site.id]: { siteId: site.id, url: site.url, username: username.trim(), password } satisfies WebsiteCredential })
+  },
+  removeCredential(id: string) { return chrome.storage.local.remove('credential:' + id) },
   async read() {
     const records = await chrome.storage.local.get(null)
     const list = <T,>(prefix: string) => Object.entries(records)
@@ -60,11 +74,13 @@ export const store = {
       const { websites } = await store.read()
       const existing = websites.find(site => site.url === record.url && site.id !== record.id)
       if (existing) throw new Error('This URL is already saved as ' + existing.name + '.')
+      const previous = websites.find(site => site.id === record.id)
       await write()
+      if (previous && previous.url !== record.url) await store.removeCredential(record.id)
     })
   },
   remove(kind: 'website' | 'template', id: string) {
-    const remove = () => chrome.storage.local.remove(`${kind}:${id}`)
+    const remove = () => chrome.storage.local.remove(kind === 'website' ? [`website:${id}`, `credential:${id}`] : `template:${id}`)
     return kind === 'website' ? navigator.locks.request('website-catalog', remove) : remove()
   },
   rememberWebsite(destination: { url: string; name: string; savedId?: string }) {

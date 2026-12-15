@@ -1,6 +1,45 @@
-import { hostPermission } from './data'
+import { hostPermission, store } from './data'
 
 export class SignInRequired extends Error {}
+
+export async function signInWithSavedCredentials(tabId: number, configured: string, siteId: string | undefined, signal: AbortSignal) {
+  if (!siteId) return false
+  const credentials = await store.credential({ id: siteId, url: configured })
+  if (!credentials) return false
+  const tab = await chrome.tabs.get(tabId)
+  if (!tab.url || new URL(tab.url).origin !== new URL(configured).origin) return false
+  signal.throwIfAborted()
+  const [result] = await chrome.scripting.executeScript({ target: { tabId },
+    args: [credentials.username, credentials.password], func: (loginName: string, loginPassword: string) => {
+    const forms = [...document.querySelectorAll<HTMLFormElement>('form')].filter(form => form.querySelector('input[type=password]'))
+    if (forms.length !== 1) return false
+    const form = forms[0]
+    const password = form.querySelector<HTMLInputElement>('input[type=password]')
+    const username = form.querySelector<HTMLInputElement>('input[type=email], input[autocomplete=username], input[name=username], input[name=account], input[type=text]')
+    if (!password || !username || form.method.toLowerCase() !== 'post' ||
+        new URL(form.action).origin !== location.origin || !form.contains(username) || !form.contains(password)) return false
+    username.value = loginName
+    password.value = loginPassword
+    username.dispatchEvent(new Event('input', { bubbles: true }))
+    password.dispatchEvent(new Event('input', { bubbles: true }))
+    form.requestSubmit()
+    return true
+  } })
+  if (!result?.result) return false
+  const deadline = Date.now() + 10000
+  while (Date.now() < deadline) {
+    signal.throwIfAborted()
+    const current = await chrome.tabs.get(tabId)
+    if (current.status === 'complete' && !current.pendingUrl && current.url && current.url !== tab.url) return true
+    if (current.status === 'complete' && !current.pendingUrl && current.url === tab.url) {
+      const [remaining] = await chrome.scripting.executeScript({ target: { tabId }, func: () =>
+        [...document.querySelectorAll<HTMLInputElement>('input[type=password]')].some(input => input.getClientRects().length > 0) }).catch(() => [])
+      if (remaining?.result === false) return true
+    }
+    await new Promise(resolve => setTimeout(resolve, 200))
+  }
+  return false
+}
 
 function pageLoadError(url: string) {
   const { hostname } = new URL(url)
@@ -41,7 +80,20 @@ function isApprovedPage(configured: string, actual: string) {
   return expected.searchParams.toString() === destination.searchParams.toString()
 }
 
-export async function waitForApprovedPage(tabId: number, configured: string) {
+async function pageNeedsSignIn(tabId: number) {
+  const [scan] = await chrome.scripting.executeScript({ target: { tabId }, func: () => {
+    const passwords = [...document.querySelectorAll<HTMLInputElement>('input[type=password]')]
+      .filter(input => !input.disabled && input.getClientRects().length > 0)
+    if (passwords.length !== 1) return false
+    const form = passwords[0].form
+    if (!form || !form.getClientRects().length) return false
+    const username = form.querySelector<HTMLInputElement>('input[type=email], input[autocomplete=username], input[name=username], input[name=account], input[type=text]')
+    return Boolean(username && !username.disabled && username.getClientRects().length > 0)
+  } }).catch(() => [])
+  return scan?.result === true
+}
+
+export async function waitForApprovedPage(tabId: number, configured: string, matchesPage = isApprovedPage) {
   const deadline = Date.now() + 15000
   let lastTab: chrome.tabs.Tab | undefined
   do {
@@ -50,9 +102,13 @@ export async function waitForApprovedPage(tabId: number, configured: string) {
     const { url, pendingUrl, status } = lastTab
     if (url && url !== 'about:blank' && !pendingUrl && status === 'complete') {
       if (url.startsWith('chrome-error:')) throw pageLoadError(configured)
-      if (isApprovedPage(configured, url)) return url
-      if (new URL(url).origin === new URL(configured).origin && /(?:^|\/)(?:sign-?in|log-?in|auth)(?:\/|$)/i.test(new URL(url).pathname)) {
-        throw new SignInRequired('Sign in on the website, then select Retry profile.')
+      const destination = new URL(url)
+      if (destination.origin === new URL(configured).origin && await pageNeedsSignIn(tabId)) {
+        throw new SignInRequired('Sign in on the website to continue.')
+      }
+      if (matchesPage(configured, url)) return url
+      if (destination.origin === new URL(configured).origin && /(?:^|\/)(?:sign-?in|log-?in|auth)(?:\.(?:html?|php|aspx?))?(?:\/|$)/i.test(destination.pathname)) {
+        throw new SignInRequired('Sign in on the website to continue.')
       }
       throw new Error('The website opened a different page. Sign in if prompted and retry using the direct form URL.')
     }

@@ -9,6 +9,7 @@ const context = await chromium.launchPersistentContext('', { channel: 'chromium'
   args: ['--disable-extensions-except=' + extension, '--load-extension=' + extension] })
 try {
   const worker = context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker')
+  await worker.evaluate(() => chrome.storage.local.set({ aiProvider: 'local' }))
   const popupUrl = worker.url().replace('background.js', 'popup.html')
   await worker.evaluate(() => {
     const connect = chrome.runtime.connectNative.bind(chrome.runtime)

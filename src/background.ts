@@ -1,16 +1,18 @@
-import { store, errorMessage, hostPermission, type Activity } from './data'
+import { store, errorMessage, hostPermission, websiteAddressInText, websiteUrl, type Activity, type Website } from './data'
 import { seedCastingProfiles } from './casting'
 import { mediaStore } from './media'
-import { answerFromSite, askRouter, interpret, type Destination, type Job, type Message } from './assistant/router'
+import { answerFromSite, askRouter, interpret, isGreeting, type Destination, type Job, type Message } from './assistant/router'
 import { isChatKey } from './assistant/localGateway'
 import { executeJob, recoverAssistantRuns, submitPreparedDraft } from './assistant/runner'
-import { confirmsWorkflow, draftReference, initialChat, sessionKey, type ChatState, type ChatCommand, type JobRow, type SavedChat } from './assistant/session'
+import { chatCredentials, confirmsWorkflow, draftReference, initialChat, isCredentialMessage, isSubmissionStatusQuestion, pausedWorkflow, sessionKey, type ChatState, type ChatCommand, type JobRow, type SavedChat } from './assistant/session'
 import { readSchedules, schedulePrefix, type Schedule } from './assistant/schedules'
+import { registerModelScheduleAlarm } from './assistant/modelScheduleAlarm'
 import { suggestMessage } from './assistant/suggestions'
 import { generateConversationTitle } from './assistant/conversationTitles'
 import { readWebsite } from './assistant/websiteQuestion'
 
 chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' })
+registerModelScheduleAlarm()
 let state: ChatState
 let initializing: Promise<void> | undefined
 let active: AbortController | undefined
@@ -49,6 +51,11 @@ function appendMessage(message: Omit<Message, 'sentAt'>) {
   state.messages.push({ ...message, sentAt: new Date().toISOString() })
 }
 
+function redactLoginMessages(messages: Message[]) {
+  return messages.map(message => message.role === 'user' && isCredentialMessage(message.content)
+    ? { ...message, content: 'Login details provided.' } : message)
+}
+
 function persist() {
   const snapshot = structuredClone(state)
   const write = writes.then(async () => {
@@ -68,7 +75,7 @@ async function nameConversation(id: string) {
   titlesInProgress.add(id)
   try {
     const chat = state.conversation?.id === id ? { ...state.conversation, messages: state.messages } : (await savedConversations()).find(item => item.id === id)
-    if (!chat || chat.title || !chat.messages.some(message => message.role === 'user')) return
+    if (!chat || chat.title || !chat.messages.some(message => message.role === 'user' && !isGreeting(message.content))) return
     const title = await generateConversationTitle(chat.messages, AbortSignal.timeout(90000))
     if (!title) return
     await navigator.locks.request('chat-history', async () => {
@@ -108,6 +115,15 @@ async function initialize() {
     state.conversation = { id: crypto.randomUUID(), savedAt: new Date().toISOString() }
     await persist()
   }
+  state.messages = redactLoginMessages(state.messages)
+  const { savedAssistantChats } = await chrome.storage.local.get('savedAssistantChats') as { savedAssistantChats?: SavedChat[] }
+  const { chatDraft } = await chrome.storage.session.get('chatDraft') as { chatDraft?: string }
+  if (savedAssistantChats?.length) {
+    const cleaned = savedAssistantChats.map(chat => ({ ...chat, messages: redactLoginMessages(chat.messages) }))
+    if (JSON.stringify(cleaned) !== JSON.stringify(savedAssistantChats)) await chrome.storage.local.set({ savedAssistantChats: cleaned })
+  }
+  if (chatDraft && isCredentialMessage(chatDraft)) await chrome.storage.session.remove('chatDraft')
+  await persist()
   await recoverAssistantRuns()
   if (state.phase !== 'idle') {
     for (const row of state.rows) {
@@ -130,6 +146,97 @@ function describe(row: JobRow) {
   return row.job.profile.name + ' · ' + row.job.destination.name + ' — ' + row.status + '. ' + row.note
 }
 
+const knownLoginForms: Record<string, string> = {
+  'http://localhost:9403/login.html': 'http://localhost:9403/classified-ad-post.html',
+  'http://localhost:9501/login.html': 'http://localhost:9501/member-directory-form.html',
+  'http://localhost:9502/login.html': 'http://localhost:9502/performer-signup.html',
+  'http://localhost:9503/login.html': 'http://localhost:9503/escort-ad-submit.html',
+  'http://localhost:9601/login.html': 'http://localhost:9601/companion-onboarding.html',
+  'http://localhost:9602/login.html': 'http://localhost:9602/talent-registration.html',
+  'http://localhost:9603/login.html': 'http://localhost:9603/classified-profile.html',
+}
+
+function formForLogin(url: string, websites: Website[]) {
+  if (!/(?:^|\/)(?:sign-?in|log-?in|auth)(?:\.(?:html?|php|aspx?))?(?:\/|$)/i.test(new URL(url).pathname)) return
+  if (knownLoginForms[url]) return knownLoginForms[url]
+  const matches = websites.filter(site => site.enabled && new URL(site.url).origin === new URL(url).origin &&
+    !/(?:^|\/)(?:sign-?in|log-?in|auth)(?:\.(?:html?|php|aspx?))?(?:\/|$)/i.test(new URL(site.url).pathname))
+  return matches.length === 1 ? matches[0].url : undefined
+}
+
+async function discoverFormForLogin(url: string, websites: Website[], signal: AbortSignal) {
+  const saved = formForLogin(url, websites)
+  if (saved) return saved
+  if (!/(?:^|\/)(?:sign-?in|log-?in|auth)(?:\.(?:html?|php|aspx?))?(?:\/|$)/i.test(new URL(url).pathname) ||
+      !await chrome.permissions.contains(hostPermission(url))) return
+  try {
+    const response = await fetch(url, { credentials: 'omit', redirect: 'error', signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]) })
+    if (!response.ok) return
+    const html = (await response.text()).slice(0, 200000)
+    for (const [, attributes] of html.matchAll(/<a\b([^>]*)>/gi)) {
+      if (!/\bclass\s*=\s*["'][^"']*\bactive\b/i.test(attributes) &&
+          !/\baria-current\s*=\s*["']page["']/i.test(attributes)) continue
+      const href = /\bhref\s*=\s*["']([^"']+)["']/i.exec(attributes)?.[1]
+      if (!href) continue
+      const candidate = websiteUrl(new URL(href, url).href)
+      if (candidate.origin === new URL(url).origin && candidate.href !== url &&
+          !/(?:^|\/)(?:sign-?in|log-?in|auth)(?:\.(?:html?|php|aspx?))?(?:\/|$)/i.test(candidate.pathname)) return candidate.href
+    }
+  } catch { signal.throwIfAborted() }
+}
+
+function postingDestination(job: Job, websites: Website[]): Job {
+  const form = formForLogin(job.destination.url, websites)
+  if (!form) return job
+  const saved = websites.find(site => site.enabled && site.url === form)
+  return { ...job, destination: saved
+    ? { name: saved.name, url: saved.url, savedId: saved.id }
+    : { name: new URL(form).host + new URL(form).pathname, url: form } }
+}
+
+async function resolvePostingDestination(job: Job, websites: Website[], signal: AbortSignal): Promise<Job> {
+  const direct = postingDestination(job, websites)
+  if (direct !== job) return direct
+  const form = await discoverFormForLogin(job.destination.url, websites, signal)
+  if (!form) return job
+  const saved = websites.find(site => site.enabled && site.url === form)
+  return { ...job, destination: saved
+    ? { name: saved.name, url: saved.url, savedId: saved.id }
+    : { name: new URL(form).host + new URL(form).pathname, url: form } }
+}
+
+async function pendingLoginRequest(messages: Message[], websites: Website[], signal: AbortSignal) {
+  for (const message of [...messages].reverse()) {
+    if (message.role !== 'user' || message.content === 'Login details provided.') continue
+    if (!/\b(?:submit|upload|post|publish)\b/i.test(message.content)) return
+    for (const match of message.content.matchAll(websiteAddressInText)) {
+      let login: string
+      try { login = websiteUrl(match[0].replace(/[),.;\]}]+$/, '')).href } catch { continue }
+      const form = await discoverFormForLogin(login, websites, signal)
+      if (form) return { form, request: message.content.replace(match[0], form) }
+    }
+  }
+}
+
+function submissionStatus() {
+  if (state.plan.length) {
+    const profiles = [...new Set(state.plan.map(job => job.profile.name))]
+    return `The workflow for ${profiles.join(', ')} is awaiting approval. Select Run workflow to start it.`
+  }
+  if (state.draftSubmission) {
+    return `The draft for ${state.draftSubmission.profile} is awaiting approval. Select Submit form to send it.`
+  }
+  if (state.rows.length) return state.rows.map(describe).join('\n')
+
+  let lastResult = state.messages.length - 1
+  while (lastResult >= 0 && !state.messages[lastResult].jobId) lastResult--
+  if (lastResult < 0) return 'No submission has been confirmed in this chat.'
+  let firstResult = lastResult
+  while (firstResult > 0 && state.messages[firstResult - 1].jobId) firstResult--
+  const results = new Map(state.messages.slice(firstResult, lastResult + 1).map(message => [message.jobId, message.content]))
+  return [...results.values()].join('\n')
+}
+
 async function closeTemporaryTab(row: JobRow) {
   if (!row.tabId || row.viewed) return
   const tab = await chrome.tabs.get(row.tabId).catch(() => undefined)
@@ -139,12 +246,32 @@ async function closeTemporaryTab(row: JobRow) {
 }
 
 async function rememberJob(job: Job): Promise<Job> {
-  const site = await store.rememberWebsite(job.destination)
-  return { ...job, destination: { name: site.name, url: site.url, savedId: site.id } }
+  const normalized = postingDestination(job, (await store.read()).websites)
+  const site = await store.rememberWebsite(normalized.destination)
+  return { ...normalized, destination: { name: site.name, url: site.url, savedId: site.id } }
 }
 
 function queueRows(jobs: Job[]): JobRow[] {
   return jobs.map(job => ({ id: crypto.randomUUID(), job, status: 'Queued', note: '', retryable: false }))
+}
+
+async function additionalProfiles(text: string, destination: Destination) {
+  const request = /\b(?:and\s+)?(?:also\s+)?(?:upload|submit|post|publish)\s+([^\r\n.!?]+)/i.exec(text)
+  if (!request) return { jobs: [] as Job[], note: '' }
+  const names = request[1].replace(/\s+(?:to|on|into|at)\s+.+$/i, '').split(/,\s*(?:and\s+)?|\s+and\s+/i)
+    .map(value => value.trim().replace(/^(?:the|my)\s+/i, '').replace(/(?:['’]s)?\s+profiles?$/i, '').trim()).filter(Boolean)
+  if (!names.length || /(?:https?:\/\/|localhost:|127\.0\.0\.1:)/i.test(request[1])) return { jobs: [] as Job[], note: 'Send the additional upload as a separate request with its destination.' }
+  const { templates } = await store.read()
+  const jobs: Job[] = []
+  for (const name of names) {
+    const normalized = name.toLowerCase()
+    const matches = templates.filter(profile => profile.name.toLowerCase() === normalized || profile.name.toLowerCase().split(' ')[0] === normalized)
+    if (matches.length !== 1) return { jobs: [] as Job[], note: 'I could not identify the additional profile. Send its saved full name in a separate request.' }
+    if (state.rows.some(row => row.job.profile.id === matches[0].id && row.job.destination.url === destination.url) ||
+        jobs.some(job => job.profile.id === matches[0].id)) continue
+    jobs.push({ profile: matches[0], destination, instructions: '', submit: true, details: [] })
+  }
+  return { jobs, note: jobs.length ? ' Also uploading ' + jobs.map(job => job.profile.name).join(', ') + ' to the same website.' : ' The requested profile is already in this workflow.' }
 }
 
 async function answerWebsiteQuestion(site: Destination, signal: AbortSignal) {
@@ -173,12 +300,16 @@ async function runScheduled(name: string) {
       for (const job of schedule.jobs) {
         const result = await executeJob(crypto.randomUUID(), job, media, new AbortController().signal, () => {})
         schedule.results.push(job.profile.name + ' · ' + job.destination.name + ' — ' + result.text)
+        if (result.status === 'Sign-in required') {
+          schedule.status = 'needs review'
+          break
+        }
         await save()
         if ('receipt' in result && result.receipt && result.tabId) {
           await closeTemporaryTab({ id: schedule.id, job, tabId: result.tabId, status: 'Submitted', note: '', retryable: false })
         }
       }
-      schedule.status = 'finished'
+      if (schedule.status === 'running') schedule.status = 'finished'
     } catch (error) {
       schedule.status = 'needs review'
       schedule.results.push(errorMessage(error))
@@ -226,17 +357,20 @@ async function runRows(rows: JobRow[], signal: AbortSignal) {
       await persist()
       continue
     }
+    const resuming = row.status === 'Sign-in required'
+    const resumeTabId = resuming ? row.tabId : undefined
     row.status = 'Running'
     row.note = 'Opening the website…'
-    row.attemptId = crypto.randomUUID()
+    row.attemptId = (resuming ? row.attemptId : undefined) ?? crypto.randomUUID()
     await persist()
     const result = await executeJob(row.attemptId, row.job, media, signal, (note, tabId) => {
       row.note = note
       if (tabId !== undefined) row.tabId = tabId
       void persist().catch(console.error)
-    }, state.conversation?.id)
+    }, state.conversation?.id, resumeTabId)
     Object.assign(row, { status: result.status, note: result.text, retryable: result.retryable, tabId: result.tabId, receipt: 'receipt' in result ? result.receipt : undefined })
     appendMessage({ role: 'assistant', content: describe(row), jobId: row.id })
+    if (result.status === 'Sign-in required') return
     await persist()
     if (row.receipt || (row.retryable && result.status !== 'Needs review')) await closeTemporaryTab(row)
   }
@@ -397,13 +531,69 @@ async function handle(request: ChatCommand) {
   }
   const controller = new AbortController()
   let work: (signal: AbortSignal) => Promise<void>
-  if (request.action === 'send') {
+  const pausedRow = state.rows.find(row => row.status === 'Sign-in required')
+  const saveLoginAndResume = async (row: JobRow, username: string, password: string, followUpText = '') => {
+    const site = row.job.destination
+    if (!site.savedId) throw new Error('The paused website is no longer saved. Start a new workflow.')
+    await store.saveCredential({ id: site.savedId, url: site.url }, username, password)
+    const followUp = await additionalProfiles(followUpText, site)
+    if (followUp.jobs.length) state.rows.push(...queueRows(followUp.jobs))
+    await chrome.storage.session.remove('chatDraft')
+    appendMessage({ role: 'user', content: 'Saved login details for ' + site.name + (followUp.jobs.length ? ' and requested ' + followUp.jobs.map(job => job.profile.name).join(', ') + '.' : '.') })
+    appendMessage({ role: 'assistant', content: 'Login saved for ' + site.name + '. Resuming the approved workflow.' + followUp.note })
+    state.phase = 'running'
+    work = signal => runRows(pausedWorkflow(state.rows, row.id), signal)
+  }
+  if (request.action === 'save-credentials') {
+    const row = state.rows.find(item => item.id === request.id && item.status === 'Sign-in required')
+    if (!row) throw new Error('There is no paused sign-in for this website.')
+    await saveLoginAndResume(row, request.username, request.password)
+  } else if (request.action === 'send') {
     const text = request.text.trim()
     if (!text || isChatKey(text)) throw new Error('Enter messages in chat and manage API keys in the provider settings.')
     state.conversation ??= { id: crypto.randomUUID(), savedAt: new Date().toISOString() }
     const conversationId = state.conversation.id
+    if (isCredentialMessage(text)) {
+      const credentials = chatCredentials(text)
+      if (pausedRow && credentials) await saveLoginAndResume(pausedRow, credentials.username, credentials.password, text)
+      else {
+        await chrome.storage.session.remove('chatDraft')
+        appendMessage({ role: 'user', content: 'Login details provided.' })
+        const { websites } = await store.read()
+        const pending = !pausedRow && credentials ? await pendingLoginRequest(state.messages.slice(0, -1), websites, controller.signal) : undefined
+        if (pending && credentials) {
+          state.phase = 'planning'
+          work = async signal => {
+            await store.seed()
+            await seedCastingProfiles()
+            const site = await store.rememberWebsite({ url: pending.form, name: new URL(pending.form).host + new URL(pending.form).pathname })
+            await store.saveCredential(site, credentials.username, credentials.password)
+            const { templates, websites: savedSites } = await store.read()
+            const result = await interpret([{ role: 'user', content: pending.request }], templates, savedSites, signal)
+            signal.throwIfAborted()
+            state.plan = await Promise.all(result.jobs.map(job => resolvePostingDestination(job, savedSites, signal)))
+            const extra = await additionalProfiles(text, { name: site.name, url: site.url, savedId: site.id })
+            state.plan.push(...extra.jobs.filter(job => !state.plan.some(existing => existing.profile.id === job.profile.id && existing.destination.url === job.destination.url)))
+            state.planId = crypto.randomUUID()
+            appendMessage({ role: 'assistant', content: 'Login saved for ' + site.name + '. ' + result.reply + extra.note })
+          }
+        } else {
+          appendMessage({ role: 'assistant', content: pausedRow
+            ? 'Enter the login on separate lines as Email: your address and Password: your password.'
+            : credentials ? 'No upload is waiting for sign-in. Save this login in Website Master after selecting its website.'
+              : 'Enter the login on separate lines as Email: your address and Password: your password.' })
+          await persist()
+          return
+        }
+      }
+    } else {
     const reference = draftReference(text)
     appendMessage({ role: 'user', content: text })
+    if (isSubmissionStatusQuestion(text)) {
+      appendMessage({ role: 'assistant', content: submissionStatus() })
+      await persist()
+      return
+    }
     if (state.planId && state.plan.length && confirmsWorkflow(text)) {
       appendMessage({ role: 'assistant', content: 'Your workflow is ready. Choose Run workflow or Schedule.' })
       await persist()
@@ -434,10 +624,15 @@ async function handle(request: ChatCommand) {
         appendMessage({ role: 'assistant', content: `Allow access to ${site.name} so I can read the page and answer your question.` })
         return
       }
-      appendMessage({ role: 'assistant', content: result.reply, links: result.links,
+      const jobs = await Promise.all(result.jobs.map(job => resolvePostingDestination(job, websites, signal)))
+      const loginTarget = jobs.find(job => /(?:^|\/)(?:sign-?in|log-?in|auth)(?:\.(?:html?|php|aspx?))?(?:\/|$)/i.test(new URL(job.destination.url).pathname))
+      appendMessage({ role: 'assistant', content: loginTarget
+        ? 'That URL is a sign-in page. Save the page where you want the profile posted in Website Master, then ask me to upload it there.'
+        : result.reply, links: loginTarget ? [] : result.links,
         awaitingProfileFor: result.awaitingProfileFor, catalogTopic: result.catalogTopic })
-      state.plan = result.jobs
+      state.plan = loginTarget ? [] : jobs
       state.planId = crypto.randomUUID()
+    }
     }
   } else if (request.action === 'read-website') {
     const question = state.websiteQuestion
@@ -462,9 +657,9 @@ async function handle(request: ChatCommand) {
         if (result.receipt) row.job = { ...row.job, submit: true }
         Object.assign(row, { status: result.status, note: result.text, receipt: result.receipt, retryable: false })
       }
-      appendMessage({ role: 'assistant', content: row ? describe(row) : selection.profile + ' — ' + result.text, jobId: row?.id })
+      appendMessage({ role: 'assistant', content: row ? describe(row) : selection.profile + ' — ' + result.text, jobId: row?.id ?? selection.id })
     }
-  } else if (request.action === 'run' || request.action === 'retry') {
+  } else if (request.action === 'run' || request.action === 'retry' || request.action === 'resume') {
     let rows: JobRow[]
     if (request.action === 'run') {
       if (!state.plan.length || request.id !== state.planId) throw new Error('This plan has changed. Review the current plan.')
@@ -472,10 +667,15 @@ async function handle(request: ChatCommand) {
       state.rows = rows
     } else {
       if (state.plan.length) throw new Error('A newer workflow is waiting for approval.')
-      const row = state.rows.find(item => item.id === request.id && item.retryable)
-      if (!row) throw new Error('This job cannot be retried.')
-      Object.assign(row, { status: 'Queued', note: '', retryable: false, tabId: undefined, viewed: false })
-      rows = [row]
+      if (request.action === 'resume') {
+        rows = pausedWorkflow(state.rows, request.id)
+        if (!rows.length) throw new Error('This workflow is no longer waiting for sign-in.')
+      } else {
+        const row = state.rows.find(item => item.id === request.id && item.retryable)
+        if (!row) throw new Error('This job cannot be retried.')
+        Object.assign(row, { status: 'Queued', note: '', retryable: false, tabId: undefined, viewed: false })
+        rows = [row]
+      }
     }
     state.plan = []
     state.planId = ''

@@ -18,6 +18,7 @@ try {
   browser = await chromium.launchPersistentContext(join(root, 'browser'), { channel: 'chromium', headless: true,
     args: ['--disable-extensions-except=' + extension, '--load-extension=' + extension] })
   const worker = browser.serviceWorkers()[0] ?? await browser.waitForEvent('serviceworker')
+  await worker.evaluate(() => chrome.storage.local.set({ aiProvider: 'local' }))
   const popup = browser.pages()[0]
   await popup.goto(worker.url().replace('background.js', 'popup.html'))
   const settings = await browser.newPage()
@@ -45,15 +46,16 @@ try {
     assert.equal(await row.getByText('Submitted', { exact: true }).count(), 1, await row.innerText())
   }
   await run('Zoya Mirza')
-  const signInNotice = popup.getByText('Sign in on the website, then select Retry profile.', { exact: true })
+  const signInNotice = popup.getByText('Sign-in required. Add this website’s login in Website Master, or enter it below. Then resume the workflow.', { exact: true })
   await signInNotice.waitFor()
+  await popup.getByRole('button', { name: 'Open sign-in page', exact: true }).click()
   const loginPage = browser.pages().find(page => page.url() === base + '/account/login')
   assert.ok(loginPage)
   await login(loginPage, 'demo-alex', 'wrong')
   await loginPage.getByRole('alert').getByText('Invalid demo username or password.').waitFor()
   await login(loginPage, 'demo-alex', 'alex-demo')
   await loginPage.waitForURL(url)
-  await popup.getByRole('button', { name: 'Retry profile' }).click()
+  await popup.getByRole('button', { name: 'Resume workflow' }).click()
   await signInNotice.waitFor({ state: 'hidden' })
   await submitted('Zoya Mirza')
   await loginPage.reload()

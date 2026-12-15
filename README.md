@@ -17,7 +17,7 @@ After rebuilding, use **Reload** on the extension’s Chrome settings card. Clic
 
 To schedule a workflow, choose **Schedule** in its preview or ask for a future submission. Add one row for each date and time. Chrome runs the approved workflow in the background at each time, or after reopening if it was closed when a run was due. Use **Schedules** to check results or cancel pending runs. Open a profile in **Profiles** to see its pending schedule count.
 
-1. Click the extension icon. On this PC, **Settings → AI provider** defaults to **FreeLLMAPI on this PC**. The installed connector supplies the gateway key. To use a separate OpenRouter account, select **OpenRouter** and save its session key.
+1. Click the extension icon. **Settings → AI provider** defaults to **Ollama**, which runs `gemma4:e2b` at `https://harmonics-botany-duration.ngrok-free.dev/` without a key. Choose **Ollama** in Settings if you previously selected another provider and want to switch. The Windows FreeLLMAPI connector and OpenRouter are also available in Settings.
 2. Return to **AI Assistant** and describe a task, for example “Pick Arjun and post his profile on this website.” Open chat from the toolbar on the form page to use “this website,” or name a saved website or paste its form URL. For a draft, ask it to fill the form for review.
 
    Ask about saved profiles, linked files, or the content of a website by name or URL. For a website Chrome has yet to grant access to, choose **Read website** when prompted.
@@ -30,7 +30,7 @@ An approved run or schedule adds a new URL to **Website Master**. Chat shows **R
 
 If a site needs a detail missing from the saved profile, reply in chat with that value. Check the updated plan, then run it to start a fresh attempt for that destination.
 
-If the AI repeatedly returns an unreadable plan for an explicit submission or draft with a matching profile and website, chat can still show that exact pairing for review. FreeLLMAPI or the selected provider still maps the live form after you start the workflow.
+If the AI repeatedly returns an unreadable plan for an explicit submission or draft with a matching profile and website, chat can still show that exact pairing for review. The selected provider maps the live form after you start the workflow.
 
 When a workflow shows **Draft ready**, ask “Submit the form” in the same chat and confirm with **Submit form**. The assistant submits the existing draft in its original tab. If a draft is no longer linked to the chat, prepare it again before asking the assistant to submit it.
 
@@ -38,7 +38,7 @@ For a form such as Selenium's Web form that sends selected files by name in a GE
 
 The assistant uses background website tabs while filling forms and closes unattended tabs after confirmation. On the local Casting Profile and Performer Intake pages, **Recent uploads** shows the last five submissions for that form. The demo website stores the profiles and photos in the current browser. Activity History retains the confirmation text, URL, and time. If the website gives no recognizable confirmation, the job needs review. The extension stores the last 40 chat messages locally, and a follow-up like “Add Anika Rao also on the same website” can reuse the last confirmed destination. FreeLLMAPI handles upstream selection and failover. The optional direct OpenRouter connection retries temporary AI errors up to twice. If a profile fails before advancing or submitting the form, **Retry profile** runs only that profile and destination.
 
-FreeLLMAPI forwards chat text and the catalog of profile and website names to the selected model provider. During a job the model also receives the selected profile’s text values and the available page controls. Images travel directly to the target form.
+The selected AI provider receives chat text and catalog information. During a job the model also receives the selected profile’s text values and the available page controls. Images travel directly to the target form.
 
 To test without an API key, run `npx playwright install chromium` and `npm run test:assistant`. The test uses an isolated browser, scripted OpenRouter replies, and a local HTTP server that receives the submitted posts.
 
@@ -46,7 +46,7 @@ With the local Windows gateway running, `node tests/local-gateway.browser.mjs` c
 
 ## Local FreeLLMAPI installation
 
-On another computer, load the built `dist` folder in Chrome and select **Settings → AI provider → Remote FreeLLMAPI**. Confirm the HTTPS API URL, enter the gateway's unified key, and select **Save connection**. Keep FreeLLMAPI and the HTTPS tunnel running on the host. Chrome stores the key for the current browser session.
+To connect to a separate FreeLLMAPI server, select **Settings → AI provider → Remote FreeLLMAPI**, enter its HTTPS API URL and unified key, and select **Save connection**. Chrome stores the key for the current browser session.
 
 The gateway lives in the sibling `freellmapi` folder. It listens on `http://127.0.0.1:3001/v1`. After a reboot, run `npm run start -w server` from that folder. Open the local dashboard at `http://127.0.0.1:3001/` to inspect provider health or add another provider. The extension requests `auto:fast` first and uses `auto:smart` when a model reply fails validation. The Windows connector waits up to three minutes per request. Closing the popup leaves an active request running. **Stop** closes its native connection.
 
@@ -66,7 +66,7 @@ The first dashboard launch with casting profiles included adds ten editable fict
 
 To try the same casting template on two differently labeled forms, select **Casting Profile** or **Performer Intake** in **Workflow Configuration**. Choose a casting template, click **Open & scan**, then **Apply and attach 3 images**. Both pages are listed on the local demo homepage. Submitting either form displays a confirmation in its tab.
 
-To use your own form, add its exact page URL in **Website Master**. Open and sign in normally if needed, then start the workflow using the URL of the form that opens after login. Only use pages you are authorized to automate. The extension accepts HTTPS and local HTTP on `localhost` or `127.0.0.1`.
+To use your own form, add its exact page URL in **Website Master**. Add an optional login email or username and password in that website's editor. Credentials are saved in this Chrome profile for the exact website entry, can be replaced or removed, and are cleared if its URL changes or the website is deleted. During an approved workflow, the extension detects a visible sign-in form even when the login page has an unusual path or appears at the requested URL. It uses saved credentials when available. Otherwise, the chat pauses and shows a masked login form; you can also reply with `Email: ...` and `Password: ...`, or `email@example.com / password`, to save the login and resume. A credential reply may include an explicit request such as `also upload Zoya`; that profile is added once to the same website's workflow. If the user supplied a login URL but has not approved a workflow, the extension uses the single saved form on that origin or an active same-origin form link on the login page to prepare a preview. The local demo login URLs for ports 9403 and 9501 through 9503 and 9601 through 9603 also resolve to their matching form pages. Chat history shows only a redacted credential message. The password is stored in Chrome extension storage, so protect access to this Chrome profile. For sites whose upload form cannot be identified from a login link, save the upload form URL in Website Master. The extension accepts HTTPS and local HTTP on `localhost` or `127.0.0.1`.
 
 For Google Forms, save the responder link ending in `/viewform`. Name your template fields after the questions, and use the displayed choice label for multiple-choice and linear-scale questions. If Chrome redirects to sign-in, complete sign-in in the website tab and start the workflow again.
 
