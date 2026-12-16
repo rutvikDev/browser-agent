@@ -114,12 +114,13 @@ function defaultRandom() {
   return Math.random()
 }
 
-export const photosPerFirstTemplate = 3
+export const maxPhotosPerTemplate = 4
 
 /**
- * Selects sequential photos for Template 1 (up to 3) or Template 2 (all remaining unused photos).
- * When the caller supplies a randomly shuffled pool, Template 1 takes 3 random sequential
- * photos and Template 2 receives the remaining sequential photos.
+ * Allocates up to 4 sequential photos per template:
+ * - When fewer than 4 sequential photos are available, both templates receive the same photos.
+ * - When 4 or more sequential photos are available, photos are divided evenly between Template 1
+ *   and Template 2, capped at 4 photos each (e.g. 10 -> 4 and 4, 6 -> 3 and 3, 4 -> 2 and 2).
  */
 export function photosForTemplate<T extends { fingerprints: readonly string[] }>(
   photos: readonly T[],
@@ -127,12 +128,20 @@ export function photosForTemplate<T extends { fingerprints: readonly string[] }>
   otherFingerprints: readonly string[] = [],
   previousFingerprints: readonly string[] = [],
 ) {
-  const used = new Set(otherFingerprints)
   const previous = new Set(previousFingerprints)
+  if (photos.length < maxPhotosPerTemplate) {
+    if (previous.size) {
+      return photos.filter(photo => photo.fingerprints.some(key => previous.has(key))).slice(0, maxPhotosPerTemplate)
+    }
+    return [...photos]
+  }
+  const used = new Set(otherFingerprints)
   const unused = photos.filter(photo => !photo.fingerprints.some(key => used.has(key)))
   if (previous.size) {
-    const kept = unused.filter(photo => photo.fingerprints.some(key => previous.has(key)))
-    return number === 1 ? kept.slice(0, photosPerFirstTemplate) : kept
+    return unused.filter(photo => photo.fingerprints.some(key => previous.has(key))).slice(0, maxPhotosPerTemplate)
   }
-  return number === 1 ? unused.slice(0, photosPerFirstTemplate) : unused
+  const firstCount = Math.min(maxPhotosPerTemplate, Math.ceil(photos.length / 2))
+  if (number === 1) return unused.slice(0, firstCount)
+  if (used.size) return unused.slice(0, maxPhotosPerTemplate)
+  return unused.slice(firstCount, firstCount + maxPhotosPerTemplate)
 }

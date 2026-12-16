@@ -1,4 +1,4 @@
-import { modelPhotoFolderStore } from '../media'
+import { modelPhotoFolderStore, type ModelPhotoFolder } from '../media'
 import { photosForModelFolder, shuffleItems } from './photoLibrary'
 
 export type PreparedPhoto = { name: string; blob: Blob; fingerprints: string[] }
@@ -27,12 +27,12 @@ async function toJpegBlob(file: File): Promise<Blob | undefined> {
 /**
  * Loads sequentially numbered photos (01.jpg, 02.jpg, ...) from the matched model folder
  * in Model pics, validates readability, removes exact duplicates, and shuffles them so
- * Template 1 picks 3 random sequential images and Template 2 receives the remaining ones.
+ * photos can be split cleanly between templates (up to 4 each, or shared if fewer than 4 exist).
  */
-export async function loadModelPhotos(modelName: string): Promise<ModelPhotos> {
+export async function loadModelPhotos(modelName: string, preloadedFolder?: ModelPhotoFolder): Promise<ModelPhotos> {
   const empty: ModelPhotos = { photos: [], candidateCount: 0 }
   try {
-    const folder = await modelPhotoFolderStore.read()
+    const folder = preloadedFolder ?? await modelPhotoFolderStore.read()
     if (!folder) return { ...empty, libraryError: 'Choose the Model pics folder before preparing templates.' }
     const files = folder.photos.map(({ file, path }) => ({ file, name: file.name, webkitRelativePath: path }))
     const { candidates, folderFileCount, ambiguous, privateFiles } = photosForModelFolder(files, modelName)

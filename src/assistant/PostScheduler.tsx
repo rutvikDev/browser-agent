@@ -4,34 +4,29 @@ import { errorMessage } from '../data'
 import {
   DEFAULT_SCHEDULE_TABS,
   MAX_SCHEDULE_SLOTS,
+  POST_SCHEDULE_STORAGE_KEY,
   expandScheduleSlots,
   filterTemplateEntries,
   focusTab,
+  isTemplateFullyScheduled,
   localDateYmd,
   openScheduleBatchForTemplate,
+  readPostScheduleState,
   scanAllTemplates,
   templateRunKey,
+  updatePostScheduleState,
+  type PostScheduleState,
+  type ScheduledRecord,
   type TemplateScheduleEntry,
 } from './skipTheGamesSchedule'
 
-const STORAGE_KEY = 'post-scheduling-state'
-
-type ScheduledRecord = {
-  scheduledAt: string
-  tabs: number
-  slots: number
-  published: number
-}
-
-type PersistedState = {
-  entries: TemplateScheduleEntry[]
-  scannedAt?: string
-  scanTabId?: number
-  scheduleTabId?: number
-  scheduledRecords?: Record<string, ScheduledRecord>
-}
-
-export function PostScheduler({ notify }: { notify: (message: string, error?: boolean) => void }) {
+export function PostScheduler({
+  notify,
+  embedded = false,
+}: {
+  notify: (message: string, error?: boolean) => void
+  embedded?: boolean
+}) {
   const today = localDateYmd()
   const [entries, setEntries] = useState<TemplateScheduleEntry[]>([])
   const [scannedAt, setScannedAt] = useState<string>()
@@ -47,28 +42,31 @@ export function PostScheduler({ notify }: { notify: (message: string, error?: bo
   const [expandingSlots, setExpandingSlots] = useState(false)
   const [error, setError] = useState('')
 
+  function applySavedState(saved: PostScheduleState | undefined) {
+    if (!saved) return
+    if (Array.isArray(saved.entries)) setEntries(saved.entries)
+    setScannedAt(saved.scannedAt)
+    setScanTabId(saved.scanTabId)
+    setScheduleTabId(saved.scheduleTabId)
+    setScheduledRecords(saved.scheduledRecords && typeof saved.scheduledRecords === 'object' ? saved.scheduledRecords : {})
+  }
+
   useEffect(() => {
     if (!globalThis.chrome?.storage?.local) return
     let mounted = true
-    chrome.storage.local.get(STORAGE_KEY).then(result => {
-      if (!mounted) return
-      const saved = result[STORAGE_KEY] as PersistedState | undefined
-      if (!saved) return
-      if (Array.isArray(saved.entries)) setEntries(saved.entries)
-      if (saved.scannedAt) setScannedAt(saved.scannedAt)
-      if (typeof saved.scanTabId === 'number') setScanTabId(saved.scanTabId)
-      if (typeof saved.scheduleTabId === 'number') setScheduleTabId(saved.scheduleTabId)
-      if (saved.scheduledRecords && typeof saved.scheduledRecords === 'object') {
-        setScheduledRecords(saved.scheduledRecords)
-      }
+    readPostScheduleState().then(saved => {
+      if (mounted) applySavedState(saved)
     }).catch(() => undefined)
-    return () => { mounted = false }
+    const onChanged = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
+      if (area !== 'local' || !(POST_SCHEDULE_STORAGE_KEY in changes)) return
+      applySavedState(changes[POST_SCHEDULE_STORAGE_KEY].newValue as PostScheduleState | undefined)
+    }
+    chrome.storage.onChanged.addListener(onChanged)
+    return () => {
+      mounted = false
+      chrome.storage.onChanged.removeListener(onChanged)
+    }
   }, [])
-
-  function persist(next: PersistedState) {
-    if (!globalThis.chrome?.storage?.local) return
-    void chrome.storage.local.set({ [STORAGE_KEY]: next }).catch(() => undefined)
-  }
 
   async function handleScan() {
     if (scanning || openingKey || expandingSlots) return
@@ -76,16 +74,13 @@ export function PostScheduler({ notify }: { notify: (message: string, error?: bo
     setError('')
     try {
       const result = await scanAllTemplates({ tabId: scanTabId, focusTab: false })
-      setEntries(result.entries)
-      setScannedAt(result.scannedAt)
-      setScanTabId(result.tabId)
-      persist({
+      const nextState = await updatePostScheduleState(current => ({
+        ...current,
         entries: result.entries,
         scannedAt: result.scannedAt,
         scanTabId: result.tabId,
-        scheduleTabId,
-        scheduledRecords,
-      })
+      }))
+      applySavedState(nextState)
       const neverCount = result.entries.filter(item => item.neverPosted).length
       const todayCount = result.entries.filter(item => item.neverPosted && item.createdOn === today).length
       notify(`Scanned ${result.entries.length} templates (${todayCount} never posted today, ${neverCount} never posted total).`)
@@ -116,24 +111,24 @@ export function PostScheduler({ notify }: { notify: (message: string, error?: bo
       })
       const primaryTabId = result.tabs[0]?.tabId
       const runKey = templateRunKey(entry)
-      const nextRecords: Record<string, ScheduledRecord> = {
-        ...scheduledRecords,
-        [runKey]: {
-          scheduledAt: new Date().toISOString(),
-          tabs: result.tabs.length,
-          slots: result.totalSlots,
-          published: result.totalPublished,
-        },
+      const record: ScheduledRecord = {
+        scheduledAt: new Date().toISOString(),
+        tabs: result.tabs.length,
+        slots: result.totalSlots,
+        published: result.totalPublished,
       }
-      setScheduleTabId(primaryTabId)
-      setScheduledRecords(nextRecords)
-      persist({
-        entries,
-        scannedAt,
-        scanTabId,
-        scheduleTabId: primaryTabId,
-        scheduledRecords: nextRecords,
-      })
+      const nextState = await updatePostScheduleState(current => ({
+        ...current,
+        entries: entries.length ? entries : current.entries,
+        scannedAt: scannedAt ?? current.scannedAt,
+        scanTabId: scanTabId ?? current.scanTabId,
+        scheduleTabId: primaryTabId ?? current.scheduleTabId,
+        scheduledRecords: {
+          ...(current.scheduledRecords ?? {}),
+          [runKey]: record,
+        },
+      }))
+      applySavedState(nextState)
       const publishIssues = result.tabs.map(tab => tab.publishError).filter((item): item is string => Boolean(item))
       if (publishIssues.length) {
         setError(publishIssues[0])
@@ -176,16 +171,61 @@ export function PostScheduler({ notify }: { notify: (message: string, error?: bo
     createdDate: activeDateFilter,
     query,
   })
-  const isEntryScheduled = (entry: TemplateScheduleEntry) => {
-    const record = scheduledRecords[templateRunKey(entry)]
-    return Boolean(record && record.published > 0 && record.published === record.tabs)
-  }
+  const isEntryScheduled = (entry: TemplateScheduleEntry) => isTemplateFullyScheduled(scheduledRecords[templateRunKey(entry)])
   const firstSchedulable = filteredEntries.find(
     item => item.neverPosted && item.hasScheduleControl && !isEntryScheduled(item),
   )
 
+  const actionControls = (
+    <div className="post-schedule-actions">
+      <div className="schedule-date-controls" role="group" aria-label="Date created filter">
+        <button
+          type="button"
+          className="schedule-today"
+          disabled={dateFilterEnabled && createdDate === today}
+          onClick={() => {
+            setDateFilterEnabled(true)
+            setCreatedDate(today)
+          }}
+        >
+          Today
+        </button>
+        <div className="schedule-date-stepper">
+          <input
+            type="date"
+            aria-label="Date created (YYYY-MM-DD)"
+            value={createdDate}
+            onChange={event => {
+              const value = event.currentTarget.value
+              if (!value || /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+                setCreatedDate(value || today)
+                setDateFilterEnabled(true)
+              }
+            }}
+          />
+        </div>
+      </div>
+      <button className="button primary small" disabled={scanning || Boolean(openingKey) || expandingSlots} onClick={() => void handleScan()}>
+        <RefreshCw size={15} aria-hidden="true" />
+        {scanning ? 'Scanning…' : 'Scan templates'}
+      </button>
+      {firstSchedulable && <button className="button secondary small" disabled={scanning || Boolean(openingKey) || expandingSlots} onClick={() => void handleOpenSchedule(firstSchedulable)}>
+        <CalendarPlus size={15} aria-hidden="true" />
+        Schedule first
+      </button>}
+      {scheduleTabId !== undefined && <button className="button secondary small" disabled={scanning || Boolean(openingKey) || expandingSlots} onClick={() => void handleExpandSlots()}>
+        <CalendarPlus size={15} aria-hidden="true" />
+        {expandingSlots ? 'Adding slots…' : `Add ${MAX_SCHEDULE_SLOTS} slots`}
+      </button>}
+      {scheduleTabId !== undefined && <button className="button secondary small" onClick={() => void focusTab(scheduleTabId).catch(err => notify(errorMessage(err), true))}>
+        <ExternalLink size={15} aria-hidden="true" />
+        Open tab
+      </button>}
+    </div>
+  )
+
   return <>
-    <header className="schedules-heading">
+    {!embedded && <header className="schedules-heading">
       <div>
         <h1>Post Scheduling</h1>
         <p>
@@ -196,67 +236,26 @@ export function PostScheduler({ notify }: { notify: (message: string, error?: bo
           </>}
         </p>
       </div>
-      <div className="post-schedule-actions">
-        <div className="schedule-date-controls" role="group" aria-label="Date created filter">
-          <button
-            type="button"
-            className="schedule-today"
-            disabled={dateFilterEnabled && createdDate === today}
-            onClick={() => {
-              setDateFilterEnabled(true)
-              setCreatedDate(today)
-            }}
-          >
-            Today
-          </button>
-          <div className="schedule-date-stepper">
-            <input
-              type="date"
-              aria-label="Date created (YYYY-MM-DD)"
-              value={createdDate}
-              onChange={event => {
-                const value = event.currentTarget.value
-                if (!value || /^\d{4}-\d{2}-\d{2}$/.test(value)) {
-                  setCreatedDate(value || today)
-                  setDateFilterEnabled(true)
-                }
-              }}
-            />
-          </div>
-        </div>
-        <button className="button primary small" disabled={scanning || Boolean(openingKey) || expandingSlots} onClick={() => void handleScan()}>
-          <RefreshCw size={15} aria-hidden="true" />
-          {scanning ? 'Scanning…' : 'Scan templates'}
-        </button>
-        {firstSchedulable && <button className="button secondary small" disabled={scanning || Boolean(openingKey) || expandingSlots} onClick={() => void handleOpenSchedule(firstSchedulable)}>
-          <CalendarPlus size={15} aria-hidden="true" />
-          Schedule first
-        </button>}
-        {scheduleTabId !== undefined && <button className="button secondary small" disabled={scanning || Boolean(openingKey) || expandingSlots} onClick={() => void handleExpandSlots()}>
-          <CalendarPlus size={15} aria-hidden="true" />
-          {expandingSlots ? 'Adding slots…' : `Add ${MAX_SCHEDULE_SLOTS} slots`}
-        </button>}
-        {scheduleTabId !== undefined && <button className="button secondary small" onClick={() => void focusTab(scheduleTabId).catch(err => notify(errorMessage(err), true))}>
-          <ExternalLink size={15} aria-hidden="true" />
-          Open tab
-        </button>}
-      </div>
-    </header>
+      {actionControls}
+    </header>}
 
     {error && <p className="notice error" role="alert">{error}</p>}
 
     <section className="panel schedule-models" aria-labelledby="post-schedule-templates-title">
       <div className="panel-head">
         <div>
-          <h2 id="post-schedule-templates-title">Skipthegames Templates</h2>
+          <h2 id="post-schedule-templates-title">{embedded ? 'Post Scheduling · Skipthegames Templates' : 'Skipthegames Templates'}</h2>
           <p className="schedule-feedback">
             {entries.length
               ? `${todayNeverPostedCount} never posted today · ${neverPostedEntries.length} never posted total · ${entries.length} scanned`
-              : 'Click "Scan templates" to load templates from Skipthegames in your browser.'}
+              : 'Saved templates auto-schedule after creation, or click "Scan templates" to check Skipthegames manually.'}
+            {embedded && scannedAt ? ` · Updated ${new Date(scannedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}
           </p>
         </div>
         {entries.length > 0 && <span className="schedule-model-count">{filteredEntries.length} shown</span>}
       </div>
+
+      {embedded && <div className="post-schedule-toolbar">{actionControls}</div>}
 
       <div className="post-schedule-toolbar">
         <div className="post-schedule-segmented" role="group" aria-label="Posting status filter">

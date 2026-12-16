@@ -6,9 +6,11 @@ import {
   buildPostingTimeBatches,
   buildPostingTimeSlots,
   filterTemplateEntries,
+  findScheduleEntryForSavedTemplate,
   isAllTemplatesUrl,
   isNeverPostedText,
   isPublishPostLabel,
+  isTemplateFullyScheduled,
   localDateYmd,
   parseTimeLabelToMinutes,
   templateRunKey,
@@ -132,4 +134,22 @@ test('isPublishPostLabel matches Skipthegames publish button variants', () => {
 test('templateRunKey prefers template ID and falls back to title + date', () => {
   assert.equal(templateRunKey({ id: 174815926, title: 'Tania', createdOn: '2026-12-16' }), 'id:174815926')
   assert.equal(templateRunKey({ title: 'Tania in Carlisle', createdOn: '2026-12-16' }), 'title:tania in carlisle|2026-12-16')
+})
+
+test('isTemplateFullyScheduled requires published > 0 and all tabs published', () => {
+  assert.equal(isTemplateFullyScheduled(undefined), false)
+  assert.equal(isTemplateFullyScheduled({ scheduledAt: '2026-12-16T10:00:00Z', tabs: 4, slots: 49, published: 0 }), false)
+  assert.equal(isTemplateFullyScheduled({ scheduledAt: '2026-12-16T10:00:00Z', tabs: 4, slots: 49, published: 3 }), false)
+  assert.equal(isTemplateFullyScheduled({ scheduledAt: '2026-12-16T10:00:00Z', tabs: 4, slots: 49, published: 4 }), true)
+})
+
+test('findScheduleEntryForSavedTemplate matches by savedId first and falls back to normalized title + neverPosted', () => {
+  const byId = findScheduleEntryForSavedTemplate(sampleEntries, { savedId: 103, title: 'Different label', date: '2026-12-16' })
+  assert.equal(byId?.id, 103)
+
+  const byTitle = findScheduleEntryForSavedTemplate(sampleEntries, { title: '  naughty queen tania in carlisle ', date: '2026-12-16' })
+  assert.equal(byTitle?.id, 101)
+
+  const missing = findScheduleEntryForSavedTemplate(sampleEntries, { savedId: 999, title: 'Nonexistent template', date: '2026-12-16' })
+  assert.equal(missing, undefined)
 })

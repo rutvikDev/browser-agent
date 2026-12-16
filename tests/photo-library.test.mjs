@@ -54,12 +54,42 @@ test('matches descriptor folders and refuses ambiguous matches', () => {
   assert.equal(photosForModelFolder(ambiguous, 'Tania from Brazil').ambiguous, true)
 })
 
-test('picks 3 photos for Template 1 and all remaining distinct photos for Template 2', () => {
-  const pool = Array.from({ length: 6 }, (_, index) => photo(String(index + 1)))
-  const first = photosForTemplate(pool, 1)
-  assert.deepEqual(first.map(item => item.id), ['1', '2', '3'])
-  const second = photosForTemplate(pool, 2, first.flatMap(item => item.fingerprints))
-  assert.deepEqual(second.map(item => item.id), ['4', '5', '6'])
+test('divides sequential photos up to 4 per template and reuses the same photos when fewer than 4 exist', () => {
+  const ten = Array.from({ length: 10 }, (_, index) => photo(String(index + 1)))
+  const firstTen = photosForTemplate(ten, 1)
+  assert.deepEqual(firstTen.map(item => item.id), ['1', '2', '3', '4'])
+  const secondTen = photosForTemplate(ten, 2, firstTen.flatMap(item => item.fingerprints))
+  assert.deepEqual(secondTen.map(item => item.id), ['5', '6', '7', '8'])
+
+  const six = Array.from({ length: 6 }, (_, index) => photo(String(index + 1)))
+  const firstSix = photosForTemplate(six, 1)
+  assert.deepEqual(firstSix.map(item => item.id), ['1', '2', '3'])
+  const secondSix = photosForTemplate(six, 2, firstSix.flatMap(item => item.fingerprints))
+  assert.deepEqual(secondSix.map(item => item.id), ['4', '5', '6'])
+
+  const five = Array.from({ length: 5 }, (_, index) => photo(String(index + 1)))
+  const firstFive = photosForTemplate(five, 1)
+  assert.deepEqual(firstFive.map(item => item.id), ['1', '2', '3'])
+  const secondFive = photosForTemplate(five, 2, firstFive.flatMap(item => item.fingerprints))
+  assert.deepEqual(secondFive.map(item => item.id), ['4', '5'])
+
+  const four = Array.from({ length: 4 }, (_, index) => photo(String(index + 1)))
+  const firstFour = photosForTemplate(four, 1)
+  assert.deepEqual(firstFour.map(item => item.id), ['1', '2'])
+  const secondFour = photosForTemplate(four, 2, firstFour.flatMap(item => item.fingerprints))
+  assert.deepEqual(secondFour.map(item => item.id), ['3', '4'])
+
+  const three = Array.from({ length: 3 }, (_, index) => photo(String(index + 1)))
+  const firstThree = photosForTemplate(three, 1)
+  assert.deepEqual(firstThree.map(item => item.id), ['1', '2', '3'])
+  const secondThree = photosForTemplate(three, 2, firstThree.flatMap(item => item.fingerprints))
+  assert.deepEqual(secondThree.map(item => item.id), ['1', '2', '3'])
+
+  const two = Array.from({ length: 2 }, (_, index) => photo(String(index + 1)))
+  const firstTwo = photosForTemplate(two, 1)
+  const secondTwo = photosForTemplate(two, 2, firstTwo.flatMap(item => item.fingerprints))
+  assert.deepEqual(firstTwo.map(item => item.id), ['1', '2'])
+  assert.deepEqual(secondTwo.map(item => item.id), ['1', '2'])
 })
 
 test('retries preserve assigned photos and exclude variants used by the other template', () => {
