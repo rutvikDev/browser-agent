@@ -10,21 +10,25 @@ export function validateMediaFile(file: File) {
 
 async function database() {
   return new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open('smart-browser-media', 1)
-    request.onupgradeneeded = () => request.result.createObjectStore('files', { keyPath: 'id' })
+    const request = indexedDB.open('smart-browser-media', 2)
+    request.onupgradeneeded = () => {
+      const db = request.result
+      if (!db.objectStoreNames.contains('files')) db.createObjectStore('files', { keyPath: 'id' })
+      db.createObjectStore('modelPhotos')
+    }
     request.onsuccess = () => resolve(request.result)
     request.onerror = () => reject(request.error)
   })
 }
 
-function transact<T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest<T>): Promise<T>
-function transact(mode: IDBTransactionMode, action: (store: IDBObjectStore) => void): Promise<void>
-async function transact<T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest<T> | void) {
+function transact<T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest<T>, storeName?: string): Promise<T>
+function transact(mode: IDBTransactionMode, action: (store: IDBObjectStore) => void, storeName?: string): Promise<void>
+async function transact<T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest<T> | void, storeName = 'files') {
   const db = await database()
   try {
     return await new Promise<T | undefined>((resolve, reject) => {
-      const transaction = db.transaction('files', mode)
-      const request = action(transaction.objectStore('files'))
+      const transaction = db.transaction(storeName, mode)
+      const request = action(transaction.objectStore(storeName))
       transaction.oncomplete = () => resolve(request?.result)
       transaction.onabort = () => reject(transaction.error ?? new Error('Media storage operation was cancelled.'))
     })
@@ -47,3 +51,25 @@ export const mediaStore = {
   remove: (id: string) => transact('readwrite', store => store.delete(id)),
 }
 
+export type ModelPhotoFolder = { name: string; photos: { file: File; path: string }[] }
+
+const modelPhotoFolderKey = ['folder']
+export const modelPhotoFolderStore = {
+  read: () => transact<ModelPhotoFolder | undefined>('readonly', store => store.get(modelPhotoFolderKey), 'modelPhotos'),
+  save(folder: ModelPhotoFolder) {
+    return transact('readwrite', store => store.put(folder, modelPhotoFolderKey), 'modelPhotos')
+  },
+  clear: () => transact('readwrite', store => store.clear(), 'modelPhotos'),
+}
+
+export async function clearMediaDatabase() {
+  if (typeof indexedDB === 'undefined') return
+  await new Promise<void>(resolve => {
+    const request = indexedDB.deleteDatabase('smart-browser-media')
+    const done = () => resolve()
+    request.onsuccess = done
+    request.onerror = done
+    request.onblocked = done
+    setTimeout(done, 1500)
+  })
+}

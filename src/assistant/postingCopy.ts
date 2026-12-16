@@ -94,8 +94,9 @@ export function readReferenceBody(html: string) {
     const href = anchor.getAttribute('href')?.trim() ?? ''
     const label = anchor.textContent?.trim() ?? ''
     const isSameAddress = href.replace(/^https?:\/\//i, '').replace(/\/$/, '') === label.replace(/\/$/, '')
-    if (/^https?:\/\//i.test(href) && !label.includes(href) && !isSameAddress) {
-      anchor.append(document.createTextNode(' (' + href + ')'))
+    if (/^https?:\/\//i.test(href) && !label.includes(href)) {
+      if (isSameAddress) anchor.replaceChildren(href)
+      else anchor.append(document.createTextNode(' (' + href + ')'))
     }
   }
   for (const list of template.content.querySelectorAll('ol, ul')) {
@@ -259,44 +260,64 @@ function escapedText(value: string) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
-function oldPostingCity(reference: Reference) {
+function previousPostingCity(reference: Reference) {
   const heading = reference.title.replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim()
   const city = /\b(?:visiting(?: in)?|in) (.+?)(?: today)?$/i.exec(heading)?.[1]
   if (!city || city.toLowerCase() === reference.city.toLowerCase()) return
-  if (new RegExp('\\b' + escapedText(city) + '\\b', 'i').test(reference.body)) return city
+  return city
 }
 
 function referenceWithPostingCity(reference: Reference) {
-  const oldCity = oldPostingCity(reference)
-  if (!oldCity) return reference
-  // Update the old listing introduction while preserving the rest of the reference verbatim.
-  const prefix = '\\b' + escapedText(reference.name) + '\\s+(?:(?:is|will be)\\s+)?(?:currently\\s+)?(?:in|visiting(?: in)?)\\s+'
-  const location = new RegExp('(' + prefix + ')' + escapedText(oldCity) + '(?=$|[,.:!?]|\\s+(?:today|now)\\b)', 'giu')
-  const body = reference.body.replace(/^[^\r\n]+/, opening =>
-    opening.replace(location, (_match, intro: string) => intro + reference.city))
-  const updated = { ...reference, body }
-  if (!oldPostingCity(updated)) return updated
+  const previousCity = previousPostingCity(reference)
+  if (!previousCity) return reference
+  const city = escapedText(previousCity)
+  // Mask factual tokens at their original offsets so location matching cannot change a contact or URL.
+  const prose = reference.body.replace(facts, value => ' '.repeat(value.length))
+  const onlyInOldCity = new RegExp('\\b(?:only[ \\t]+(?:available[ \\t]+)?in[ \\t]+' + city +
+    '|in[ \\t]+' + city + '[ \\t]+only)\\b', 'iu')
+  if (onlyInOldCity.test(prose)) {
+    throw new Error(`The reference limits availability to ${previousCity}. Use a reference that covers ${reference.city}.`)
+  }
+  const model = escapedText(reference.name)
+  const presence = '\\b(?:' + model + '\\s+(?:(?:is|will be)\\s+)?|I(?:[’\']m|\\s+(?:am|will be))\\s+)' +
+    '(?:(?:here|currently)\\s+)?(?:in|visiting(?: in)?)\\s+'
+  const afterCity = '(?=$|[.!?;:]|,[ \\t]+(?:I|today|now)\\b|[ \\t]+(?:today|now|is|will|can|has|offers|welcomes|for)\\b)'
+  const greeting = '^[ \\t]*(?:hi|hey|hello)[ \\t,]+(?=' + city + '(?=$|[,.!?]))'
+  const heading = '^[ \\t]*(?=' + city + '[ \\t]*[!?]*[ \\t]*$)'
+  const visiting = '^[ \\t]*(?:now[ \\t]+)?visiting[ \\t]+(?:in[ \\t]+)?'
+  const location = new RegExp('((?:' + presence + '|' + visiting + ')(?=' + city + afterCity + ')|' +
+    greeting + '|' + heading + ')(' + city + ')', 'gimu')
+  let updated = ''
+  let end = 0
+  for (const match of prose.matchAll(location)) {
+    const start = match.index + match[1]!.length
+    updated += reference.body.slice(end, start) + reference.city
+    end = start + match[2]!.length
+  }
+  return end ? { ...reference, body: updated + reference.body.slice(end) } : reference
 }
 
 function groundedOpening(reference: Reference, action: string) {
   return 'For ' + reference.name + ' in ' + reference.city + ', ' + action
 }
 
-function sourceOpeningCopy(reference: Reference, earlierOpenings: readonly string[]) {
+function sourceOpeningCopy(reference: Reference, earlierOpenings: readonly string[], allowNeutralOpening = false) {
   const title = postingTitle(reference)
-  for (const { evidence, action } of openingDetails) {
-    if (!evidence.test(reference.body)) continue
+  const actions = openingDetails.filter(({ evidence }) => evidence.test(reference.body)).map(({ action }) => action)
+  if (allowNeutralOpening) actions.push('review the details below before getting in touch.')
+  let repeated: Copy | undefined
+  for (const action of actions) {
     const copy: Copy = { title, body: groundedOpening(reference, action) + '\n\n' + reference.body,
       reviewNotes: [], protectedSource: true, openingFromReference: true }
-    if (!validateOpening(copy, reference) && !openingSimilarity(copy.body, reference, earlierOpenings)) return copy
+    if (validateOpening(copy, reference)) continue
+    if (!openingSimilarity(copy.body, reference, earlierOpenings)) return copy
+    repeated ??= copy
   }
+  if (allowNeutralOpening && repeated) return { ...repeated, openingNeedsReview: true }
 }
 
 async function writeProtectedCopy(reference: Reference, earlierOpenings: readonly string[], initialFeedback: string,
   preferredDetail?: string): Promise<Copy> {
-  if (oldPostingCity(reference)) {
-    throw new Error('The reference body mentions the previous posting city. Review that location before using its rates and booking details in a new draft.')
-  }
   const openingFields = { opening: { type: 'string', maxLength: 275 }, sourceQuote: { type: 'string', maxLength: 180 } }
   const schema = {
     type: 'object', additionalProperties: false, required: ['opening', 'sourceQuote'],
@@ -320,7 +341,8 @@ async function writeProtectedCopy(reference: Reference, earlierOpenings: readonl
     const copy: Copy = { title, body: opening + '\n\n' + reference.body, reviewNotes: [], protectedSource: true }
     const error = validateOpening(copy, reference)
     if (error) return { error }
-    if (factKeys(opening).size) return { error: 'Keep contact details, amounts, and other numbers in the protected original section only.' }
+    const withoutTarget = opening.replace(new RegExp(escapedText(reference.name) + '|' + escapedText(reference.city), 'gi'), ' ')
+    if (factKeys(withoutTarget).size) return { error: 'Keep contact details, amounts, and other numbers in the protected original section only.' }
     if ((!featuredDetail && !matchesQuote(reference.body, sourceQuote)) ||
       (!offersPhotos && /\b(?:photos?|pics?|pictures?)\b/i.test(opening)) || (!mentionsAssistant && /\bassistant\b/i.test(opening))) {
       return { error: 'Write about the supplied detail only. If selecting your own detail, include its exact sourceQuote.' }
@@ -396,7 +418,7 @@ async function writeProtectedCopy(reference: Reference, earlierOpenings: readonl
       if (similarity === 'similar') similar = checked.copy
     }
   }
-  const sourced = sourceOpeningCopy(reference, earlierOpenings)
+  const sourced = sourceOpeningCopy(reference, earlierOpenings, true)
   if (sourced) return sourced
   if (similar) return { ...similar, openingNeedsReview: true }
   throw new Error('Ollama did not produce a usable opening. ' + feedback)
@@ -413,17 +435,13 @@ export async function writePostingCopy(reference: Reference, earlierOpenings: re
   const { name, city, date, timezone, title, body } = reference
   const targetTitle = postingTitle(reference)
   const reusable = referenceWithPostingCity(reference)
-  const prices = body.match(/[$€£]\s*\d/g) ?? []
-  if ((prices.length >= 2 || (prices.length && /\b(?:discount|screening|minimum)\b/i.test(body))) && reusable === reference) {
-    return writeProtectedCopy(reference, earlierOpenings, '')
-  }
   const fixedBooking = approvedBookingInstructions(body)
   const remaining = fixedBooking ? body.split(/\n+/).map(line => line.trim()).filter(line => line && line !== fixedBooking.sourceLine) : []
   const photoAndBookingOnly = remaining.length === 1 &&
     /\b(?:photos?|pics?|pictures?)\b/i.test(remaining[0]!) && /\b(?:site|website)\b/i.test(remaining[0]!) &&
     !/\d|\b(?:rates?|hours|available|duration)\b/i.test(remaining[0]!)
-  if (photoAndBookingOnly && reusable === reference) {
-    return writeProtectedCopy(reference, earlierOpenings, '', photoDetail)
+  if (photoAndBookingOnly || factKeys(body).size) {
+    return writeProtectedCopy(reusable, earlierOpenings, '', photoAndBookingOnly ? photoDetail : undefined)
   }
   const context = {
     target: { name, city, date, timezone },
@@ -471,14 +489,14 @@ export async function writePostingCopy(reference: Reference, earlierOpenings: re
         reviewOpening = grounded
         break
       }
-      if (!copy.openingFromReference && reusable) {
+      if (!copy.openingFromReference) {
         const fallback = sourceOpeningCopy(reusable, earlierOpenings)
         if (fallback) return fallback
       }
     }
     previous = copy
     revision = validate(copy, reference)
-    if (revision === factMismatch && reusable && (++factFailures >= 2 || attempt === 2)) {
+    if (revision === factMismatch && (++factFailures >= 2 || attempt === 2)) {
       return writeProtectedCopy(reusable, earlierOpenings, revision)
     }
     if (revision) continue
@@ -507,10 +525,11 @@ export async function writePostingCopy(reference: Reference, earlierOpenings: re
     foundRepeat = true
     revision = repeatedOpening
   }
-  if (reusable && (foundRepeat || rejectedGenericOpening)) {
+  if (foundRepeat || rejectedGenericOpening || factFailures || revision === factMismatch) {
     const fallback = sourceOpeningCopy(reusable, earlierOpenings)
     if (fallback) return fallback
-    return writeProtectedCopy(reusable, earlierOpenings, foundRepeat ? repeatedOpening : genericOpening)
+    return writeProtectedCopy(reusable, earlierOpenings, factFailures || revision === factMismatch ? factMismatch :
+      foundRepeat ? repeatedOpening : genericOpening)
   }
   if (similar) return { ...similar, openingNeedsReview: true }
   throw new Error('The title and body did not pass copy review. ' + revision)

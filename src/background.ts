@@ -1,4 +1,4 @@
-import { store, errorMessage, hostPermission, websiteAddressInText, websiteUrl, type Activity, type Website } from './data'
+import { clearAllExtensionStorage, store, errorMessage, hostPermission, storageResetEpoch, websiteAddressInText, websiteUrl, type Activity, type Website } from './data'
 import { seedCastingProfiles } from './casting'
 import { mediaStore } from './media'
 import { answerFromSite, askRouter, interpret, isGreeting, type Destination, type Job, type Message } from './assistant/router'
@@ -336,7 +336,20 @@ chrome.alarms.onAlarm.addListener(alarm => {
   if (alarm.name.startsWith(schedulePrefix)) void runScheduled(alarm.name).catch(console.error)
 })
 chrome.runtime.onStartup.addListener(() => void restoreScheduleAlarms().catch(console.error))
-chrome.runtime.onInstalled.addListener(() => void restoreScheduleAlarms().catch(console.error))
+chrome.runtime.onInstalled.addListener(details => {
+  void (async () => {
+    if (details.reason === 'update') {
+      const saved = await chrome.storage.local.get('storageResetEpoch')
+      if (saved.storageResetEpoch !== storageResetEpoch) {
+        await clearAllExtensionStorage()
+        await chrome.storage.local.set({ storageResetEpoch })
+        state = structuredClone(initialChat)
+        initializing = undefined
+      }
+    }
+    await restoreScheduleAlarms()
+  })().catch(console.error)
+})
 
 chrome.tabs.onActivated.addListener(({ tabId }) => {
   const row = state?.rows.find(item => item.tabId === tabId && !item.viewed)
@@ -692,6 +705,16 @@ async function handle(request: ChatCommand) {
 }
 
 chrome.runtime.onMessage.addListener((request, sender, respond) => {
+  if (request?.channel === 'reset-storage' && isChatSurface(sender)) {
+    void (async () => {
+      active?.abort()
+      await clearAllExtensionStorage()
+      await chrome.storage.local.set({ storageResetEpoch })
+      state = structuredClone(initialChat)
+      initializing = undefined
+    })().then(() => respond({ ok: true }), error => respond({ ok: false, error: errorMessage(error) }))
+    return true
+  }
   if (request?.channel !== 'assistant' || !isChatSurface(sender)) return
   handle(request).then(() => respond({ ok: true }), error => respond({ ok: false, error: errorMessage(error) }))
   return true

@@ -1,4 +1,5 @@
 import type { PageAction } from './assistant/page'
+import { clearMediaDatabase } from './media'
 
 export type Website = { id: string; name: string; url: string; enabled: boolean }
 export type WebsiteCredential = { siteId: string; url: string; username: string; password: string }
@@ -135,5 +136,16 @@ export function hostPermission(url: string) {
 
 export function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : String(error)
+}
+
+export const storageResetEpoch = '2026-12-16-seq-photos'
+
+export async function clearAllExtensionStorage() {
+  await Promise.allSettled([
+    chrome.storage?.local?.clear(),
+    chrome.storage?.session?.clear(),
+    chrome.alarms?.clearAll(),
+    clearMediaDatabase(),
+  ])
 }
 
