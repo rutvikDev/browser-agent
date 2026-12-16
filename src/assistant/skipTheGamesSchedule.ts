@@ -3,14 +3,19 @@ import {
   ALL_TEMPLATES_URL,
   DEFAULT_SCHEDULE_TABS,
   MAX_SCHEDULE_SLOTS,
+  POST_SCHEDULE_STORAGE_KEY,
   SKIPTHEGAMES_ORIGIN,
   buildPostingTimeBatches,
   filterTemplateEntries,
+  findScheduleEntryForSavedTemplate,
   isAllTemplatesUrl,
   isNeverPostedText,
   isPublishPostLabel,
+  isTemplateFullyScheduled,
   localDateYmd,
   templateRunKey,
+  type PostScheduleState,
+  type ScheduledRecord,
   type TemplateScheduleEntry,
 } from './postScheduleModel'
 
@@ -18,18 +23,24 @@ export {
   ALL_TEMPLATES_URL,
   DEFAULT_SCHEDULE_TABS,
   MAX_SCHEDULE_SLOTS,
+  POST_SCHEDULE_STORAGE_KEY,
   SKIPTHEGAMES_ORIGIN,
   buildPostingTimeBatches,
   filterTemplateEntries,
+  findScheduleEntryForSavedTemplate,
   isAllTemplatesUrl,
   isNeverPostedText,
   isPublishPostLabel,
+  isTemplateFullyScheduled,
   localDateYmd,
   templateRunKey,
+  type PostScheduleState,
+  type ScheduledRecord,
   type TemplateScheduleEntry,
 }
 
 const SKIPTHEGAMES_ORIGINS = ['https://skipthegames.com/*', 'https://*.skipthegames.com/*']
+const POST_SCHEDULE_LOCK = 'post-scheduling-state-lock'
 
 export type ScanTemplatesResult = {
   tabId: number
@@ -37,7 +48,43 @@ export type ScanTemplatesResult = {
   scannedAt: string
 }
 
+function emptyPostScheduleState(): PostScheduleState {
+  return { entries: [], scheduledRecords: {} }
+}
+
+export async function readPostScheduleState(): Promise<PostScheduleState> {
+  if (!globalThis.chrome?.storage?.local) return emptyPostScheduleState()
+  const result = await chrome.storage.local.get(POST_SCHEDULE_STORAGE_KEY)
+  const saved = result[POST_SCHEDULE_STORAGE_KEY] as PostScheduleState | undefined
+  if (!saved || typeof saved !== 'object') return emptyPostScheduleState()
+  return {
+    entries: Array.isArray(saved.entries) ? saved.entries : [],
+    scannedAt: typeof saved.scannedAt === 'string' ? saved.scannedAt : undefined,
+    scanTabId: typeof saved.scanTabId === 'number' ? saved.scanTabId : undefined,
+    scheduleTabId: typeof saved.scheduleTabId === 'number' ? saved.scheduleTabId : undefined,
+    scheduledRecords: saved.scheduledRecords && typeof saved.scheduledRecords === 'object' ? saved.scheduledRecords : {},
+  }
+}
+
+export async function updatePostScheduleState(
+  updater: (current: PostScheduleState) => PostScheduleState,
+): Promise<PostScheduleState> {
+  const apply = async () => {
+    const current = await readPostScheduleState()
+    const next = updater(current)
+    if (globalThis.chrome?.storage?.local) {
+      await chrome.storage.local.set({ [POST_SCHEDULE_STORAGE_KEY]: next })
+    }
+    return next
+  }
+  if (globalThis.navigator?.locks) {
+    return navigator.locks.request(POST_SCHEDULE_LOCK, apply)
+  }
+  return apply()
+}
+
 export async function ensureSkipthegamesPermission(): Promise<void> {
+  if (await chrome.permissions.contains({ origins: SKIPTHEGAMES_ORIGINS })) return
   try {
     const granted = await chrome.permissions.request({ origins: SKIPTHEGAMES_ORIGINS })
     if (granted) return
@@ -803,4 +850,78 @@ export async function expandScheduleSlots(
 
 export async function focusTab(tabId: number): Promise<void> {
   await chrome.tabs.update(tabId, { active: true })
+}
+
+export type ScheduleSavedTemplateResult = {
+  entry: TemplateScheduleEntry
+  scan: ScanTemplatesResult
+  state: PostScheduleState
+  outcome?: Awaited<ReturnType<typeof openScheduleBatchForTemplate>>
+  skippedAlreadyScheduled: boolean
+}
+
+export async function scheduleSavedTemplate(
+  target: { savedId?: number; title: string; date?: string },
+  options: {
+    cachedScan?: ScanTemplatesResult
+    tabCount?: number
+    slotsPerTab?: number
+    focusFirstTab?: boolean
+    autoPublish?: boolean
+  } = {},
+): Promise<ScheduleSavedTemplateResult> {
+  let state = await readPostScheduleState()
+  let scan = options.cachedScan
+  let entry = scan ? findScheduleEntryForSavedTemplate(scan.entries, target) : undefined
+
+  if (!entry) {
+    scan = await scanAllTemplates({ tabId: scan?.tabId ?? state.scanTabId, focusTab: false })
+    state = await updatePostScheduleState(current => ({
+      ...current,
+      entries: scan!.entries,
+      scannedAt: scan!.scannedAt,
+      scanTabId: scan!.tabId,
+    }))
+    entry = findScheduleEntryForSavedTemplate(scan.entries, target)
+  }
+
+  if (!entry) {
+    throw new Error(`Could not find saved template "${target.title}" on Skipthegames all_templates to schedule.`)
+  }
+  if (!entry.hasScheduleControl) {
+    throw new Error(`No schedule control was found for "${entry.title}" on Skipthegames all_templates.`)
+  }
+
+  const runKey = templateRunKey(entry)
+  const existingRecord = state.scheduledRecords?.[runKey]
+  if (isTemplateFullyScheduled(existingRecord)) {
+    return { entry, scan: scan!, state, skippedAlreadyScheduled: true }
+  }
+
+  const outcome = await openScheduleBatchForTemplate(entry, {
+    tabCount: options.tabCount ?? DEFAULT_SCHEDULE_TABS,
+    slotsPerTab: options.slotsPerTab ?? MAX_SCHEDULE_SLOTS,
+    focusFirstTab: options.focusFirstTab ?? false,
+    autoPublish: options.autoPublish ?? true,
+  })
+  const primaryTabId = outcome.tabs[0]?.tabId
+  const nextRecord: ScheduledRecord = {
+    scheduledAt: new Date().toISOString(),
+    tabs: outcome.tabs.length,
+    slots: outcome.totalSlots,
+    published: outcome.totalPublished,
+  }
+  const nextState = await updatePostScheduleState(current => ({
+    ...current,
+    entries: scan!.entries,
+    scannedAt: scan!.scannedAt,
+    scanTabId: scan!.tabId,
+    scheduleTabId: primaryTabId ?? current.scheduleTabId,
+    scheduledRecords: {
+      ...(current.scheduledRecords ?? {}),
+      [runKey]: nextRecord,
+    },
+  }))
+
+  return { entry, scan: scan!, state: nextState, outcome, skippedAlreadyScheduled: false }
 }

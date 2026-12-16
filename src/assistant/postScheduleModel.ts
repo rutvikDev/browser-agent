@@ -1,10 +1,26 @@
 export const SKIPTHEGAMES_ORIGIN = 'https://skipthegames.com'
 export const ALL_TEMPLATES_URL = `${SKIPTHEGAMES_ORIGIN}/account/all_templates`
+export const POST_SCHEDULE_STORAGE_KEY = 'post-scheduling-state'
 export const MAX_SCHEDULE_SLOTS = 15
 export const DEFAULT_SCHEDULE_TABS = 4
 export const DEFAULT_SCHEDULE_START_HOUR = 8
 export const DEFAULT_SCHEDULE_END_HOUR = 20
 export const DEFAULT_SCHEDULE_INTERVAL_MINUTES = 15
+
+export type ScheduledRecord = {
+  scheduledAt: string
+  tabs: number
+  slots: number
+  published: number
+}
+
+export type PostScheduleState = {
+  entries: TemplateScheduleEntry[]
+  scannedAt?: string
+  scanTabId?: number
+  scheduleTabId?: number
+  scheduledRecords?: Record<string, ScheduledRecord>
+}
 
 export type TemplateScheduleEntry = {
   id?: number
@@ -94,6 +110,30 @@ export function isPublishPostLabel(text: string): boolean {
 export function templateRunKey(entry: Pick<TemplateScheduleEntry, 'id' | 'title' | 'createdOn'>): string {
   if (entry.id !== undefined) return `id:${entry.id}`
   return `title:${entry.title.trim().toLowerCase()}|${entry.createdOn.trim()}`
+}
+
+export function isTemplateFullyScheduled(record?: ScheduledRecord): boolean {
+  return Boolean(record && record.published > 0 && record.published === record.tabs)
+}
+
+export function findScheduleEntryForSavedTemplate(
+  entries: TemplateScheduleEntry[],
+  target: { savedId?: number; title: string; date?: string },
+): TemplateScheduleEntry | undefined {
+  if (target.savedId !== undefined) {
+    const byId = entries.find(entry => entry.id === target.savedId)
+    if (byId) return byId
+  }
+  const wantedTitle = normalizeScheduleActionText(target.title)
+  if (!wantedTitle) return undefined
+  const matches = entries.filter(entry => normalizeScheduleActionText(entry.title) === wantedTitle)
+  if (!matches.length) return undefined
+  return [...matches].sort((left, right) => {
+    const leftScore = (left.neverPosted ? 4 : 0) + (target.date && left.createdOn === target.date ? 2 : 0)
+    const rightScore = (right.neverPosted ? 4 : 0) + (target.date && right.createdOn === target.date ? 2 : 0)
+    if (leftScore !== rightScore) return rightScore - leftScore
+    return (right.id ?? 0) - (left.id ?? 0)
+  })[0]
 }
 
 export function isNeverPostedText(value: string): boolean {

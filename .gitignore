@@ -1,7 +1,9 @@
+/.gravitas/sessions/
+/Meeting_with_AJ_2026-12-11 18-34-40.mkv
+
 node_modules/
 dist/
 .env
-Model pics/*
-/.gravitas/sessions/
-/Meeting_with_AJ_2026-12-11 18-34-40.mkv
-/new 8.md
+/Model pics/
+*.mp4
+*.zip
