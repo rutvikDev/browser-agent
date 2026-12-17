@@ -1,5 +1,6 @@
 import { store, type FieldType, type Template, type TemplateField } from './data'
 import { mediaStore } from './media'
+import { sanitizePostingTitle } from './assistant/postingTitle'
 
 export const profileDetails = [
   ['Age', 'Number'], ['Sex', 'Text'], ['Profession', 'Text'], ['Location', 'Text'],
@@ -60,17 +61,20 @@ export async function saveProfile(profile: Template, uploads: ReadonlyMap<string
   const fields: TemplateField[] = []
   try {
     for (const field of profile.fields) {
-      const file = uploads.get(field.id)
+      const normalizedField = field.type === 'Text' && field.label.trim().toLowerCase() === 'post title'
+        ? { ...field, value: sanitizePostingTitle(field.value) }
+        : field
+      const file = uploads.get(normalizedField.id)
       if (!file) {
-        fields.push(field)
+        fields.push(normalizedField)
         continue
       }
-      if ((field.type !== 'Image' && field.type !== 'Video') || !file.type.startsWith(field.type.toLowerCase() + '/')) {
-        throw new Error(`Choose a valid file for ${field.label}.`)
+      if ((normalizedField.type !== 'Image' && normalizedField.type !== 'Video') || !file.type.startsWith(normalizedField.type.toLowerCase() + '/')) {
+        throw new Error(`Choose a valid file for ${normalizedField.label}.`)
       }
       const id = String(await mediaStore.add(file))
       added.push(id)
-      fields.push({ ...field, value: id })
+      fields.push({ ...normalizedField, value: id })
     }
     await store.save('template', { ...profile, fields })
   } catch (error) {

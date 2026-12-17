@@ -76,12 +76,13 @@ export function parseModelScheduleFeed(value: unknown): ModelScheduleFeed {
 }
 
 export function modelsForDate(feed: ModelScheduleFeed, date: string) {
+  const normalizeLocation = (value: string) => value.replace(/\s+/g, ' ').trim().toLowerCase()
   const models = new Map<string, { id: string; name: string; locations: string[] }>()
   for (const row of feed.schedules) {
     if (row.date !== date) continue
-    const id = String(row.model.id)
+    const id = String(row.model.id).trim()
     const model = models.get(id) ?? { id, name: row.model.name, locations: [] }
-    if (!model.locations.some(location => location.toLowerCase() === row.location.toLowerCase())) model.locations.push(row.location)
+    if (!model.locations.some(location => normalizeLocation(location) === normalizeLocation(row.location))) model.locations.push(row.location)
     models.set(id, model)
   }
   return [...models.values()]

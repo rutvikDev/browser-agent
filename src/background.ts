@@ -10,6 +10,8 @@ import { registerModelScheduleAlarm } from './assistant/modelScheduleAlarm'
 import { suggestMessage } from './assistant/suggestions'
 import { generateConversationTitle } from './assistant/conversationTitles'
 import { readWebsite } from './assistant/websiteQuestion'
+import { publishExecutionStatus, type ExecutionPhase } from './assistant/executionStatus'
+import { closeManagedTab } from './assistant/managedTabs'
 
 chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' })
 registerModelScheduleAlarm()
@@ -237,12 +239,12 @@ function submissionStatus() {
   return [...results.values()].join('\n')
 }
 
-async function closeTemporaryTab(row: JobRow) {
+async function closeTemporaryTab(row: JobRow, operationId?: string) {
   if (!row.tabId || row.viewed) return
-  const tab = await chrome.tabs.get(row.tabId).catch(() => undefined)
-  if (!row.viewed && tab?.id && !tab.active && tab.url && new URL(tab.url).origin === new URL(row.job.destination.url).origin) {
-    await chrome.tabs.remove(tab.id).catch(() => undefined)
-  }
+  await closeManagedTab(operationId ?? row.id, row.tabId, {
+    origin: new URL(row.job.destination.url).origin,
+    preserveIfActive: true,
+  })
 }
 
 async function rememberJob(job: Job): Promise<Job> {
@@ -274,11 +276,14 @@ async function additionalProfiles(text: string, destination: Destination) {
   return { jobs, note: jobs.length ? ' Also uploading ' + jobs.map(job => job.profile.name).join(', ') + ' to the same website.' : ' The requested profile is already in this workflow.' }
 }
 
-async function answerWebsiteQuestion(site: Destination, signal: AbortSignal) {
+async function answerWebsiteQuestion(site: Destination, signal: AbortSignal, operationId?: string) {
   const { templates, websites } = await store.read()
   if (websites.some(website => website.url === site.url && !website.enabled) ||
       (site.savedId && !websites.some(website => website.id === site.savedId && website.url === site.url && website.enabled))) {
     throw new Error('The selected website is disabled or its configuration changed.')
+  }
+  if (operationId) {
+    void publishExecutionStatus({ operationId, workflow: 'AI Assistant', message: 'Analyzing the current webpage...', phase: 'running' })
   }
   const content = await readWebsite(site.url, signal)
   signal.throwIfAborted()
@@ -292,27 +297,43 @@ async function runScheduled(name: string) {
     const schedule = (await chrome.storage.local.get(name))[name] as Schedule | undefined
     if (schedule?.status !== 'pending') return
     const save = () => chrome.storage.local.set({ [name]: schedule })
+    const opId = `scheduled-run:${schedule.id}`
+    const publishSched = (message: string, phase: ExecutionPhase = 'running') => {
+      void publishExecutionStatus({ operationId: opId, workflow: 'Scheduled Posting', message, phase })
+    }
+    publishSched('Initializing scheduled posting...')
     schedule.status = 'running'
     schedule.results = []
     await save()
     try {
       const media = await mediaStore.list()
-      for (const job of schedule.jobs) {
-        const result = await executeJob(crypto.randomUUID(), job, media, new AbortController().signal, () => {})
+      for (let index = 0; index < schedule.jobs.length; index++) {
+        const job = schedule.jobs[index]!
+        if (index > 0) publishSched('Moving to the next scheduled slot...')
+        const attemptId = crypto.randomUUID()
+        const result = await executeJob(attemptId, job, media, new AbortController().signal, message => {
+          publishSched(message)
+        })
         schedule.results.push(job.profile.name + ' · ' + job.destination.name + ' — ' + result.text)
         if (result.status === 'Sign-in required') {
           schedule.status = 'needs review'
           break
         }
         await save()
-        if ('receipt' in result && result.receipt && result.tabId) {
-          await closeTemporaryTab({ id: schedule.id, job, tabId: result.tabId, status: 'Submitted', note: '', retryable: false })
+        if (result.tabId && (result.status === 'Submitted' || result.status === 'Failed' || result.status === 'Stopped')) {
+          await closeTemporaryTab({ id: schedule.id, job, tabId: result.tabId, status: result.status, note: '', retryable: false }, attemptId)
         }
       }
-      if (schedule.status === 'running') schedule.status = 'finished'
+      if (schedule.status === 'running') {
+        schedule.status = 'finished'
+        publishSched('Scheduled posting completed.', 'completed')
+      } else {
+        publishSched('Scheduled posting failed.', 'failed')
+      }
     } catch (error) {
       schedule.status = 'needs review'
       schedule.results.push(errorMessage(error))
+      publishSched('Scheduled posting failed.', 'failed')
     }
     await save()
   })
@@ -385,7 +406,9 @@ async function runRows(rows: JobRow[], signal: AbortSignal) {
     appendMessage({ role: 'assistant', content: describe(row), jobId: row.id })
     if (result.status === 'Sign-in required') return
     await persist()
-    if (row.receipt || (row.retryable && result.status !== 'Needs review')) await closeTemporaryTab(row)
+    if (row.receipt || result.status === 'Stopped' || result.status === 'Failed' || (row.retryable && result.status !== 'Needs review')) {
+      await closeTemporaryTab(row, row.attemptId)
+    }
   }
 }
 
@@ -618,33 +641,51 @@ async function handle(request: ChatCommand) {
     state.draftSubmission = undefined
     state.websiteQuestion = undefined
     state.phase = 'planning'
+    const planOpId = `assistant-plan:${conversationId}`
     work = async signal => {
       if (reference !== undefined) return offerDraftSubmission(conversationId, reference, signal)
-      await store.seed()
-      await seedCastingProfiles()
-      const { templates, websites, activity } = await store.read()
-      const { assistantChatStartedAt } = await chrome.storage.local.get('assistantChatStartedAt')
-      const lastSubmission = activity.filter(entry => entry.receipt && entry.destinationUrl &&
-        (typeof assistantChatStartedAt !== 'string' || entry.started >= assistantChatStartedAt))
-        .sort((a, b) => b.receipt!.confirmedAt.localeCompare(a.receipt!.confirmedAt))[0]
-      const [activeTab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true })
-      const result = await interpret(state.messages.slice(-40), templates, websites, signal, lastSubmission?.destinationUrl, activeTab?.url)
-      signal.throwIfAborted()
-      if (result.readSite) {
-        const site = result.readSite
-        if (await chrome.permissions.contains(hostPermission(site.url))) return answerWebsiteQuestion(site, signal)
-        state.websiteQuestion = { id: crypto.randomUUID(), site }
-        appendMessage({ role: 'assistant', content: `Allow access to ${site.name} so I can read the page and answer your question.` })
-        return
+      void publishExecutionStatus({ operationId: planOpId, workflow: 'AI Assistant', message: 'Understanding your request...', phase: 'running' })
+      try {
+        await store.seed()
+        await seedCastingProfiles()
+        const { templates, websites, activity } = await store.read()
+        const { assistantChatStartedAt } = await chrome.storage.local.get('assistantChatStartedAt')
+        const lastSubmission = activity.filter(entry => entry.receipt && entry.destinationUrl &&
+          (typeof assistantChatStartedAt !== 'string' || entry.started >= assistantChatStartedAt))
+          .sort((a, b) => b.receipt!.confirmedAt.localeCompare(a.receipt!.confirmedAt))[0]
+        const [activeTab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true })
+        const result = await interpret(state.messages.slice(-40), templates, websites, signal, lastSubmission?.destinationUrl, activeTab?.url)
+        signal.throwIfAborted()
+        if (result.readSite) {
+          const site = result.readSite
+          if (await chrome.permissions.contains(hostPermission(site.url))) {
+            await answerWebsiteQuestion(site, signal, planOpId)
+            void publishExecutionStatus({ operationId: planOpId, workflow: 'AI Assistant', message: 'Operation completed.', phase: 'completed' })
+            return
+          }
+          state.websiteQuestion = { id: crypto.randomUUID(), site }
+          appendMessage({ role: 'assistant', content: `Allow access to ${site.name} so I can read the page and answer your question.` })
+          void publishExecutionStatus({ operationId: planOpId, workflow: 'AI Assistant', message: 'Operation completed.', phase: 'completed' })
+          return
+        }
+        const jobs = await Promise.all(result.jobs.map(job => resolvePostingDestination(job, websites, signal)))
+        const loginTarget = jobs.find(job => /(?:^|\/)(?:sign-?in|log-?in|auth)(?:\.(?:html?|php|aspx?))?(?:\/|$)/i.test(new URL(job.destination.url).pathname))
+        appendMessage({ role: 'assistant', content: loginTarget
+          ? 'That URL is a sign-in page. Save the page where you want the profile posted in Website Master, then ask me to upload it there.'
+          : result.reply, links: loginTarget ? [] : result.links,
+          awaitingProfileFor: result.awaitingProfileFor, catalogTopic: result.catalogTopic })
+        state.plan = loginTarget ? [] : jobs
+        state.planId = crypto.randomUUID()
+        void publishExecutionStatus({ operationId: planOpId, workflow: 'AI Assistant', message: 'Operation completed.', phase: 'completed' })
+      } catch (error) {
+        void publishExecutionStatus({
+          operationId: planOpId,
+          workflow: 'AI Assistant',
+          message: signal.aborted ? 'Operation cancelled.' : 'Operation failed.',
+          phase: signal.aborted ? 'cancelled' : 'failed',
+        })
+        throw error
       }
-      const jobs = await Promise.all(result.jobs.map(job => resolvePostingDestination(job, websites, signal)))
-      const loginTarget = jobs.find(job => /(?:^|\/)(?:sign-?in|log-?in|auth)(?:\.(?:html?|php|aspx?))?(?:\/|$)/i.test(new URL(job.destination.url).pathname))
-      appendMessage({ role: 'assistant', content: loginTarget
-        ? 'That URL is a sign-in page. Save the page where you want the profile posted in Website Master, then ask me to upload it there.'
-        : result.reply, links: loginTarget ? [] : result.links,
-        awaitingProfileFor: result.awaitingProfileFor, catalogTopic: result.catalogTopic })
-      state.plan = loginTarget ? [] : jobs
-      state.planId = crypto.randomUUID()
     }
     }
   } else if (request.action === 'read-website') {
@@ -652,7 +693,21 @@ async function handle(request: ChatCommand) {
     if (!question || question.id !== request.id) throw new Error('Ask your website question again.')
     state.websiteQuestion = undefined
     state.phase = 'planning'
-    work = signal => answerWebsiteQuestion(question.site, signal)
+    const readOpId = `assistant-read:${question.id}`
+    work = async signal => {
+      try {
+        await answerWebsiteQuestion(question.site, signal, readOpId)
+        void publishExecutionStatus({ operationId: readOpId, workflow: 'AI Assistant', message: 'Operation completed.', phase: 'completed' })
+      } catch (error) {
+        void publishExecutionStatus({
+          operationId: readOpId,
+          workflow: 'AI Assistant',
+          message: signal.aborted ? 'Operation cancelled.' : 'Operation failed.',
+          phase: signal.aborted ? 'cancelled' : 'failed',
+        })
+        throw error
+      }
+    }
   } else if (request.action === 'submit-draft') {
     const selection = state.draftSubmission
     const conversationId = state.conversation?.id

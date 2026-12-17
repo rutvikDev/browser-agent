@@ -81,3 +81,12 @@ test('leaves city-specific availability intact and explains a conflict with the 
   await assert.rejects(writePostingCopy({ ...reference, body }), /limits availability to Harrisburg.*covers Reading/)
   assert.equal(fetch.mock.callCount(), 0)
 })
+
+test('strips the 18+ emoji from generated copy titles while preserving allowed emojis and body text', async t => {
+  const body = 'Ari is in Reading today.\n\nContact 202-555-0142.'
+  const fetch = mockOpening(t, '')
+  const copy = await writePostingCopy({ ...reference, name: '🔞 Ari 🔞\uFE0F', city: 'Reading 🔞', body })
+  assert.equal(copy.title.includes('🔞'), false)
+  assert.match(copy.title, /Ari in Reading/)
+  assert.equal(fetch.mock.callCount(), 0)
+})

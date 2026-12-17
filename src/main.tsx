@@ -11,6 +11,7 @@ import { Workflow, type Run } from './Workflow'
 import { AssistantChat, RouterSettings } from './assistant/Chat'
 import { PostScheduler } from './assistant/PostScheduler'
 import { ModelSchedulePreview, ScheduleList } from './assistant/Scheduler'
+import { ExecutionStatusBar } from './assistant/ExecutionStatusBar'
 import { recoverAssistantRuns } from './assistant/runner'
 import './styles.css'
 
@@ -127,6 +128,7 @@ function App() {
         </nav>
       </>}
       <main ref={main}>
+        {section !== 'AI Assistant' && <ExecutionStatusBar />}
         <div hidden={section !== 'AI Assistant'} className="dashboard-chat"><AssistantChat sidebar={chatSidebar} showSidebarHistory={section === 'AI Assistant'} openChat={() => setSection('AI Assistant')} openSettings={() => setSection('Settings')} /></div>
         {section === 'Overview' && <>
           <Heading title="Overview" description="Manage saved data and review what goes into each website." action={<button className="button secondary" onClick={() => setSection('Activity History')}><ActivityIcon size={17} /> View activity</button>} />

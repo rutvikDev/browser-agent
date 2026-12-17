@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { CalendarDays, CalendarPlus, CheckCircle2, ExternalLink, RefreshCw, Search } from 'lucide-react'
 import { errorMessage } from '../data'
+import { publishExecutionStatus } from './executionStatus'
 import {
   DEFAULT_SCHEDULE_TABS,
   MAX_SCHEDULE_SLOTS,
@@ -72,20 +73,27 @@ export function PostScheduler({
     if (scanning || openingKey || expandingSlots) return
     setScanning(true)
     setError('')
+    const opId = 'post-scheduler-scan'
+    const publish = (message: string, phase: 'running' | 'completed' | 'failed' = 'running') => {
+      void publishExecutionStatus({ operationId: opId, workflow: 'Scheduled Posting', message, phase })
+    }
+    publish('Checking scheduled slots...')
     try {
-      const result = await scanAllTemplates({ tabId: scanTabId, focusTab: false })
+      const result = await scanAllTemplates({ tabId: scanTabId, focusTab: false, closeTab: true, onStatus: message => publish(message) })
       const nextState = await updatePostScheduleState(current => ({
         ...current,
         entries: result.entries,
         scannedAt: result.scannedAt,
-        scanTabId: result.tabId,
+        scanTabId: result.createdTab ? undefined : result.tabId,
       }))
       applySavedState(nextState)
       const neverCount = result.entries.filter(item => item.neverPosted).length
       const todayCount = result.entries.filter(item => item.neverPosted && item.createdOn === today).length
+      publish('Scheduled posting completed.', 'completed')
       notify(`Scanned ${result.entries.length} templates (${todayCount} never posted today, ${neverCount} never posted total).`)
     } catch (err) {
       const message = errorMessage(err)
+      publish('Scheduled posting failed.', 'failed')
       setError(message)
       notify(message, true)
     } finally {
@@ -102,14 +110,21 @@ export function PostScheduler({
     const key = entryKey(entry)
     setOpeningKey(key)
     setError('')
+    const opId = `post-schedule:${key}`
+    const publish = (message: string, phase: 'running' | 'completed' | 'failed' = 'running') => {
+      void publishExecutionStatus({ operationId: opId, workflow: 'Scheduled Posting', message, phase })
+    }
+    publish('Initializing scheduled posting...')
     try {
       const result = await openScheduleBatchForTemplate(entry, {
         tabCount: DEFAULT_SCHEDULE_TABS,
         slotsPerTab: MAX_SCHEDULE_SLOTS,
         focusFirstTab: true,
         autoPublish: true,
+        onStatus: message => publish(message),
       })
       const primaryTabId = result.tabs[0]?.tabId
+      const closedTabIds = new Set(result.closedTabs ?? [])
       const runKey = templateRunKey(entry)
       const record: ScheduledRecord = {
         scheduledAt: new Date().toISOString(),
@@ -122,7 +137,9 @@ export function PostScheduler({
         entries: entries.length ? entries : current.entries,
         scannedAt: scannedAt ?? current.scannedAt,
         scanTabId: scanTabId ?? current.scanTabId,
-        scheduleTabId: primaryTabId ?? current.scheduleTabId,
+        scheduleTabId: primaryTabId !== undefined && !closedTabIds.has(primaryTabId)
+          ? primaryTabId
+          : (current.scheduleTabId !== undefined && !closedTabIds.has(current.scheduleTabId) ? current.scheduleTabId : undefined),
         scheduledRecords: {
           ...(current.scheduledRecords ?? {}),
           [runKey]: record,
@@ -132,6 +149,9 @@ export function PostScheduler({
       const publishIssues = result.tabs.map(tab => tab.publishError).filter((item): item is string => Boolean(item))
       if (publishIssues.length) {
         setError(publishIssues[0])
+        publish('Scheduled posting failed.', 'failed')
+      } else {
+        publish('Scheduled posting completed.', 'completed')
       }
       notify(
         `Opened ${result.tabs.length} tabs for "${entry.title}" · ${result.totalSlots} slots · ${result.totalTimesFilled} times set · ${result.totalPublished}/${result.tabs.length} published.`,
@@ -139,6 +159,7 @@ export function PostScheduler({
       )
     } catch (err) {
       const message = errorMessage(err)
+      publish('Scheduled posting failed.', 'failed')
       setError(message)
       notify(message, true)
     } finally {

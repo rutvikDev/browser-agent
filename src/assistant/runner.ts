@@ -5,6 +5,9 @@ import { compatibleImages, templateImages, withStagedImages, type ImageWrite } f
 import { errorMessage, store, type Activity, type PreparedDraft, type Website } from '../data'
 import type { Media } from '../media'
 import { pageAccessError, SignInRequired, signInWithSavedCredentials, waitForApprovedPage } from '../navigation'
+import { publishExecutionStatus, type ExecutionPhase } from './executionStatus'
+import { registerManagedTab, unregisterManagedTab } from './managedTabs'
+import { sanitizePostingTitle } from './postingTitle'
 
 const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 const unconfirmedSubmission = 'Open the website to check whether the form was received.'
@@ -107,9 +110,10 @@ async function decide(job: Job, page: Snapshot, media: Media[], steps: string[],
         continue
       }
       if (!field.supported) throw new Error('Unsupported field: ' + field.label)
+      const isTitleField = field.kind === 'text' && /title|headline|subject/i.test(field.label)
       let value: string | undefined
-      if (!plainTransfer && typeof item.text === 'string' && item.text.trim() && (['textarea','editor'].includes(field.kind) || (field.kind === 'text' && /title|headline|subject/i.test(field.label)))) {
-        value = item.text
+      if (!plainTransfer && typeof item.text === 'string' && item.text.trim() && (['textarea','editor'].includes(field.kind) || isTitleField)) {
+        value = isTitleField ? sanitizePostingTitle(item.text) : item.text
       } else {
         const sourceId = Array.isArray(item.sources) && item.sources.length === 1 ? item.sources[0] : undefined
         let source = sources.find(f => f.id === sourceId)
@@ -122,8 +126,11 @@ async function decide(job: Job, page: Snapshot, media: Media[], steps: string[],
         if (value === undefined && source?.value && source.type !== 'Image' && source.type !== 'Video' && typeof item.optionIndex === 'number' && Number.isInteger(item.optionIndex)) {
           value = field.options[item.optionIndex]?.value
         }
+        if (value !== undefined && (isTitleField || source?.label.trim().toLowerCase() === 'post title')) {
+          value = sanitizePostingTitle(value)
+        }
       }
-      if (value === undefined) throw new Error('No compatible saved value for ' + field.label)
+      if (value === undefined || ((isTitleField) && !value)) throw new Error('No compatible saved value for ' + field.label)
       writes.push({ key: field.key, value, wasFilled: false })
     }
     const missing = fields.filter(field => field.required && !field.filled && !used.has(field.key))
@@ -197,7 +204,15 @@ export async function recoverAssistantRuns() {
       if (!lock) return
       const key = 'activity:' + item.id
       const latest = (await chrome.storage.local.get(key))[key] as Activity | undefined
-      if (latest?.assistantRunning) await store.save('activity', { ...latest, assistantRunning: false, status: 'Review Required', error: 'Chat was interrupted. Check the website before running this job again.' })
+      if (latest?.assistantRunning) {
+        await store.save('activity', { ...latest, assistantRunning: false, status: 'Review Required', error: 'Chat was interrupted. Check the website before running this job again.' })
+        await publishExecutionStatus({
+          operationId: item.id,
+          workflow: `Form Automation · ${item.template}`,
+          message: 'Operation interrupted.',
+          phase: 'failed',
+        })
+      }
     })
   }
 }
@@ -218,8 +233,13 @@ export function submitPreparedDraft(id: string, conversationId: string, signal: 
       throw new Error('This draft is no longer available for submission.')
     }
     const save = (changes: Partial<Activity>) => store.save('activity', { ...activity, ...changes })
+    const workflowName = `Form Automation · ${activity.template}`
+    const emitDraftStatus = (message: string, phase: ExecutionPhase = 'running') => {
+      void publishExecutionStatus({ operationId: id, workflow: workflowName, message, phase })
+    }
     let attempted = false
     try {
+      emitDraftStatus('Preparing form data...')
       await checkConfiguredSite(draft.savedSiteId, draft.destinationUrl)
       const origin = new URL(draft.destinationUrl).origin
       const tab = await currentPage(draft.tabId, origin)
@@ -234,17 +254,21 @@ export function submitPreparedDraft(id: string, conversationId: string, signal: 
       await save({ assistantRunning: true, error: 'Waiting for website confirmation.' })
       signal.throwIfAborted()
       attempted = true
+      emitDraftStatus('Submitting the post...')
       const clickError = await clickPageAction(page, draft.url, draft.action, true)
       if (clickError) { attempted = false; throw new Error(clickError) }
+      emitDraftStatus('Waiting for the website to confirm…')
       onWaiting()
       const next = await afterClick(draft.tabId, origin, page, draft.url, draft.action, signal)
       if (!next.receipt) throw new Error('The website did not confirm the submission.')
       const receipt = { ...next.receipt, filenameOnly: Boolean(draft.action.filenameOnly && activity.attachedImages) }
       await save({ status: 'Completed', assistantRunning: false, error: undefined, receipt, destinationUrl: draft.destinationUrl })
+      emitDraftStatus('Form submission completed.', 'completed')
       const text = 'The website confirmed the form submission.' + (draft.action.filenameOnly && activity.attachedImages ? ' It received the photo filename only.' : '')
       return { status: 'Submitted' as const, text, receipt }
     } catch (error) {
       const text = attempted ? unconfirmedSubmission : signal.aborted ? 'Stopped.' : errorMessage(error)
+      emitDraftStatus(signal.aborted ? 'Operation cancelled.' : 'Form submission failed.', signal.aborted ? 'cancelled' : 'failed')
       await save({ assistantRunning: false, error: attempted ? text : undefined })
       return { status: attempted ? 'Needs review' as const : 'Draft ready' as const, text, receipt: undefined }
     }
@@ -257,6 +281,11 @@ export function executeJob(id: string, job: Job, media: Media[], signal: AbortSi
 
 async function runJob(id: string, job: Job, media: Media[], signal: AbortSignal, report: Report, conversationId?: string, resumeTabId?: number) {
   const origin = new URL(job.destination.url).origin
+  const workflowName = `Form Automation · ${job.profile.name}`
+  const emitStatus = (message: string, targetTabId?: number, phase: ExecutionPhase = 'running') => {
+    report(message, targetTabId)
+    void publishExecutionStatus({ operationId: id, workflow: workflowName, message, phase })
+  }
   let activity: Activity = { id, website: job.destination.name, template: job.profile.name,
     started: new Date().toISOString(), status: 'Running', issues: [], assistantRunning: true }
   let advancedForm = false
@@ -275,6 +304,7 @@ async function runJob(id: string, job: Job, media: Media[], signal: AbortSignal,
         savedSiteId: job.destination.savedId, tabId, documentId: page.target.documentIds[0], url, signature: page.signature, action: actions[0] }
     }
     await save({ status: 'Review Required', applied: true, assistantRunning: false, draft })
+    if (tabId !== undefined) unregisterManagedTab(id, tabId)
     const note = text ?? (draft ? 'Open the filled form to review it, then ask to submit it.' : 'Open the filled form to review and submit it on the website.')
     return { status: 'Draft ready' as const, text: note, tabId, retryable: false }
   }
@@ -294,12 +324,14 @@ async function runJob(id: string, job: Job, media: Media[], signal: AbortSignal,
       : await chrome.tabs.create({ url: job.destination.url, active: false })
     if (!tab?.id) throw new Error('Chrome could not open the website.')
     tabId = tab.id
-    report('Waiting for the website to load…', tabId)
+    registerManagedTab(id, tabId, { origin, preserveIfActive: true })
+    emitStatus('Navigating to the target website...', tabId)
     let url: string
     try { url = await waitForApprovedPage(tabId, job.destination.url) }
     catch (error) {
+      emitStatus('Checking login status...', tabId)
       if (!(error instanceof SignInRequired) || !await signInWithSavedCredentials(tabId, job.destination.url, job.destination.savedId, signal)) throw error
-      report('Signed in. Opening the approved form…', tabId)
+      emitStatus('Navigating to the target website...', tabId)
       await chrome.tabs.update(tabId, { url: job.destination.url })
       url = await waitForApprovedPage(tabId, job.destination.url)
     }
@@ -308,17 +340,24 @@ async function runJob(id: string, job: Job, media: Media[], signal: AbortSignal,
     const visited = new Set<string>()
     for (let step = 0; step < 10; step++) {
       await checkSite()
+      emitStatus('Analyzing the current webpage...', tabId)
       const page = await snapshot(tabId, url)
-      if (!job.submit && hasFilled && !page.fields.length && page.actions.some(a => a.kind === 'submit') && !page.actions.some(a => a.kind === 'next')) return await draftReady(page, url)
+      if (!job.submit && hasFilled && !page.fields.length && page.actions.some(a => a.kind === 'submit') && !page.actions.some(a => a.kind === 'next')) {
+        emitStatus('Operation completed.', tabId, 'completed')
+        return await draftReady(page, url)
+      }
       const state = pageState(page, url)
       if (visited.has(state) && !hasFilled) throw new Error('The site returned to an earlier step. Check the tab.')
       visited.add(state)
-      report('Matching the profile to the current page…', tabId)
-      const plan = await decide(job, page, media, steps, signal, report)
+      emitStatus('Identifying form fields...', tabId)
+      const plan = await decide(job, page, media, steps, signal, message => emitStatus(message, tabId))
       await checkSite()
       const ids = new Set(plan.uploads.flatMap(upload => upload.files))
+      if (plan.uploads.length) emitStatus('Uploading photos...', tabId)
+      else if (plan.writes.length) emitStatus('Filling form fields...', tabId)
       await withStagedImages(page.target, url, media.filter(asset => ids.has(asset.id)), async transferId => {
         await checkSite()
+        if (plan.writes.length) emitStatus('Filling form fields...', tabId)
         const [response] = await chrome.scripting.executeScript({ target: page.target, func: inspectForm,
           args: [{ agent: true, url, signature: page.signature, writes: plan.writes, images: plan.uploads, transferId }] })
         if (!response?.result) throw new Error('The form changed during entry.')
@@ -329,10 +368,10 @@ async function runJob(id: string, job: Job, media: Media[], signal: AbortSignal,
         hasFilled = true
         steps.push('Filled ' + changed + ' controls on this page.')
         await save({ attachedImages: (activity.attachedImages ?? 0) + plan.uploads.reduce((n, i) => n + i.files.length, 0) })
-        report('Filled ' + plan.writes.length + ' fields and attached ' + plan.uploads.reduce((n, i) => n + i.files.length, 0) + ' images.', tabId)
       }
       const relevantActions = page.actions.filter(item => item.kind === 'submit' && item.owner === plan.owner)
       const action = plan.action ?? (relevantActions.length === 1 ? relevantActions[0] : undefined)
+      emitStatus('Verifying completed fields...', tabId)
       const fresh = await snapshot(tabId, url)
       if (pageState(fresh, url) !== state) continue
       const expected = { writes: plan.writes, images: plan.uploads.map(i => ({ key: i.key, names: i.files.map(id => media.find(asset => asset.id === id)!.file.name) })) }
@@ -343,12 +382,18 @@ async function runJob(id: string, job: Job, media: Media[], signal: AbortSignal,
       const review = plan.question || (invalid.length ? 'Needs input: ' + invalid.join(', ') : '')
       if (review) {
         await save({ status: 'Review Required', applied: hasFilled, issues: [review], assistantRunning: false })
+        if (tabId !== undefined) unregisterManagedTab(id, tabId)
+        emitStatus('Operation completed.', tabId, 'completed')
         return { status: 'Needs review' as const, text: review, tabId, retryable: false }
       }
       if (plan.uploads.length && (action ? action.filenameOnly : fresh.filenameOnlyForms.some(owner => owner === plan.owner))) {
+        emitStatus('Operation completed.', tabId, 'completed')
         return await draftReady(fresh, url, plan.owner, 'The photo is attached in the open tab. This form sends only the file name when submitted.')
       }
-      if (!job.submit && hasFilled && action?.kind !== 'next') return await draftReady(fresh, url, plan.owner)
+      if (!job.submit && hasFilled && action?.kind !== 'next') {
+        emitStatus('Operation completed.', tabId, 'completed')
+        return await draftReady(fresh, url, plan.owner)
+      }
       if (!action) throw new Error('No unambiguous submit action was found for this form. Open the website to check its controls.')
       if (action.kind === 'open' && (changed || hasFilled)) throw new Error('The proposed action would leave the form. Check the tab.')
       if (action.kind === 'submit' && (!hasFilled || !job.submit)) throw new Error('Submission requires a filled profile and a publish request.')
@@ -357,14 +402,15 @@ async function runJob(id: string, job: Job, media: Media[], signal: AbortSignal,
       signal.throwIfAborted()
       submitted = action.kind === 'submit'
       if (action.kind === 'next') advancedForm = true
-      report(action.kind === 'submit' ? 'Submitting the form…' : 'Opening the next step…', tabId)
+      emitStatus(action.kind === 'submit' ? 'Submitting the post...' : 'Navigating to the target website...', tabId)
       const clickError = await clickPageAction(page, url, action)
       if (clickError) { submitted = false; throw new Error(clickError) }
-      if (submitted) report('Waiting for the website to confirm…', tabId)
+      if (submitted) emitStatus('Waiting for the website to confirm…', tabId)
       const next = await afterClick(tabId, origin, fresh, url, action, signal)
       steps.push('Selected ' + action.label + '.')
       if (next.receipt) {
         await save({ status: 'Completed', applied: true, error: undefined, assistantRunning: false, receipt: next.receipt, destinationUrl: job.destination.url })
+        emitStatus('Form submission completed.', tabId, 'completed')
         return { status: 'Submitted' as const, text: 'Submission confirmed by the website.', tabId, retryable: false, receipt: next.receipt }
       }
       url = next.url
@@ -380,8 +426,10 @@ async function runJob(id: string, job: Job, media: Media[], signal: AbortSignal,
         : 'Sign-in required. Add this website’s login in Website Master, or enter it below. Then resume the workflow.' : errorMessage(error)
     const needsReview = submitted || needsSignIn
     await save({ status: needsReview ? 'Review Required' : signal.aborted ? 'Cancelled' : 'Failed', error: text, assistantRunning: false })
+    emitStatus(signal.aborted ? 'Operation cancelled.' : 'Form submission failed.', tabId, signal.aborted ? 'cancelled' : 'failed')
     const status = needsSignIn ? 'Sign-in required' as const : needsReview ? 'Needs review' as const
       : signal.aborted ? 'Stopped' as const : 'Failed' as const
+    if (tabId !== undefined && (needsSignIn || needsReview)) unregisterManagedTab(id, tabId)
     return { status, text, tabId, retryable: !needsSignIn && !submitted && !advancedForm }
   }
 }

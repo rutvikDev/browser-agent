@@ -1,5 +1,5 @@
 import { ollamaCompletion } from './ollama'
-import { postingTitle } from './postingTitle'
+import { postingTitle, sanitizePostingTitle } from './postingTitle'
 
 type Reference = {
   name: string; city: string; date: string; timezone: string; title: string; body: string; titleIndex?: number
@@ -160,7 +160,7 @@ export async function writePostingCopy(reference: Reference, _earlierOpenings: r
   let previous: Copy | undefined
   let factFailures = 0
   const { name, city, date, timezone, title, body } = reference
-  const targetTitle = postingTitle(reference)
+  const targetTitle = sanitizePostingTitle(postingTitle(reference))
   const reusable = referenceWithPostingCity(reference)
   const fixedBooking = approvedBookingInstructions(body)
   const remaining = fixedBooking ? body.split(/\n+/).map(line => line.trim()).filter(line => line && line !== fixedBooking.sourceLine) : []
