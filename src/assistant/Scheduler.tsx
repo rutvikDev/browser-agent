@@ -27,19 +27,32 @@ import {
   type ModelScheduleFeed, type ModelScheduleResult, type ModelScheduleSettings,
 } from './modelSchedule'
 
+import {
+  LEGACY_HIDDEN_RESULTS_STORAGE_KEY,
+  TEMPLATE_SAVES_STORAGE_KEY,
+  TEMPLATE_WORK_LOCK,
+  findExistingSavedTemplate,
+  findMatchingAccountTemplate,
+  readTemplateSaves,
+  templatePairLockName,
+  updateTemplateSaves,
+  withSerializedLock,
+  writeTemplateSave,
+  type StoredTemplateSave,
+  type StoredTemplateSaves,
+} from './templateRegistry'
+
 type TemplateRun = { key: string; model: string; city: string; number: 1 | 2; title?: string; message: string; photoBadge?: string; tabId?: number; error?: boolean; openingPattern?: string; savedId?: number; pendingSave?: boolean;
   scheduling?: boolean; scheduleError?: string; scheduleTabId?: number;
   previousIds?: number[]; photoFingerprints?: string[];
   cities?: (PostingCity & { added: boolean; unavailable?: boolean })[];
   copy?: { sourceTitle: string; sourceBody: string; title: string; body: string } }
 
-const templateSavesKey = 'model-schedule-template-saves'
-const legacyHiddenResultsKey = 'model-schedule-hidden-template-results'
-const templateWorkLock = 'prepare-scheduled-templates'
-type TemplateSave = Pick<TemplateRun, 'key' | 'model' | 'city' | 'number' | 'cities' | 'openingPattern' | 'savedId' | 'photoBadge' | 'photoFingerprints'> & {
-  title: string; previousIds: number[]; confirmationTabId?: number; baselineBeforeProofread?: true
-}
-type TemplateSaves = { date: string; entries: TemplateSave[] }
+const templateSavesKey = TEMPLATE_SAVES_STORAGE_KEY
+const legacyHiddenResultsKey = LEGACY_HIDDEN_RESULTS_STORAGE_KEY
+const templateWorkLock = TEMPLATE_WORK_LOCK
+type TemplateSave = StoredTemplateSave
+type TemplateSaves = StoredTemplateSaves
 type HiddenTemplateResults = { date: string; keys: string[] }
 
 function selectedPostingCities(run: TemplateRun | undefined) {
@@ -95,8 +108,7 @@ async function reconcileTemplateSaves(date: string) {
       confirmed.set(save.key, { ...save, savedId: id })
     }
     if (confirmed.size) {
-      const entries = stored.entries.map(save => confirmed.get(save.key) ?? save)
-      await chrome.storage.local.set({ [templateSavesKey]: { date, entries } satisfies TemplateSaves })
+      await updateTemplateSaves(date, entries => entries.map(save => confirmed.get(save.key) ?? save))
     }
     return [...confirmed.values()]
   })
@@ -217,10 +229,22 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
   }
 
   async function prepareTemplates(targetJobs = templateJobs) {
-    const jobsToRun = targetJobs.filter(job => !runningJobsRef.current.has(job.firstKey))
+    const seenPairLocks = new Set<string>()
+    const jobsToRun = targetJobs.filter(job => {
+      const pairLock = templatePairLockName({ date, modelId: job.model.id, modelName: job.model.name, scheduledCity: job.city })
+      if (runningJobsRef.current.has(job.firstKey) || runningJobsRef.current.has(pairLock) || seenPairLocks.has(pairLock)) {
+        return false
+      }
+      seenPairLocks.add(pairLock)
+      return true
+    })
     if (!jobsToRun.length || savingPhotoFolder || checkingSave || removingResult) return
     const runKeys = new Set(jobsToRun.map(job => job.firstKey))
+    const runLockNames = jobsToRun.map(job => templatePairLockName({
+      date, modelId: job.model.id, modelName: job.model.name, scheduledCity: job.city,
+    }))
     for (const key of runKeys) runningJobsRef.current.add(key)
+    for (const lockName of runLockNames) runningJobsRef.current.add(lockName)
     setRunningJobs(previous => {
       const next = { ...previous }
       for (const key of runKeys) next[key] = true
@@ -234,7 +258,7 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
       }
       return next
     })
-    setStages(runKeys, 'Checking permissions & Model pics…')
+    setStages(runKeys, 'Checking permissions & existing templates…')
     setTemplateError('')
     setTemplatePairErrors(previous => {
       const next = { ...previous }
@@ -252,69 +276,9 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
       if (!await chrome.permissions.contains({ origins }) && !await chrome.permissions.request({ origins })) {
         throw new Error('Chrome needs access to Skipthegames to prepare templates.')
       }
-      const photoFolder = await modelPhotoFolderStore.read()
-      if (!photoFolder) {
-        throw new Error('Choose the Model pics folder before preparing templates.')
-      }
-      setStages(runKeys, 'Loading Skipthegames templates…')
-      const keys = new Set(jobsToRun.flatMap(job => [job.firstKey, job.secondKey]))
-      const storage = await chrome.storage.local.get([templateSavesKey, legacyHiddenResultsKey])
-      const stored = storage[templateSavesKey] as TemplateSaves | undefined
-      const legacy = storage[legacyHiddenResultsKey] as HiddenTemplateResults | undefined
-      const hidden = new Set(legacy?.date === date ? legacy.keys : [])
-      const saves = new Map((stored?.date === date ? stored.entries : []).filter(save => keys.has(save.key)).map(save => [save.key, save]))
-      const allSavedIds = new Set((stored?.date === date ? stored.entries : []).flatMap(save => save.savedId === undefined ? [] : [save.savedId]))
-      if (!templatesLoadRef.current) {
-        templatesLoadRef.current = (async () => {
-          const fresh = await loadAccountTemplates(true).catch(() => undefined)
-          const templates = fresh ?? await loadAccountTemplates()
-          return { fresh, templates }
-        })().finally(() => { templatesLoadRef.current = undefined })
-      }
-      const { fresh, templates } = await templatesLoadRef.current
-      const listed = new Map(templates.map(item => [item.id, item]))
-      async function writeSave(key: string, save?: TemplateSave) {
-        await navigator.locks.request(templateSavesKey, async () => {
-          const current = (await chrome.storage.local.get(templateSavesKey))[templateSavesKey] as TemplateSaves | undefined
-          const base = current?.date === date ? current.entries : []
-          const entries = base.filter(entry => entry.key !== key)
-          if (save) entries.push(save)
-          await chrome.storage.local.set({ [templateSavesKey]: { date, entries } satisfies TemplateSaves })
-          if (save) saves.set(key, save)
-          else saves.delete(key)
-        })
-      }
-      const kept = new Map<string, TemplateRun>()
-      const editable = new Set<string>()
-      for (const save of [...saves.values()]) {
-        if (!keys.has(save.key)) continue
-        const run = templateRuns.find(run => run.key === save.key)
-        const id = save.savedId ?? listedTemplateId(templates, save, date) ??
-          await savedTemplateOnTab(save.confirmationTabId ?? run?.tabId, save.title, save.previousIds)
-        if (hidden.has(save.key) && fresh && (id === undefined || !listed.has(id))) {
-          await writeSave(save.key)
-          continue
-        }
-        if (id !== undefined && save.savedId === undefined) await writeSave(save.key, { ...save, savedId: id })
-        kept.set(save.key, templateSaveResult({ ...save, savedId: id }, run))
-      }
-      for (const run of templateRuns) {
-        if (!keys.has(run.key) || hidden.has(run.key) || kept.has(run.key) || run.tabId === undefined) continue
-        const tab = await chrome.tabs.get(run.tabId).catch(() => undefined)
-        const stage = templatePageStage(tab?.url)
-        if (stage) kept.set(run.key, run)
-        if (stage === 'draft') editable.add(run.key)
-      }
-      if (legacy?.date === date && fresh) {
-        const remaining = legacy.keys.filter(key => !keys.has(key))
-        if (remaining.length) await chrome.storage.local.set({ [legacyHiddenResultsKey]: { date, keys: remaining } })
-        else await chrome.storage.local.remove(legacyHiddenResultsKey)
-      } else if (legacy && legacy.date !== date) await chrome.storage.local.remove(legacyHiddenResultsKey)
-      setTemplateRuns(previous => [...previous.filter(run => !keys.has(run.key)), ...kept.values()]
-        .sort((left, right) => (order.get(left.key) ?? 0) - (order.get(right.key) ?? 0)))
-      const savedIds = new Set([...allSavedIds, ...[...saves.values()].flatMap(save => save.savedId === undefined ? [] : [save.savedId])])
+      const photoFolderPromise = modelPhotoFolderStore.read()
       const cityPlans = new Map<string, ReturnType<typeof resolvePostingCities>>()
-      const earlierOpenings = new Map([...kept.values()].flatMap(run => run.openingPattern ? [[run.key, run.openingPattern] as const] : []))
+      const earlierOpenings = new Map(templateRuns.flatMap(run => run.openingPattern ? [[run.key, run.openingPattern] as const] : []))
       function planCities(city: string, exclude: string[]) {
         const key = JSON.stringify([city, exclude])
         const saved = cityPlans.get(key)
@@ -326,7 +290,131 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
         cityPlans.set(key, plan)
         return plan
       }
-        async function preparePair(job: typeof templateJobs[number]) {
+      async function loadTemplatesSnapshot(forceFresh = false) {
+        if (forceFresh) {
+          templatesLoadRef.current = undefined
+        }
+        if (!templatesLoadRef.current) {
+          templatesLoadRef.current = (async () => {
+            const fresh = await loadAccountTemplates(true).catch(() => undefined)
+            const templates = fresh ?? await loadAccountTemplates()
+            return { fresh, templates }
+          })().finally(() => { templatesLoadRef.current = undefined })
+        }
+        return templatesLoadRef.current
+      }
+      async function processPair(job: typeof templateJobs[number]) {
+        const keys = new Set([job.firstKey, job.secondKey])
+        const storage = await chrome.storage.local.get([templateSavesKey, legacyHiddenResultsKey])
+        const stored = storage[templateSavesKey] as TemplateSaves | undefined
+        const legacy = storage[legacyHiddenResultsKey] as HiddenTemplateResults | undefined
+        const hidden = new Set(legacy?.date === date ? legacy.keys : [])
+        const storedEntries = stored?.date === date ? stored.entries : []
+        const saves = new Map<string, TemplateSave>()
+        const saveStorageKeys = new Map<string, string>()
+        const matchedFirst = findExistingSavedTemplate(storedEntries, stored?.date ?? date, {
+          platform: 'skipthegames', date, modelId: job.model.id, modelName: job.model.name, scheduledCity: job.city, number: 1,
+        })
+        const matchedSecond = findExistingSavedTemplate(storedEntries, stored?.date ?? date, {
+          platform: 'skipthegames', date, modelId: job.model.id, modelName: job.model.name, scheduledCity: job.city, number: 2,
+        })
+        if (matchedFirst) {
+          saves.set(job.firstKey, { ...matchedFirst, key: job.firstKey })
+          saveStorageKeys.set(job.firstKey, matchedFirst.key)
+        }
+        if (matchedSecond) {
+          saves.set(job.secondKey, { ...matchedSecond, key: job.secondKey })
+          saveStorageKeys.set(job.secondKey, matchedSecond.key)
+        }
+        const allSavedIds = new Set(storedEntries.flatMap(save => save.savedId === undefined ? [] : [save.savedId]))
+        const kept = new Map<string, TemplateRun>()
+        const editable = new Set<string>()
+        async function writeSave(key: string, save?: TemplateSave) {
+          const storageKey = saveStorageKeys.get(key) ?? key
+          const recordToWrite = save ? { ...save, key: storageKey } : undefined
+          await writeTemplateSave(date, storageKey, recordToWrite)
+          if (save) {
+            saves.set(key, { ...save, key })
+            saveStorageKeys.set(key, storageKey)
+          } else {
+            saves.delete(key)
+          }
+        }
+        let fresh: Awaited<ReturnType<typeof loadAccountTemplates>> | undefined
+        let templates: Awaited<ReturnType<typeof loadAccountTemplates>> = []
+        const needsAccountLookup =
+          !matchedFirst || matchedFirst.savedId === undefined || hidden.has(matchedFirst.key) || hidden.has(job.firstKey) ||
+          !matchedSecond || matchedSecond.savedId === undefined || hidden.has(matchedSecond.key) || hidden.has(job.secondKey)
+        if (needsAccountLookup) {
+          setStages([job.firstKey], 'Loading Skipthegames templates…')
+          const snapshot = await loadTemplatesSnapshot()
+          fresh = snapshot.fresh
+          templates = snapshot.templates
+        }
+        const listed = new Map(templates.map(item => [item.id, item]))
+        for (const save of [...saves.values()]) {
+          const run = templateRuns.find(item => item.key === save.key)
+          const rawKey = saveStorageKeys.get(save.key) ?? save.key
+          const id = save.savedId ?? (templates.length ? listedTemplateId(templates, save, date) : undefined) ??
+            await savedTemplateOnTab(save.confirmationTabId ?? run?.tabId, save.title, save.previousIds)
+          if ((hidden.has(save.key) || hidden.has(rawKey)) && fresh && (id === undefined || !listed.has(id))) {
+            await writeSave(save.key)
+            continue
+          }
+          if (id !== undefined && save.savedId === undefined) await writeSave(save.key, { ...save, savedId: id })
+          const resultRun = templateSaveResult({ ...save, savedId: id }, run)
+          kept.set(save.key, resultRun)
+          if (resultRun.openingPattern) earlierOpenings.set(save.key, resultRun.openingPattern)
+        }
+        const claimedIds = new Set([...allSavedIds, ...[...saves.values()].flatMap(save => save.savedId === undefined ? [] : [save.savedId])])
+        if (!kept.has(job.firstKey) && templates.length) {
+          const existingAccountFirst = findMatchingAccountTemplate(
+            templates,
+            { date, modelName: job.model.name, city: job.city },
+            claimedIds,
+          )
+          if (existingAccountFirst) {
+            claimedIds.add(existingAccountFirst.id)
+            const reusedSave: TemplateSave = {
+              key: job.firstKey,
+              platform: 'skipthegames',
+              modelId: String(job.model.id),
+              scheduledCity: job.city,
+              model: job.model.name,
+              city: job.city,
+              number: 1,
+              savedId: existingAccountFirst.id,
+              title: existingAccountFirst.title,
+              previousIds: [],
+            }
+            await writeSave(job.firstKey, reusedSave)
+            const resultRun = templateSaveResult(reusedSave, templateRuns.find(item => item.key === job.firstKey))
+            kept.set(job.firstKey, resultRun)
+          }
+        }
+        for (const run of templateRuns) {
+          if (!keys.has(run.key) || hidden.has(run.key) || kept.has(run.key) || run.tabId === undefined) continue
+          const tab = await chrome.tabs.get(run.tabId).catch(() => undefined)
+          const stage = templatePageStage(tab?.url)
+          if (stage) kept.set(run.key, run)
+          if (stage === 'draft') editable.add(run.key)
+        }
+        if (legacy?.date === date && fresh) {
+          const remaining = legacy.keys.filter(key => !keys.has(key))
+          if (remaining.length) await chrome.storage.local.set({ [legacyHiddenResultsKey]: { date, keys: remaining } })
+          else await chrome.storage.local.remove(legacyHiddenResultsKey)
+        } else if (legacy && legacy.date !== date) await chrome.storage.local.remove(legacyHiddenResultsKey)
+        setTemplateRuns(previous => [...previous.filter(run => !keys.has(run.key)), ...kept.values()]
+          .sort((left, right) => (order.get(left.key) ?? 0) - (order.get(right.key) ?? 0)))
+        const savedIds = new Set([...claimedIds, ...[...saves.values()].flatMap(save => save.savedId === undefined ? [] : [save.savedId])])
+        async function preparePair() {
+          const existingInitialFirst = kept.get(job.firstKey)
+          const existingInitialSecond = kept.get(job.secondKey)
+          if (existingInitialFirst && existingInitialSecond && !editable.has(job.firstKey) && !editable.has(job.secondKey)) return
+          const photoFolder = await photoFolderPromise
+          if (!photoFolder) {
+            throw new Error('Choose the Model pics folder before preparing templates.')
+          }
           let source: ReturnType<typeof readModelTemplateSource> | undefined
           const readSource = () => (source ??= readModelTemplateSource(templates, job.model, job.city, savedIds))
           let library: ReturnType<typeof loadModelPhotos> | undefined
@@ -383,34 +471,36 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
             }
           }
           const entry = { model: job.model.name, city: job.city }
-          setStages([job.firstKey], 'Preparing photos…')
-          const photoCatalog = await readLibrary()
-          if (photoCatalog.libraryError) throw new Error(photoCatalog.libraryError)
-          await Promise.all([job.firstKey, job.secondKey].map(async key => {
-            const run = kept.get(key)
-            if (run?.tabId === undefined || !editable.has(key)) return
-            update({ ...run, error: false, message: 'Uploading model photos to draft…' })
-            try {
-              const reference = await readSource()
-              const selection = await readPhotoSet(run)
-              const attached = await attachTemplatePhotos(run.tabId, selection.photos)
-              const photoBadge = formatPhotoAttachmentStatus(reference.name, selection, attached).trim()
-              const failed = Boolean(selection.photos.length && (attached.attached === 0 || attached.attachFailed > 0))
-              const updated = {
-                ...run,
-                error: failed,
-                photoBadge,
-                message: photoBadge,
-                photoFingerprints: selection.photos.flatMap(photo => photo.fingerprints),
+          if (editable.has(job.firstKey) || editable.has(job.secondKey)) {
+            setStages([job.firstKey], 'Preparing photos…')
+            const photoCatalog = await readLibrary()
+            if (photoCatalog.libraryError) throw new Error(photoCatalog.libraryError)
+            await Promise.all([job.firstKey, job.secondKey].map(async key => {
+              const run = kept.get(key)
+              if (run?.tabId === undefined || !editable.has(key)) return
+              update({ ...run, error: false, message: 'Uploading model photos to draft…' })
+              try {
+                const reference = await readSource()
+                const selection = await readPhotoSet(run)
+                const attached = await attachTemplatePhotos(run.tabId, selection.photos)
+                const photoBadge = formatPhotoAttachmentStatus(reference.name, selection, attached).trim()
+                const failed = Boolean(selection.photos.length && (attached.attached === 0 || attached.attachFailed > 0))
+                const updated = {
+                  ...run,
+                  error: failed,
+                  photoBadge,
+                  message: photoBadge,
+                  photoFingerprints: selection.photos.flatMap(photo => photo.fingerprints),
+                }
+                kept.set(key, updated)
+                update(updated)
+              } catch (reason) {
+                update({ ...run, error: true, message: 'Could not attach photos. ' + errorMessage(reason) })
               }
-              kept.set(key, updated)
-              update(updated)
-            } catch (reason) {
-              update({ ...run, error: true, message: 'Could not attach photos. ' + errorMessage(reason) })
-            }
-          }))
+            }))
+          }
           const existingFirst = kept.get(job.firstKey)
-          const existingSecond = kept.get(job.secondKey)
+          let existingSecond = kept.get(job.secondKey)
           if (existingFirst && existingSecond) return
           const scheduledKey = postingCityKey(job.city)
           const firstSavedCities = selectedPostingCities(existingFirst)
@@ -444,7 +534,41 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
           const { first, second } = splitPostingCities(plan.cities, firstSavedCities, secondSavedCities)
           if (!existingSecond && !second.length) throw new Error(plan.note ?? 'No separate nearby city qualified for Template 2.')
           const secondCity = second[0]?.city
+          if (!existingSecond && secondCity && templates.length) {
+            const latestSaves = await readTemplateSaves()
+            const latestClaimed = new Set([
+              ...claimedIds,
+              ...(latestSaves?.date === date ? latestSaves.entries : []).flatMap(entry => entry.savedId === undefined ? [] : [entry.savedId]),
+            ])
+            const existingAccountSecond = findMatchingAccountTemplate(
+              templates,
+              { date, modelName: job.model.name, city: secondCity },
+              latestClaimed,
+            )
+            if (existingAccountSecond) {
+              claimedIds.add(existingAccountSecond.id)
+              savedIds.add(existingAccountSecond.id)
+              const reusedSave: TemplateSave = {
+                key: job.secondKey,
+                platform: 'skipthegames',
+                modelId: String(job.model.id),
+                scheduledCity: job.city,
+                model: job.model.name,
+                city: secondCity,
+                number: 2,
+                savedId: existingAccountSecond.id,
+                title: existingAccountSecond.title,
+                previousIds: [],
+              }
+              await writeSave(job.secondKey, reusedSave)
+              existingSecond = templateSaveResult(reusedSave, templateRuns.find(item => item.key === job.secondKey))
+              kept.set(job.secondKey, existingSecond)
+              update(existingSecond)
+            }
+          }
           if (!existingFirst && !existingSecond && secondCity) {
+            const photoCatalog = await readLibrary()
+            if (photoCatalog.libraryError) throw new Error(photoCatalog.libraryError)
             const plannedFirst = photosForTemplate(photoCatalog.photos, 1)
             const firstFingerprints = plannedFirst.flatMap(photo => photo.fingerprints)
             await Promise.all([
@@ -466,7 +590,8 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
           const { key, tabId, model, city, number, cities, openingPattern, copy, previousIds, photoBadge, photoFingerprints } = run
           if (tabId === undefined || !copy || saves.has(key)) return
           update({ ...run, error: false, message: 'Saving your template on Skipthegames…' })
-          const save: TemplateSave = { key, model, city, number, cities, openingPattern, photoBadge, photoFingerprints, title: copy.title,
+          const save: TemplateSave = { key, platform: 'skipthegames', modelId: String(job.model.id), scheduledCity: job.city,
+            model, city, number, cities, openingPattern, photoBadge, photoFingerprints, title: copy.title,
             previousIds: previousIds ?? templateIdsForTitle(templates, copy.title), confirmationTabId: tabId, baselineBeforeProofread: true }
           try {
             if (modelScheduleDate(timeZone) !== date) throw new Error('The scheduled day changed before the template could be saved.')
@@ -498,76 +623,74 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
             return fallback
           }
         }
-        async function processPair(job: typeof templateJobs[number]) {
-          await preparePair(job)
-          const pair = [kept.get(job.firstKey), kept.get(job.secondKey)].filter(run => run !== undefined)
-          const drafts = pair.filter(run => !saves.has(run.key))
-          const scheduleOne = (entry: TemplateRun) => scheduleSavedRuns([entry], date, updated => {
-            kept.set(updated.key, updated)
-            update(updated)
-          })
-          const alreadySavedRuns = pair.filter((run): run is TemplateRun => Boolean(saves.has(run.key) && run.savedId !== undefined))
-          const scheduledAlready = alreadySavedRuns.length
-            ? Promise.all(alreadySavedRuns.map(scheduleOne))
-            : Promise.resolve()
+        await preparePair()
+        const pair = [kept.get(job.firstKey), kept.get(job.secondKey)].filter(run => run !== undefined)
+        const drafts = pair.filter(run => !saves.has(run.key))
+        const scheduleOne = (entry: TemplateRun) => scheduleSavedRuns([entry], date, updated => {
+          kept.set(updated.key, updated)
+          update(updated)
+        })
+        const alreadySavedRuns = pair.filter((run): run is TemplateRun => Boolean(saves.has(run.key) && run.savedId !== undefined))
+        const scheduledAlready = alreadySavedRuns.length
+          ? Promise.all(alreadySavedRuns.map(scheduleOne))
+          : Promise.resolve()
 
-          if (drafts.length) {
-            if (pair.length !== 2 || pair.some(run => run.error)) {
-              for (const run of drafts) {
-                if (!run.error) update({ ...run, error: false, message: 'Draft ready. Saving waits until both templates are ready to proofread.' })
-              }
-              await scheduledAlready
-              return
-            }
-            const scheduled = postingCityKey(job.city)
-            const assignedCities = pair.flatMap(selectedPostingCities).map(postingCityKey)
-            if (new Set(assignedCities).size !== assignedCities.length) throw new Error('Each posting city must be assigned to one template.')
+        if (drafts.length) {
+          if (pair.length !== 2 || pair.some(run => run.error)) {
             for (const run of drafts) {
-              const assigned = selectedPostingCities(run).map(postingCityKey)
-              if (assigned.includes(scheduled) !== (run.number === 1) || !assigned.length || assigned.length > maxCitiesPerTemplate) {
-                throw new Error(`Template ${run.number} needs up to ${maxCitiesPerTemplate} distinct posting cities. ${job.city} belongs on Template 1.`)
-              }
+              if (!run.error) update({ ...run, error: false, message: 'Draft ready. Saving waits until both templates are ready to proofread.' })
             }
-            const proofreadResults = await Promise.all(drafts.map(async run => {
-              try {
-                if (run.tabId === undefined || !run.copy) throw new Error('Could not find the prepared draft.')
-                update({ ...run, error: false, message: 'Opening the proofread page on Skipthegames…' })
-                await createTemplateProofread(run.tabId, run.copy.title, run.city, selectedPostingCities(run))
-                return run
-              } catch (reason) {
-                const failedRun = { ...run, error: true, message: errorMessage(reason) }
-                kept.set(run.key, failedRun)
-                update(failedRun)
-                return undefined
-              }
-            }))
-            const proofread = proofreadResults.filter((run): run is TemplateRun => Boolean(run))
-            if (proofread.length === drafts.length) {
-              await Promise.all([
-                scheduledAlready,
-                ...proofread.map(async run => {
-                  const finalized = await finalize(run)
-                  if (finalized?.savedId !== undefined) await scheduleOne(finalized)
-                }),
-              ])
-              return
-            }
-            for (const run of proofread) {
-              update({ ...run, error: false, message: 'Proofread page ready. Saving waits until both templates pass the proofread check.' })
+            await scheduledAlready
+            return
+          }
+          const scheduled = postingCityKey(job.city)
+          const assignedCities = pair.flatMap(selectedPostingCities).map(postingCityKey)
+          if (new Set(assignedCities).size !== assignedCities.length) throw new Error('Each posting city must be assigned to one template.')
+          for (const run of drafts) {
+            const assigned = selectedPostingCities(run).map(postingCityKey)
+            if (assigned.includes(scheduled) !== (run.number === 1) || !assigned.length || assigned.length > maxCitiesPerTemplate) {
+              throw new Error(`Template ${run.number} needs up to ${maxCitiesPerTemplate} distinct posting cities. ${job.city} belongs on Template 1.`)
             }
           }
-          await scheduledAlready
+          const proofreadResults = await Promise.all(drafts.map(async run => {
+            try {
+              if (run.tabId === undefined || !run.copy) throw new Error('Could not find the prepared draft.')
+              update({ ...run, error: false, message: 'Opening the proofread page on Skipthegames…' })
+              await createTemplateProofread(run.tabId, run.copy.title, run.city, selectedPostingCities(run))
+              return run
+            } catch (reason) {
+              const failedRun = { ...run, error: true, message: errorMessage(reason) }
+              kept.set(run.key, failedRun)
+              update(failedRun)
+              return undefined
+            }
+          }))
+          const proofread = proofreadResults.filter((run): run is TemplateRun => Boolean(run))
+          if (proofread.length === drafts.length) {
+            await Promise.all([
+              scheduledAlready,
+              ...proofread.map(async run => {
+                const finalized = await finalize(run)
+                if (finalized?.savedId !== undefined) await scheduleOne(finalized)
+              }),
+            ])
+            return
+          }
+          for (const run of proofread) {
+            update({ ...run, error: false, message: 'Proofread page ready. Saving waits until both templates pass the proofread check.' })
+          }
         }
+        await scheduledAlready
+      }
       await Promise.allSettled(jobsToRun.map(async job => {
+        const pairLock = templatePairLockName({ date, modelId: job.model.id, modelName: job.model.name, scheduledCity: job.city })
         try {
-          await navigator.locks.request(`${templateWorkLock}:${job.firstKey}`, { ifAvailable: true }, async lock => {
-            if (!lock) throw new Error('Templates for this model are already being prepared.')
-            await processPair(job)
-          })
+          await withSerializedLock(pairLock, () => processPair(job))
         } catch (reason) {
           setTemplatePairErrors(previous => ({ ...previous, [job.firstKey]: errorMessage(reason) }))
         } finally {
           runningJobsRef.current.delete(job.firstKey)
+          runningJobsRef.current.delete(pairLock)
           setStages([job.firstKey], undefined)
           setRunningJobs(previous => {
             const { [job.firstKey]: _, ...rest } = previous
@@ -578,6 +701,7 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
     } catch (reason) {
       setTemplateError(errorMessage(reason))
       for (const key of runKeys) runningJobsRef.current.delete(key)
+      for (const lockName of runLockNames) runningJobsRef.current.delete(lockName)
       setStages(runKeys, undefined)
       setRunningJobs(previous => {
         const next = { ...previous }
@@ -608,8 +732,7 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
         const savedId = save.savedId ?? await confirmTemplateSave({ ...save, confirmationTabId: save.confirmationTabId ?? run.tabId }, date, 2)
         const checked = { ...save, savedId }
         if (savedId !== undefined && save.savedId === undefined) {
-          const entries = stored.entries.map(entry => entry.key === save.key ? checked : entry)
-          await chrome.storage.local.set({ [templateSavesKey]: { date, entries } satisfies TemplateSaves })
+          await updateTemplateSaves(date, entries => entries.map(entry => entry.key === save.key ? checked : entry))
         }
         const result = templateSaveResult(checked, run)
         setTemplateRuns(previous => previous.map(entry => entry.key === run.key ? result : entry))
@@ -645,14 +768,14 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
         const storage = await chrome.storage.local.get([templateSavesKey, legacyHiddenResultsKey])
         const stored = storage[templateSavesKey] as TemplateSaves | undefined
         const hidden = storage[legacyHiddenResultsKey] as HiddenTemplateResults | undefined
-        const changes: Record<string, TemplateSaves | HiddenTemplateResults> = {}
         if (stored?.date === date && stored.entries.some(save => save.key === key)) {
-          changes[templateSavesKey] = { date, entries: stored.entries.filter(save => save.key !== key) }
+          await updateTemplateSaves(date, entries => entries.filter(save => save.key !== key))
         }
         if (hidden?.date === date && hidden.keys.includes(key)) {
-          changes[legacyHiddenResultsKey] = { date, keys: hidden.keys.filter(hiddenKey => hiddenKey !== key) }
+          await chrome.storage.local.set({
+            [legacyHiddenResultsKey]: { date, keys: hidden.keys.filter(hiddenKey => hiddenKey !== key) },
+          })
         }
-        if (Object.keys(changes).length) await chrome.storage.local.set(changes)
         setTemplateRuns(previous => previous.filter(run => run.key !== key))
       })
     } catch (reason) {
