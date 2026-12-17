@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { CalendarDays, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock3, Database, MapPin } from 'lucide-react'
+import { CalendarDays, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock3, MapPin } from 'lucide-react'
 import { clearAllExtensionStorage, errorMessage, hostPermission, storageResetEpoch } from '../data'
 import { modelPhotoFolderStore } from '../media'
 import type { Job } from './router'
@@ -23,7 +23,7 @@ import {
 } from './postingCities'
 import {
   defaultModelScheduleUrl, defaultModelScheduleZone, fetchModelSchedule, modelScheduleDate, modelScheduleResultKey, modelScheduleSettingsKey,
-  modelsForDate, modelScheduleTimes, parseModelScheduleFeed,
+  modelsForDate, modelScheduleTimes,
   type ModelScheduleFeed, type ModelScheduleResult, type ModelScheduleSettings,
 } from './modelSchedule'
 
@@ -123,9 +123,7 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
   const [selectedDate, setSelectedDate] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const [url, setUrl] = useState(defaultModelScheduleUrl)
-  const [token, setToken] = useState('')
-  const [timezone, setTimezone] = useState(defaultModelScheduleZone)
+  const [refreshTime, setRefreshTime] = useState('06:00')
   const [settings, setSettings] = useState<ModelScheduleSettings>()
   const [result, setResult] = useState<ModelScheduleResult>()
   const [ready, setReady] = useState(false)
@@ -697,7 +695,7 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
       setScheduledRecords(postState?.scheduledRecords ?? {})
       setScannedEntries(Array.isArray(postState?.entries) ? postState.entries : [])
       setSettings(saved)
-      if (saved) { setUrl(saved.url); setTimezone(saved.timezone) }
+      if (saved?.refreshTime) setRefreshTime(saved.refreshTime)
       setResult(latest)
       if (latest?.feed) setFeed(latest.feed)
       if (saves) setTemplateRuns(previous => previous.length ? previous : saves.entries.filter(save =>
@@ -713,7 +711,7 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
         }).catch(() => undefined)
       }
       setReady(true)
-      if (saved && (!latest?.feed || latest.error || modelScheduleDate(saved.timezone, new Date(latest.checkedAt)) !== modelScheduleDate(saved.timezone))) {
+      if (!latest?.feed || latest.error || modelScheduleDate(saved?.timezone ?? defaultModelScheduleZone, new Date(latest.checkedAt)) !== modelScheduleDate(saved?.timezone ?? defaultModelScheduleZone)) {
         setLoading(true)
         void chrome.runtime.sendMessage({ channel: 'model-schedule' }).then(response => {
           if (!response?.ok) throw new Error(response?.error || 'Could not refresh today’s schedule.')
@@ -730,21 +728,20 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
     setSaving(true)
     setSettingsError('')
     try {
-      const endpoint = new URL(url.trim())
-      const zone = timezone.trim()
+      const endpoint = new URL(settings?.url ?? defaultModelScheduleUrl)
+      const zone = settings?.timezone ?? defaultModelScheduleZone
       modelScheduleDate(zone)
       if (endpoint.username || endpoint.password || endpoint.hash) throw new Error('Enter the API URL without login credentials or a fragment.')
       if (!await chrome.permissions.request(hostPermission(endpoint.href))) throw new Error('Chrome needs access to the schedule API.')
-      const nextToken = token || (settings?.url === endpoint.href ? settings.token : undefined)
+      const nextToken = settings?.token
       if (nextToken && endpoint.protocol !== 'https:') throw new Error('Bearer authentication requires an HTTPS API URL.')
-      const next = { url: endpoint.href, timezone: zone, token: nextToken }
+      const next = { url: endpoint.href, timezone: zone, token: nextToken, refreshTime }
       const feed = await fetchModelSchedule(next)
       await chrome.storage.local.set({
         [modelScheduleSettingsKey]: next,
         [modelScheduleResultKey]: { feed, checkedAt: Date.now() } satisfies ModelScheduleResult,
       })
       setSettings(next)
-      setToken('')
     } catch (reason) {
       setSettingsError(errorMessage(reason))
     } finally {
@@ -756,40 +753,14 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
     setSaving(true)
     setSettingsError('')
     try {
-      await chrome.storage.local.remove(modelScheduleSettingsKey)
-      setSettings(undefined)
-      setToken('')
+      if (!settings) return
+      const next = { ...settings, refreshDisabled: true }
+      await chrome.storage.local.set({ [modelScheduleSettingsKey]: next })
+      setSettings(next)
     } catch (reason) {
       setSettingsError(errorMessage(reason))
     } finally {
       setSaving(false)
-    }
-  }
-
-  async function importToken(file: File) {
-    setSettingsError('')
-    try {
-      const value = /^\s*(?:export\s+)?token\s*=\s*(?:"([^"\r\n]+)"|'([^'\r\n]+)'|([^\s#]+))\s*(?:#[^\r\n]*)?$/im.exec(await file.text())
-      const imported = value?.[1] ?? value?.[2] ?? value?.[3]
-      if (!imported || !/^[A-Za-z0-9._~+\/|=-]+$/.test(imported)) throw new Error('The .env file needs a valid token value.')
-      setToken(imported)
-    } catch (reason) {
-      setSettingsError(errorMessage(reason))
-    }
-  }
-
-  async function importFeed(file: File) {
-    setLoading(true)
-    setError('')
-    setFeed(undefined)
-    try {
-      const next = parseModelScheduleFeed(JSON.parse(await file.text()))
-      setSelectedDate('')
-      setFeed(next)
-    } catch (reason) {
-      setError(errorMessage(reason))
-    } finally {
-      setLoading(false)
     }
   }
 
@@ -945,7 +916,7 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
           <CalendarDays size={23} aria-hidden="true" />
           <p>{loading || !ready ? 'Loading model schedule…' : feed ? date < feed.from || date > feed.to
             ? `Feed dates run from ${feed.from} to ${feed.to}.` : 'No models scheduled for this date.'
-            : settings ? 'No model schedule available for this date.' : 'Connect the API or import a file under Schedule source.'}</p>
+            : settings ? 'No model schedule available for this date.' : 'No model schedule available.'}</p>
         </div>}
         {templateJobs.length > 0 && <div className="schedule-template-action">
           <ModelPhotoPicker disabled={preparingTemplate || anyScheduling} onSavingChange={setSavingPhotoFolder} />
@@ -969,34 +940,18 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
         </details>
       </section> */}
     </div>
-    <details className="panel schedule-source">
-    <summary><Database size={17} aria-hidden="true" />Schedule source<ChevronDown size={16} aria-hidden="true" /></summary>
-    <div className="schedule-source-body">
-    {ready && <form className="chat-create" onSubmit={saveRefresh}>
-      <label>Schedule API URL <input required type="url" value={url} onChange={event => setUrl(event.currentTarget.value)} /></label>
-      <label>Bearer token .env file <input type="file" onChange={event => {
-        const file = event.currentTarget.files?.[0]
-        event.currentTarget.value = ''
-        if (file) void importToken(file)
-      }} /></label>
-      {(token || settings?.token) && <p>{token ? 'Token imported. Save to apply it.' : 'Bearer token saved in this Chrome profile.'}</p>}
-      <label>Time zone <input required value={timezone} onChange={event => setTimezone(event.currentTarget.value)} /></label>
-      <p>Refreshes the preview from a GET endpoint daily at 6 AM. Chrome must be open to refresh on time.</p>
-      <div className="chat-tools">
-        <button className="button primary small" disabled={saving}>{settings ? 'Update daily refresh' : 'Enable daily refresh'}</button>
-        {settings && <button className="button secondary small" type="button" disabled={saving} onClick={() => void disableRefresh()}>Disable daily refresh</button>}
+    {ready && <form className="panel record utopia-toolbar" onSubmit={saveRefresh} aria-label="Daily schedule refresh">
+      <div className="utopia-controls">
+        <label>Daily refresh <input required type="time" value={refreshTime} onChange={event => setRefreshTime(event.target.value)} /></label>
+        <button className="button primary small" disabled={saving}>Save schedule</button>
+        {settings && !settings.refreshDisabled && <button className="button secondary small" type="button" disabled={saving} onClick={() => void disableRefresh()}>Turn off</button>}
       </div>
-      {settings && <p role="status">Daily refresh enabled at 6 AM ({settings.timezone}).</p>}
+      <div className="utopia-status" role="status">
+        {settings && !settings.refreshDisabled && <span>{settings.refreshTime ? `Daily at ${settings.refreshTime} local time` : `Daily at 06:00 (${settings.timezone})`}</span>}
+        {result && <span>Last refresh {new Date(result.checkedAt).toLocaleString()}{result.error ? ' failed' : ' succeeded'}</span>}
+      </div>
+      {settingsError && <p role="alert" className="notice error">{settingsError}</p>}
     </form>}
-    {settingsError && <p role="alert" className="notice error">{settingsError}</p>}
-    {result && <p>Last API refresh {new Date(result.checkedAt).toLocaleString()}{result.error ? ' failed.' : ' succeeded.'}</p>}
-    <label>Schedule response JSON <input type="file" accept=".json,application/json" disabled={loading} onChange={event => {
-      const file = event.currentTarget.files?.[0]
-      event.currentTarget.value = ''
-      if (file) void importFeed(file)
-    }} /></label>
-    </div>
-    </details>
   </>
 }
 

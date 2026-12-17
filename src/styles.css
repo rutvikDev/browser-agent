@@ -209,6 +209,10 @@
 .schedule-table table { width: 100%; table-layout: fixed; }
 .schedule-table-with-progress { min-width: 700px; }
 .schedule-table-with-progress thead th:is(:nth-child(-n+2), :last-child) { width: 16%; }
+.schedule-models .schedule-table table:not(.post-schedule-table) { table-layout: auto; }
+.schedule-models .schedule-table table:not(.post-schedule-table) tbody > tr > :is(th, td) { padding-block: 8px; vertical-align: middle; }
+.schedule-models .schedule-table table:not(.post-schedule-table) tbody th,
+.schedule-models .schedule-table-location { white-space: nowrap; }
 .schedule-table :is(th, td) { padding: 12px 20px; text-align: left; vertical-align: top; overflow-wrap: anywhere; border-color: var(--schedule-line); }
 .schedules-shell .schedule-models .schedule-table thead th { background: var(--schedule-soft); color: var(--schedule-muted); font-size: .76rem; font-weight: 650; }
 .schedules-shell .schedule-models .schedule-table tbody th { background: transparent; color: var(--schedule-text); font-size: .89rem; font-weight: 650; }
@@ -240,6 +244,7 @@
 .schedule-template-action { display: grid; gap: 12px; padding: 15px 20px; border-top: 1px solid var(--schedule-line); }
 .schedule-template-action > button { justify-self: start; }
 .schedule-row-action { margin-top: 8px; }
+.schedule-row-action:only-child { margin-top: 0; }
 .schedule-template-result-actions { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 10px; }
 .schedule-template-result > * + * { margin-top: 6px; }
 .schedule-template-result-actions > button { text-align: left; }
@@ -328,6 +333,12 @@ main { max-width: 1256px; margin: auto; padding: 32px 28px 47px; }
 .tile-icon.blue { background: #e4f0ff; color: #2862a6; }
 .record { display: flex; align-items: center; gap: 12px; padding: 15px 18px; }
 .record + .record { border-top: 1px solid #edf0f5; }
+.utopia-toolbar, .utopia-controls, .utopia-status { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.utopia-toolbar { gap: 12px 20px; }
+.utopia-controls label { display: flex; flex-direction: row; align-items: center; gap: 8px; white-space: nowrap; }
+.utopia-controls :is(input, select) { width: auto; }
+.utopia-controls .button { white-space: nowrap; }
+.utopia-status { font-size: .8rem; }
 .record-info { flex: 1; min-width: 145px; }
 .row-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
 .badge { display: inline-flex; align-items: center; gap: 6px; background: #edf0f6; color: #414c66; font-size: .75rem; font-weight: 650; padding: 4px 8px; border-radius: 999px; white-space: nowrap; }

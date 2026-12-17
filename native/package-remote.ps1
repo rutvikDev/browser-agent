@@ -12,6 +12,6 @@ if ((Test-Path -LiteralPath $folder) -or (Test-Path -LiteralPath $archive)) {
     throw "Choose another output directory. $name already exists."
 }
 New-Item -ItemType Directory -Path $folder | Out-Null
-Copy-Item -Path (Join-Path $dist '*') -Destination $folder -Recurse
+Copy-Item -Path (Join-Path $dist '*') -Exclude 'local-schedule-token.txt' -Destination $folder -Recurse
 Compress-Archive -LiteralPath $folder -DestinationPath $archive
 Write-Output "Created $archive."

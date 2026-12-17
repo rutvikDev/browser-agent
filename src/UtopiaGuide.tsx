@@ -390,9 +390,9 @@ export function UtopiaGuide({ notify }: { notify: (message: string, error?: bool
 
   return <>
     <Heading title="Utopia Guide" />
-    <section className="panel">
-      <div className="record flex-wrap">
-        <label className="flex items-center gap-2">
+    <section className="panel record utopia-toolbar" aria-label="Draft controls">
+      <div className="utopia-controls">
+        <label>
           Post history
           <select value={months} disabled={opening} onChange={event => setMonths(Number(event.target.value))}>
             <option value={1}>Last month</option>
@@ -405,18 +405,20 @@ export function UtopiaGuide({ notify }: { notify: (message: string, error?: bool
           {opening ? 'Checking threads…' : 'Draft Post'}
         </button>
       </div>
-      <div className="record flex-wrap">
-        <label className="flex items-center gap-2">
-          Daily draft time
+      <div className="utopia-controls">
+        <label>
+          Daily time
           <input type="time" value={time} disabled={savingSchedule} onChange={event => setTime(event.target.value)} />
         </label>
-        <button className="button secondary" disabled={!time || savingSchedule} onClick={() => void updateSchedule(true)}>Save daily schedule</button>
+        <button className="button secondary" disabled={!time || savingSchedule} onClick={() => void updateSchedule(true)}>Save schedule</button>
         {daily && <>
-          <button className="button secondary" disabled={savingSchedule} onClick={() => void updateSchedule(false)}>Turn off daily schedule</button>
-          <span>{daily.nextRunAt ? `Next draft ${new Date(daily.nextRunAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}` : `Scheduled for ${daily.time} local time every day`}</span>
+          <button className="button secondary" disabled={savingSchedule} onClick={() => void updateSchedule(false)}>Turn off</button>
         </>}
       </div>
-      {lastRun && <div className="record" role="status">Last scheduled run {new Date(lastRun.at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}. {lastRun.message}</div>}
+      {(daily || lastRun) && <div className="utopia-status" role="status">
+        {daily && <span>{daily.nextRunAt ? `Next draft ${new Date(daily.nextRunAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}` : `Daily at ${daily.time}`}</span>}
+        {lastRun && <span title={new Date(lastRun.at).toLocaleString()}>Last run · {lastRun.message}</span>}
+      </div>}
     </section>
   </>
 }

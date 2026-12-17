@@ -17,13 +17,18 @@ export const modelScheduleAlarm = 'model-schedule-daily'
 export const defaultModelScheduleZone = 'America/New_York'
 export const defaultModelScheduleUrl = 'https://bellefemme.fun/api/v1/model-schedules'
 
-export type ModelScheduleSettings = { url: string; timezone: string; token?: string }
+export type ModelScheduleSettings = { url: string; timezone: string; token?: string; refreshTime?: string; refreshDisabled?: boolean }
 export type ModelScheduleResult = { feed?: ModelScheduleFeed; error?: string; checkedAt: number }
 
 export async function fetchModelSchedule(settings: ModelScheduleSettings) {
+  let token = settings.token
+  if (settings.url === defaultModelScheduleUrl) {
+    const local = await fetch(chrome.runtime.getURL('local-schedule-token.txt')).catch(() => undefined)
+    if (local?.ok) token = (await local.text()).trim() || token
+  }
   const response = await fetch(settings.url, {
     credentials: 'omit',
-    headers: settings.token ? { Authorization: 'Bearer ' + settings.token } : undefined,
+    headers: token ? { Authorization: 'Bearer ' + token } : undefined,
     redirect: 'error',
     signal: AbortSignal.timeout(20000),
   })

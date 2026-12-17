@@ -6,7 +6,7 @@
   "version": "0.5.1",
   "minimum_chrome_version": "120",
   "permissions": ["storage", "scripting", "nativeMessaging", "alarms", "activeTab", "declarativeNetRequestWithHostAccess"],
-  "host_permissions": ["https://harmonics-botany-duration.ngrok-free.dev/*", "https://geocoding-api.open-meteo.com/*", "https://router.project-osrm.org/*"],
+  "host_permissions": ["https://harmonics-botany-duration.ngrok-free.dev/*", "https://geocoding-api.open-meteo.com/*", "https://router.project-osrm.org/*", "https://bellefemme.fun/*"],
   "optional_host_permissions": ["https://*/*", "http://127.0.0.1/*", "http://localhost/*"],
   "background": { "service_worker": "background.js", "type": "module" },
   "options_page": "index.html",
