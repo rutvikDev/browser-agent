@@ -4,12 +4,11 @@ import { ArrowUp, CalendarClock, Check, Clipboard, ExternalLink, History, Plus, 
 import { errorMessage, hostPermission, store, websiteAddressInText, websiteUrl, type Template, type Website } from '../data'
 import { suggestMessage } from './suggestions'
 import { ScheduleForm, ScheduleList } from './Scheduler'
-import { configuredAiProvider, routerOrigin, type Job, type Message } from './router'
-import { command, draftReference, initialChat, isCredentialMessage, isSubmissionStatusQuestion, pausedWorkflow, sessionKey, type ChatState, type SavedChat } from './session'
+import { type Job, type Message } from './router'
+import { command, initialChat, isCredentialMessage, pausedWorkflow, sessionKey, type ChatState, type SavedChat } from './session'
 import { CreateEntry, type EntryKind } from './CreateEntry'
-import { gatewayBase, isChatKey } from './localGateway'
-import { ollamaModel, ollamaOrigin } from './ollama'
-import { remoteGateway } from './remoteGateway'
+import { isChatKey } from './localGateway'
+import { ollamaBaseUrl, ollamaModel, ollamaOrigin, ollamaUrlKey, readOllamaUrl, testOllamaConnection } from './ollama'
 
 const messageTimeFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', hour12: true })
 
@@ -90,75 +89,60 @@ function AssistantReply({ content, catalogTopic }: Pick<Message, 'content' | 'ca
 }
 
 export function RouterSettings({ notify }: { notify: (text: string, error?: boolean) => void }) {
-  const [key, setKey] = useState('')
-  const [stored, setStored] = useState(false)
-  const [provider, setProvider] = useState<ReturnType<typeof configuredAiProvider>>('ollama')
-  const [remoteBase, setRemoteBase] = useState('')
-  const [remoteKey, setRemoteKey] = useState('')
-  const [remoteStored, setRemoteStored] = useState(false)
+  const [url, setUrl] = useState(ollamaOrigin)
+  const [pending, setPending] = useState<'save' | 'test'>()
+  const [testResult, setTestResult] = useState<{ message: string; error?: boolean }>()
+  const [loaded, setLoaded] = useState(false)
+
   useEffect(() => {
-    void chrome.storage.local.get(['aiProvider', 'remoteGatewayBase']).then(data => {
-      setProvider(configuredAiProvider(data.aiProvider))
-      if (typeof data.remoteGatewayBase === 'string') setRemoteBase(data.remoteGatewayBase)
-    })
-    void chrome.storage.session.get('remoteConnection').then(data => setRemoteStored(Boolean(data.remoteConnection)))
+    let mounted = true
+    void readOllamaUrl().then(base => { if (mounted) setUrl(base) })
+      .catch(error => { if (mounted) setTestResult({ message: errorMessage(error), error: true }) })
+      .finally(() => { if (mounted) setLoaded(true) })
+    return () => { mounted = false }
   }, [])
-  useEffect(() => { void chrome.storage.session.get('routerKey').then(data => setStored(Boolean(data.routerKey))) }, [])
-  async function save(event: FormEvent) {
-    event.preventDefault()
+
+  async function updateConnection(action: 'save' | 'test') {
+    setPending(action)
+    setTestResult(undefined)
     try {
-      if (!(await chrome.permissions.request({ origins: [routerOrigin] }))) throw new Error('Chrome access to OpenRouter is required for AI requests.')
-      await chrome.storage.session.set({ routerKey: key.trim() })
-      setStored(true)
-      setKey('')
-      notify('OpenRouter key saved for this browser session.')
-    } catch (error) { notify(errorMessage(error), true) }
+      const base = ollamaBaseUrl(url)
+      if (!await chrome.permissions.request(hostPermission(base))) throw new Error('Allow Chrome access to this Ollama URL.')
+      if (action === 'save') {
+        await chrome.storage.local.set({ [ollamaUrlKey]: base })
+        setUrl(base)
+        notify('Ollama URL saved.')
+      } else {
+        const available = await testOllamaConnection(base)
+        setTestResult({ message: available ? `Connected to Ollama. ${ollamaModel} is available.`
+          : `Connected to Ollama. The required model ${ollamaModel} is missing.`, error: !available })
+      }
+    } catch (error) {
+      setTestResult({ message: errorMessage(error), error: true })
+    } finally {
+      setPending(undefined)
+    }
   }
-  async function saveRemote(event: FormEvent) {
-    event.preventDefault()
-    if (!remoteKey.trim()) return
-    try {
-      const { base, origin } = remoteGateway(remoteBase)
-      if (!await chrome.permissions.request({ origins: [origin] })) throw new Error('Chrome access to the remote gateway is required.')
-      await chrome.storage.session.set({ remoteConnection: { base, key: remoteKey.trim() } })
-      await chrome.storage.local.set({ remoteGatewayBase: base, aiProvider: 'remote' })
-      setRemoteBase(base)
-      setRemoteStored(true)
-      setRemoteKey('')
-      notify('Remote FreeLLMAPI connection saved for this browser session.')
-    } catch (error) { notify(errorMessage(error), true) }
-  }
-  return <section className="panel router-settings"><div className="panel-head"><h2>AI connection</h2></div>
-    <div className="editor-body"><label>AI provider<select value={provider} onChange={async e => {
-      const next = configuredAiProvider(e.target.value)
-      try { await chrome.storage.local.set({ aiProvider: next }); setProvider(next) }
-      catch (error) { notify(errorMessage(error), true) }
-    }}><option value="ollama">Ollama</option><option value="local">FreeLLMAPI on this PC</option><option value="remote">Remote FreeLLMAPI</option><option value="openrouter">OpenRouter</option></select></label></div>
-    {provider === 'ollama' ? <div className="editor-body grid gap-3"><p>{ollamaOrigin}</p>
-      <p>Model {ollamaModel}. Ollama receives chat and the profile and page details used by the assistant.</p></div> :
-    provider === 'local' ? <div className="editor-body grid gap-3"><p>{gatewayBase}</p>
-      <p>The Windows connector uses the installed gateway key. FreeLLMAPI sends chat and selected profile details to an available model. Photos go directly to the selected website.</p>
-      <a className="button secondary" href="http://127.0.0.1:3001/" target="_blank" rel="noreferrer">Open FreeLLMAPI dashboard</a></div> : provider === 'remote' ?
-    <form onSubmit={saveRemote} className="editor-body grid gap-3">
-      <label>Remote API URL<input type="url" required value={remoteBase} onChange={event => setRemoteBase(event.target.value)} /></label>
-      <label>FreeLLMAPI unified key<input type="password" required autoComplete="off" spellCheck={false} value={remoteKey} onChange={event => setRemoteKey(event.target.value)} /></label>
-      <div className="flex flex-wrap gap-2"><button className="button primary" disabled={!remoteKey.trim()}>Save connection</button>
-        {remoteStored && <button type="button" className="button secondary" onClick={async () => {
-          try { await chrome.storage.session.remove('remoteConnection'); setRemoteStored(false); notify('Remote gateway key removed.') }
-          catch (error) { notify(errorMessage(error), true) }
-        }}>Remove remote key</button>}</div>
-      <small>The URL stays saved. Chrome clears the key when the browser session ends.</small>
-    </form> :
-    <form onSubmit={save} className="editor-body grid gap-3">
-      <p>Chat uses OpenRouter’s free-model router. OpenRouter and its model provider receive the conversation, profile and site names, and the selected profile’s details and page field descriptions during a run. Photos go directly to the selected website.</p>
-      <label>{stored ? 'Replace session API key' : 'Session API key'}<input type="password" autoComplete="off" spellCheck={false} value={key} onChange={e => setKey(e.target.value)} /></label>
-      <div className="flex flex-wrap gap-2"><button className="button primary" disabled={!key.trim()}>Save key</button>
-      {stored && <button className="button secondary" type="button" onClick={async () => {
-        try { await chrome.storage.session.remove('routerKey'); setStored(false); notify('Session key removed.') }
-        catch (error) { notify(errorMessage(error), true) }
-      }}>Remove key</button>}</div>
-      <small>Chrome clears this key when the browser session ends.</small>
-    </form>}</section>
+
+  return <section className="panel router-settings">
+    <div className="panel-head"><h2>Ollama connection</h2></div>
+    <form className="editor-body grid gap-3" onSubmit={event => {
+      event.preventDefault()
+      void updateConnection('save')
+    }}>
+      <label>Ollama URL<input type="url" required spellCheck={false} value={url} disabled={!loaded || Boolean(pending)} onChange={event => {
+        setUrl(event.target.value)
+        setTestResult(undefined)
+      }} /></label>
+      <div className="flex flex-wrap gap-2">
+        <button className="button primary" disabled={!loaded || !url.trim() || Boolean(pending)}>{pending === 'save' ? 'Saving…' : 'Save URL'}</button>
+        <button className="button secondary" type="button" disabled={!loaded || !url.trim() || Boolean(pending)}
+          onClick={() => void updateConnection('test')}>{pending === 'test' ? 'Testing…' : 'Test URL'}</button>
+      </div>
+      {testResult && <p role={testResult.error ? 'alert' : 'status'}>{testResult.message}</p>}
+      <small>Model {ollamaModel}</small>
+    </form>
+  </section>
 }
 
 export function AssistantChat({ openSettings, openChat, sidebar, showSidebarHistory = true, popup = false }: {
@@ -168,11 +152,6 @@ export function AssistantChat({ openSettings, openChat, sidebar, showSidebarHist
   const [input, setInput] = useState('')
   const [loginName, setLoginName] = useState('')
   const [loginPassword, setLoginPassword] = useState('')
-  const [provider, setProvider] = useState<ReturnType<typeof configuredAiProvider>>('ollama')
-  const [hasKey, setHasKey] = useState(false)
-  const [hasRemoteKey, setHasRemoteKey] = useState(false)
-  const connected = provider === 'openrouter' ? hasKey : provider === 'remote' ? hasRemoteKey : true
-  const connectLabel = provider === 'remote' ? 'Connect FreeLLMAPI' : 'Connect OpenRouter'
   const [error, setError] = useState('')
   const [ready, setReady] = useState(false)
   const [sending, setSending] = useState(false)
@@ -220,22 +199,16 @@ export function AssistantChat({ openSettings, openChat, sidebar, showSidebarHist
     }).catch(e => { if (mounted) setError(errorMessage(e)) })
     const change = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
       if (area === 'local' && Object.keys(changes).some(key => /^(template|website):/.test(key))) refreshCatalog()
-      if (area === 'local' && changes.aiProvider) setProvider(configuredAiProvider(changes.aiProvider.newValue))
       if (area === 'local' && changes.savedAssistantChats) setSavedChats((changes.savedAssistantChats.newValue ?? []) as SavedChat[])
       if (area !== 'session') return
       if (changes[sessionKey]) setChat(changes[sessionKey].newValue as ChatState ?? initialChat)
-      if (changes.routerKey) setHasKey(Boolean(changes.routerKey.newValue))
-      if (changes.remoteConnection) setHasRemoteKey(Boolean(changes.remoteConnection.newValue))
     }
     chrome.storage.onChanged.addListener(change)
     void command({ action: 'init' }).then(async () => {
       refreshCatalog()
-      const [data, settings] = await Promise.all([chrome.storage.session.get([sessionKey, 'routerKey', 'remoteConnection', 'chatDraft']), chrome.storage.local.get(['aiProvider', 'savedAssistantChats'])])
+      const [data, settings] = await Promise.all([chrome.storage.session.get([sessionKey, 'chatDraft']), chrome.storage.local.get('savedAssistantChats')])
       if (!mounted) return
       setChat(data[sessionKey] as ChatState ?? initialChat)
-      setHasKey(Boolean(data.routerKey))
-      setHasRemoteKey(Boolean(data.remoteConnection))
-      setProvider(configuredAiProvider(settings.aiProvider))
       setSavedChats((settings.savedAssistantChats ?? []) as SavedChat[])
       if (!draftTouched.current && typeof data.chatDraft === 'string') setInput(data.chatDraft)
       setReady(true)
@@ -249,7 +222,7 @@ export function AssistantChat({ openSettings, openChat, sidebar, showSidebarHist
     if ((panel || entry) && log.current && toolsPanel.current) log.current.scrollTop = toolsPanel.current.offsetTop
   }, [panel, entry])
   useEffect(() => {
-    if (!ready || !connected || !canRank || input.length > 600 || isChatKey(input) || isCredentialMessage(input)) return
+    if (!ready || !canRank || input.length > 600 || isChatKey(input) || isCredentialMessage(input)) return
     let port: chrome.runtime.Port | undefined
     let cancelled = false
     const timer = window.setTimeout(() => {
@@ -266,7 +239,7 @@ export function AssistantChat({ openSettings, openChat, sidebar, showSidebarHist
       clearTimeout(timer)
       port?.disconnect()
     }
-  }, [ready, connected, canRank, input])
+  }, [ready, canRank, input])
   function draft(text: string) {
     draftTouched.current = true
     setInput(text)
@@ -291,7 +264,6 @@ export function AssistantChat({ openSettings, openChat, sidebar, showSidebarHist
     setSending(true)
     setError('')
     try {
-      if (!connected && !isCredentialMessage(input) && draftReference(input) === undefined && !isSubmissionStatusQuestion(input)) throw new Error(connectLabel + ' in Settings to send this message.')
       if (/\b(?:upload|submit|post|publish)\b/i.test(input)) {
         for (const match of input.matchAll(websiteAddressInText)) {
           const url = match[0].replace(/[),.;\]}]+$/, '')
@@ -394,7 +366,7 @@ export function AssistantChat({ openSettings, openChat, sidebar, showSidebarHist
           <button className="button secondary small" aria-expanded={panel === 'history'} onClick={() => setPanel(panel === 'history' ? undefined : 'history')}><History size={14} />Chat history</button>
           <button className="button secondary small" aria-expanded={panel === 'schedules'} onClick={() => setPanel(panel === 'schedules' ? undefined : 'schedules')}><CalendarClock size={14} />Schedules</button>
           {/* <button className="button secondary small" disabled={!ready || busy || sending} onClick={() => void switchChat()}>New chat</button> */}
-          <button className="button secondary small" onClick={openSettings}><Settings2 size={14} />{connected ? 'Settings' : connectLabel}</button>
+          <button className="button secondary small" onClick={openSettings}><Settings2 size={14} />Settings</button>
         </div>
       </div>}
       <div className="chat-log" ref={log} role="log" aria-label="Chat conversation" tabIndex={0}>
@@ -434,9 +406,9 @@ export function AssistantChat({ openSettings, openChat, sidebar, showSidebarHist
             <div className="chat-tools">
               {!row.receipt && (row.status !== 'Queued' || busy) && <button className="link-button" onClick={() => void command({ action: 'view', id: row.id }).catch(e => setError(errorMessage(e)))}>
                 {row.status === 'Sign-in required' ? 'Open sign-in page' : row.status === 'Draft ready' ? 'Open filled form' : 'Open website'}</button>}
-              {row.status === 'Sign-in required' && !chat.plan.length && <button className="button primary small" disabled={busy || !connected}
+              {row.status === 'Sign-in required' && !chat.plan.length && <button className="button primary small" disabled={busy}
                 onClick={() => void start('resume', row.id, pausedWorkflow(chat.rows, row.id).map(item => item.job))}>Resume workflow</button>}
-              {row.retryable && !chat.plan.length && <button className="button secondary small" disabled={busy || !connected} onClick={() => void start('retry', row.id, [row.job])}>Retry profile</button>}
+              {row.retryable && !chat.plan.length && <button className="button secondary small" disabled={busy} onClick={() => void start('retry', row.id, [row.job])}>Retry profile</button>}
             </div>
             {row.status === 'Sign-in required' && !chat.plan.length && <form className="grid gap-2 mt-2" onSubmit={event => void saveLogin(event, row.id)}>
               <label>Login email or username<input autoComplete="username" value={loginName} onChange={event => setLoginName(event.target.value)} required /></label>
@@ -464,7 +436,7 @@ export function AssistantChat({ openSettings, openChat, sidebar, showSidebarHist
           {chat.plan.map(job => <div key={job.profile.id + job.destination.url}><strong>{job.profile.name} · {job.submit ? 'Fill and submit' : 'Fill for review'}</strong><small>{job.destination.url}</small><p>{job.instructions || 'Use the saved profile details and matching photos.'}</p>
             {job.details.map(detail => <p key={detail.id}>{detail.label} · {detail.value}</p>)}</div>)}
           <div className="chat-tools">
-            <button className="button primary" disabled={busy || !connected} onClick={() => void start('run', chat.planId, chat.plan)}>Run workflow</button>
+            <button className="button primary" disabled={busy} onClick={() => void start('run', chat.planId, chat.plan)}>Run workflow</button>
             <button className="button secondary" aria-expanded={expectsSchedule || schedulePlan === chat.planId} onClick={() => setSchedulePlan(chat.planId)}>Schedule</button>
             <button className="button secondary small" onClick={() => void command({ action: 'cancel-plan', id: chat.planId }).catch(e => setError(errorMessage(e)))}>Cancel</button>
           </div>

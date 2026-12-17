@@ -1,8 +1,6 @@
 import { websiteAddressInText, websiteUrl, type Template, type TemplateField, type Website } from '../data'
 import { mediaStore } from '../media'
-import { localCompletion } from './localGateway'
 import { ollamaCompletion, OllamaTunnelOfflineError } from './ollama'
-import { remoteCompletion } from './remoteGateway'
 
 type CatalogCollection = 'profiles' | 'websites'
 type CatalogQuery = { collection: CatalogCollection; action: 'count' | 'list' }
@@ -11,13 +9,6 @@ export type Destination = { name: string; url: string; savedId?: string }
 export type Job = { profile: Template; destination: Destination; instructions: string; submit: boolean; details: TemplateField[] }
 export type ChatAnswer = { reply: string; jobs: Job[]; links: Destination[]; awaitingProfileFor?: string; readSite?: Destination; catalogTopic?: CatalogCollection }
 export type SiteContent = { title: string; text: string; fields: { label: string; kind: string; required: boolean; choices: string[] }[] }
-export const routerOrigin = 'https://openrouter.ai/*'
-
-export function configuredAiProvider(value: unknown) {
-  // Older ready builds used "managed" for their bundled provider.
-  return value === 'local' || value === 'remote' || value === 'openrouter' ? value : 'ollama'
-}
-
 export function isGreeting(text: string) {
   return /^(?:(?:hi|hey|hello)(?:\s+there)?|good\s+(?:morning|afternoon|evening))[.!?]*$/i.test(text.trim())
 }
@@ -27,12 +18,11 @@ export function record(value: unknown): Record<string, unknown> {
   return value as Record<string, unknown>
 }
 
-class TemporaryRouterError extends Error {}
-class InvalidPlanError extends TemporaryRouterError {}
+class InvalidPlanError extends Error {}
 
 type OllamaRequest = { schema: Record<string, unknown>; input?: unknown }
 
-function parseLocalPlan(content: string) {
+function parseOllamaPlan(content: string) {
   const cleaned = content.replace(/^\s*<think>[\s\S]*?<\/think>\s*/i, '').trim()
   const fenced = [...cleaned.matchAll(/```(?:json)?\s*(\{[\s\S]*?\})\s*```/gi)]
   if (fenced.length > 1) throw new Error('The model returned multiple plans.')
@@ -40,71 +30,22 @@ function parseLocalPlan(content: string) {
   return record(JSON.parse(cleaned))
 }
 
-function providerError(code: number) {
-  if (code === 401 || code === 403) return new Error('OpenRouter declined access. Check your key in Settings.')
-  if (code === 429) return new Error('OpenRouter’s rate limit was reached. Try again later.')
-  const message = 'OpenRouter could not complete this request (code ' + code + ').'
-  return code === 408 || code >= 500 ? new TemporaryRouterError(message) : new Error(message)
-}
-
 export function askRouter(system: string, input: unknown, signal: AbortSignal, onRetry?: (message: string) => void): Promise<Record<string, unknown>>
 export function askRouter<T>(system: string, input: unknown, signal: AbortSignal, onRetry: ((message: string) => void) | undefined,
   readPlan: (plan: Record<string, unknown>) => T, ollama?: OllamaRequest): Promise<T>
 export async function askRouter(system: string, input: unknown, signal: AbortSignal, onRetry?: (message: string) => void,
   readPlan = (plan: Record<string, unknown>): unknown => plan, ollama?: OllamaRequest) {
-  const { aiProvider } = await chrome.storage.local.get('aiProvider')
-  const provider = configuredAiProvider(aiProvider)
-  if (provider !== 'openrouter') {
-    const connection = provider === 'remote'
-      ? (await chrome.storage.session.get('remoteConnection')).remoteConnection as { base: string; key: string } | undefined
-      : undefined
-    if (provider === 'remote' && !connection) throw new Error('Save your remote FreeLLMAPI URL and key in Settings.')
-    const format = 'Return exactly one valid JSON object. Start with { and end with }. Omit commentary, reasoning, and Markdown.'
-    for (const model of ['auto:fast', 'auto:smart'] as const) {
-      const correction = model === 'auto:smart' ? ' Use the exact schema and identifiers supplied by the application.' : ''
-      const prompt = format + '\n' + system + '\n' + format + correction
-      const content = provider === 'ollama' ? await ollamaCompletion(prompt, ollama?.input ?? input, { signal, schema: ollama?.schema })
-        : connection ? await remoteCompletion(connection.base, connection.key, prompt, input, signal, model)
-        : await localCompletion(prompt, input, signal, model)
-      try { return readPlan(parseLocalPlan(content)) }
-      catch { onRetry?.('The model reply did not match the requested format. Requesting a corrected plan…') }
-    }
-    const providerName = provider === 'ollama' ? 'Ollama' : 'FreeLLMAPI'
-    throw new InvalidPlanError(providerName + ' returned an invalid plan twice. Try a simpler request or switch the AI provider in Settings.')
-  }
-  const body = JSON.stringify({
-    model: 'openrouter/free', response_format: { type: 'json_object' }, provider: { require_parameters: true },
-    messages: [{ role: 'system', content: system }, { role: 'user', content: JSON.stringify(input) }],
-  })
-  for (let attempt = 1; ; attempt++) {
-    signal.throwIfAborted()
-    const { routerKey } = await chrome.storage.session.get('routerKey')
-    if (!routerKey) throw new Error('Add your OpenRouter key in Settings to use AI chat.')
-    const timeout = AbortSignal.timeout(26000)
-    try {
-      const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-        method: 'POST', redirect: 'error', credentials: 'omit', signal: AbortSignal.any([signal, timeout]),
-        headers: { Authorization: 'Bearer ' + routerKey, 'Content-Type': 'application/json' }, body,
-      })
-      if (!response.ok) throw providerError(response.status)
-      const data = await response.json()
-      if (data.error) throw providerError(Number(data.error.code) || 502)
-      const choice = data.choices?.[0]
-      if (choice?.finish_reason === 'content_filter') throw new Error('The model declined this request.')
-      const content = choice?.message?.content
-      if (typeof content !== 'string' || !content.trim()) throw new TemporaryRouterError('OpenRouter returned an empty answer.')
-      try { return readPlan(record(JSON.parse(content))) }
-      catch { throw new InvalidPlanError('OpenRouter returned an unreadable answer.') }
-    } catch (error) {
-      signal.throwIfAborted()
-      let failure = error
-      if (timeout.aborted) failure = new TemporaryRouterError('OpenRouter timed out.')
-      else if (error instanceof TypeError || error instanceof SyntaxError) failure = new TemporaryRouterError('Could not read a response from OpenRouter.')
-      if (!(failure instanceof TemporaryRouterError) || attempt >= 3) throw failure
-      onRetry?.(failure.message + ' Retrying the AI request (' + (attempt + 1) + ' of 3)…')
-      await new Promise(resolve => setTimeout(resolve, attempt * 750))
+  const format = 'Return exactly one valid JSON object. Start with { and end with }. Omit commentary, reasoning, and Markdown.'
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const correction = attempt ? ' Use the exact schema and identifiers supplied by the application.' : ''
+    const prompt = format + '\n' + system + '\n' + format + correction
+    const content = await ollamaCompletion(prompt, ollama?.input ?? input, { signal, schema: ollama?.schema })
+    try { return readPlan(parseOllamaPlan(content)) }
+    catch {
+      if (!attempt) onRetry?.('The model reply did not match the requested format. Requesting a corrected plan…')
     }
   }
+  throw new InvalidPlanError('Ollama returned an invalid plan twice. Try a simpler request.')
 }
 
 function mentionedUrls(text: string) {
