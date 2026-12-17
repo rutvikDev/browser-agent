@@ -239,6 +239,7 @@
 .schedule-workflows > ul .schedule-entry { border-color: var(--schedule-line); }
 .schedule-template-action { display: grid; gap: 12px; padding: 15px 20px; border-top: 1px solid var(--schedule-line); }
 .schedule-template-action > button { justify-self: start; }
+.schedule-row-action { margin-top: 8px; }
 .schedule-template-result-actions { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 10px; }
 .schedule-template-result > * + * { margin-top: 6px; }
 .schedule-template-result-actions > button { text-align: left; }

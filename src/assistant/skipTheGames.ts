@@ -197,8 +197,8 @@ export async function accountTemplates(fresh: boolean): Promise<ExistingTemplate
   if (location.origin !== 'https://skipthegames.com' || !/^\/account\/all_templates\/?$/.test(location.pathname)) return []
   let page = document
   if (fresh) {
-    const response = await fetch(location.href, { cache: 'no-store', credentials: 'same-origin', redirect: 'error', signal: AbortSignal.timeout(5000) })
-    if (!response.ok) return []
+    const response = await fetch(location.href, { cache: 'no-store', credentials: 'same-origin', redirect: 'follow', signal: AbortSignal.timeout(8000) })
+    if (!response.ok || new URL(response.url, location.href).origin !== location.origin) return []
     page = new DOMParser().parseFromString(await response.text(), 'text/html')
   }
   return [...page.querySelectorAll('tr')].flatMap(row => {
@@ -609,19 +609,20 @@ export async function loadAccountTemplates(fresh = false) {
 }
 
 export async function availablePostingCities(cities: PostingCity[], category?: string) {
-  return navigator.locks.request(templateEditorLock, async () => {
-    const tabId = await openTemplatePage(createUrl)
-    try {
-      const result = await inspect(tabId, { mode: 'availableLocations', category, cities })
-      const supported = new Set(result.postingCities?.map(postingCityKey))
-      const unavailable = new Set(result.unavailableCities?.map(postingCityKey))
-      return { cities: cities.filter(city => supported.has(postingCityKey(city.city))), groups: result.availableCities ?? [],
-        unavailable: cities.filter(city => unavailable.has(postingCityKey(city.city))) }
-    } finally {
-      // This tab is only used to inspect the new-template picker.
-      await chrome.tabs.remove(tabId).catch(() => undefined)
-    }
-  })
+  const tabId = await openTemplatePage(createUrl, false)
+  try {
+    const result = await navigator.locks.request(templateEditorLock, async () => {
+      await chrome.tabs.update(tabId, { active: true })
+      return inspect(tabId, { mode: 'availableLocations', category, cities })
+    })
+    const supported = new Set(result.postingCities?.map(postingCityKey))
+    const unavailable = new Set(result.unavailableCities?.map(postingCityKey))
+    return { cities: cities.filter(city => supported.has(postingCityKey(city.city))), groups: result.availableCities ?? [],
+      unavailable: cities.filter(city => unavailable.has(postingCityKey(city.city))) }
+  } finally {
+    // This tab is only used to inspect the new-template picker.
+    await chrome.tabs.remove(tabId).catch(() => undefined)
+  }
 }
 
 async function inspect(tabId: number, request: FormRequest) {
@@ -655,8 +656,9 @@ export async function readModelTemplateSource(templates: ExistingTemplate[], mod
   if (!edit) throw new Error('No editable template matched ' + model.name + '.')
   const modelName = model.name.split(/\s+from\s+/i)[0].trim()
   const name = reference.title.toLowerCase().includes(modelName.toLowerCase()) ? modelName : modelName.split(/\s+/)[0] ?? modelName
-  const { tabId, draft, sourceBody } = await navigator.locks.request(templateEditorLock, async () => {
-    const tabId = await openTemplatePage(edit)
+  const tabId = await openTemplatePage(edit, false)
+  const { draft, sourceBody } = await navigator.locks.request(templateEditorLock, async () => {
+    await chrome.tabs.update(tabId, { active: true })
     let draft = await readSourceDraft(tabId, reference.title)
     let sourceBody = templateBody(draft.fields)
     const deadline = Date.now() + 5000
@@ -666,7 +668,7 @@ export async function readModelTemplateSource(templates: ExistingTemplate[], mod
       sourceBody = templateBody(draft.fields)
     }
     if (!sourceBody) throw new Error('Could not identify a single reference post body.')
-    return { tabId, draft, sourceBody }
+    return { draft, sourceBody }
   })
   return { tabId, name, draft, bodyKey: sourceBody.key, referenceBody: readReferenceBody(sourceBody.value) }
 }
@@ -682,7 +684,8 @@ export function formatPhotoAttachmentStatus(name: string, selection: ModelPhotos
   return parts.join('')
 }
 
-export async function prepareModelTemplate(source: ModelTemplateSource, schedule: { date: string; timezone: string; titleIndex: number },
+export async function prepareModelTemplate(source: ModelTemplateSource,
+  schedule: { date: string; timezone: string; titleIndex: number; titleCity?: string },
   geography: { cities: PostingCity[]; note?: string },
   openings: { read: () => readonly string[]; reserve: (pattern: string) => void },
   selection: ModelPhotos = { photos: [], candidateCount: 0 }) {
@@ -691,8 +694,10 @@ export async function prepareModelTemplate(source: ModelTemplateSource, schedule
   const primary = geography.cities[0]
   if (!primary) throw new Error(geography.note || 'Could not resolve the primary posting city.')
   const city = primary.city.replace(/\s*\([^)]*\)\s*$/, '').trim()
+  const titleCity = (schedule.titleCity ?? city).replace(/\s*\([^)]*\)\s*$/, '').trim()
   let draft = source.draft
-  const reference = { name, city, ...schedule, title: draft.title, body: referenceBody }
+  const reference = { name, city: titleCity, date: schedule.date, timezone: schedule.timezone, titleIndex: schedule.titleIndex,
+    title: draft.title, body: referenceBody }
   let earlierOpenings = openings.read()
   let copy = await writePostingCopy(reference, earlierOpenings)
   let currentOpenings = openings.read()
@@ -704,20 +709,17 @@ export async function prepareModelTemplate(source: ModelTemplateSource, schedule
   const openingPattern = postingOpeningPattern(copy.body, reference)
   openings.reserve(openingPattern)
   if (modelScheduleDate(schedule.timezone) !== schedule.date) throw new Error('The scheduled day changed before the draft was ready.')
-  const { draftTab, postingCity } = await navigator.locks.request(templateEditorLock, async () => {
-    const draftTab = await openTemplatePage(createUrl)
-    const postingCity = await inspect(draftTab, { mode: 'location', category: draft.category, cities: geography.cities })
-    return { draftTab, postingCity }
-  })
-  const selected = postingCity.postingCities ?? []
-  if (!selected.some(value => postingCityKey(value) === postingCityKey(city))) {
-    throw new Error('Skipthegames did not confirm ' + city + ' as the primary posting location.')
-  }
-  const selectedKeys = new Set(selected.map(postingCityKey))
-  const missing = geography.cities.filter(place => !selectedKeys.has(postingCityKey(place.city)))
-  if (missing.length) throw new Error('Skipthegames did not confirm these verified posting cities: ' + missing.map(place => place.city).join(', ') + '.')
-  const { controls, locationKey } = await navigator.locks.request(templateEditorLock, async () => {
+  const draftTab = await openTemplatePage(createUrl, false)
+  const { controls, locationKey, selected } = await navigator.locks.request(templateEditorLock, async () => {
     await chrome.tabs.update(draftTab, { active: true })
+    const postingCity = await inspect(draftTab, { mode: 'location', category: draft.category, cities: geography.cities })
+    const selected = postingCity.postingCities ?? []
+    if (!selected.some(value => postingCityKey(value) === postingCityKey(city))) {
+      throw new Error('Skipthegames did not confirm ' + city + ' as the primary posting location.')
+    }
+    const selectedKeys = new Set(selected.map(postingCityKey))
+    const missing = geography.cities.filter(place => !selectedKeys.has(postingCityKey(place.city)))
+    if (missing.length) throw new Error('Skipthegames did not confirm these verified posting cities: ' + missing.map(place => place.city).join(', ') + '.')
     const inspection = await inspect(draftTab, { mode: 'inspect' })
     if (!inspection.controls) throw new Error('Could not read the new form controls.')
     const expectedChoices = inspection.controls.filter(field => field.type === 'checkbox' || field.type === 'radio').length
@@ -733,7 +735,7 @@ export async function prepareModelTemplate(source: ModelTemplateSource, schedule
         throw new Error('The source editor exposed only ' + draft.fields.length + ' fields for a draft with ' + inspection.controls.length + ' controls.')
       }
     }
-    return { controls: inspection.controls, locationKey: inspection.locationKey }
+    return { controls: inspection.controls, locationKey: inspection.locationKey, selected }
   })
   const draftBody = templateBody(controls)
   if (!draftBody) throw new Error('Could not identify a single destination post body.')
@@ -742,20 +744,20 @@ export async function prepareModelTemplate(source: ModelTemplateSource, schedule
   const plan = await mapTemplateFields(otherFields.filter(field => field.key !== draft.locationKey),
     controls.filter(field => field.key !== draftBody.key && field.key !== locationKey))
   plan.writes.push({ key: locationKey, value: city, label: 'Your location' })
-  const { fill, photoResult } = await navigator.locks.request(templateEditorLock, async () => {
+  const fill = await navigator.locks.request(templateEditorLock, async () => {
     await chrome.tabs.update(draftTab, { active: true })
-    const [fill] = await chrome.scripting.executeScript({
+    const [res] = await chrome.scripting.executeScript({
       target: { tabId: draftTab }, world: 'MAIN', func: templateForm,
       args: [{ mode: 'fill', fields: plan.writes, category: draft.category, title: copy.title,
         body: { key: draftBody.key, text: copy.body, html: postingBodyHtml(copy.body) } }],
     })
-    if (!fill?.result || fill.result.error) throw new Error(fill?.result?.error || 'Could not fill the new template.')
+    if (!res?.result || res.result.error) throw new Error(res?.result?.error || 'Could not fill the new template.')
     await inspect(draftTab, { mode: 'verifyLocation', title: copy.title, city, cities: geography.cities.map(place => place.city) })
-    const photoResult = selection.photos.length
-      ? await attachTemplatePhotos(draftTab, selection.photos).catch(() => ({ attached: 0, attachFailed: selection.photos.length, skippedNoSlot: 0 }))
-      : { attached: 0, attachFailed: 0, skippedNoSlot: 0 }
-    return { fill: fill.result, photoResult }
+    return res.result
   })
+  const photoResult = selection.photos.length
+    ? await attachTemplatePhotos(draftTab, selection.photos).catch(() => ({ attached: 0, attachFailed: selection.photos.length, skippedNoSlot: 0 }))
+    : { attached: 0, attachFailed: 0, skippedNoSlot: 0 }
   const photoStatus = formatPhotoAttachmentStatus(name, selection, photoResult)
   const photoBadge = photoStatus.trim()
   const photoError = selection.libraryError
@@ -771,9 +773,8 @@ export async function prepareModelTemplate(source: ModelTemplateSource, schedule
   const ai = plan.aiError ? ' Ollama could not review uncertain fields: ' + plan.aiError : plan.aiMatches ? ' Ollama matched ' + plan.aiMatches + ' additional fields.' : ''
   const openingReview = copy.openingNeedsReview ? ' Review the opening. Its wording is similar to another draft in this batch.' : ''
   const copyStatus = copy.protectedSource
-    ? (copy.openingFromReference ? 'Used an opening based on the original template.' : 'Ollama wrote the opening.') +
-      ' Preserved the original rates, contacts, links, and conditions.'
-    : 'Ollama reviewed the new body.'
+    ? 'Preserved the original rates, contacts, links, and body without adding an extra header.'
+    : 'Reviewed the body without adding an extra header.'
   const cities = geography.cities.map(place => ({ ...place, added: true }))
   return { tabId: draftTab, city, cities, photoBadge, photoError, openingPattern,
     copy: { sourceTitle: draft.title, sourceBody: referenceBody, title: copy.title, body: copy.body },

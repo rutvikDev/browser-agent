@@ -74,16 +74,28 @@ async function lookupPlaces(name: string, city: string, countryCode?: string) {
     Math.abs(result.latitude) <= 90 && Math.abs(result.longitude) <= 180)
 }
 
+const geocodeCache = new Map<string, Promise<Coordinates | undefined>>()
+
 async function geocode(place: Place): Promise<Coordinates | undefined> {
   const city = place.city.replace(/\s*\([^)]*\)\s*$/, '').trim()
-  const matches = (await lookupPlaces(city + ', ' + place.region, city, place.countryCode))
-    .filter(result => normalized(result.admin1) === normalized(place.region) && result.country_code === place.countryCode)
-  const center = matches[0]
-  if (!center) return
-  // Multiple same-name towns in the same state need further disambiguation.
-  if (matches.some(match => Math.abs(match.latitude - center.latitude) > .025 ||
-    Math.abs(match.longitude - center.longitude) > .025)) return
-  return { latitude: center.latitude, longitude: center.longitude }
+  const key = `${postingCityKey(city)}|${normalized(place.region)}|${place.countryCode}`
+  const cached = geocodeCache.get(key)
+  if (cached) return cached
+  const lookup = (async () => {
+    const matches = (await lookupPlaces(city + ', ' + place.region, city, place.countryCode))
+      .filter(result => normalized(result.admin1) === normalized(place.region) && result.country_code === place.countryCode)
+    const center = matches[0]
+    if (!center) return
+    // Multiple same-name towns in the same state need further disambiguation.
+    if (matches.some(match => Math.abs(match.latitude - center.latitude) > .025 ||
+      Math.abs(match.longitude - center.longitude) > .025)) return
+    return { latitude: center.latitude, longitude: center.longitude }
+  })().catch(error => {
+    geocodeCache.delete(key)
+    throw error
+  })
+  geocodeCache.set(key, lookup)
+  return lookup
 }
 
 async function verifyRoadRoutes(source: Coordinates, candidates: Place[]) {
@@ -184,7 +196,8 @@ async function suggestPostingCities(
         preferredDistanceKm,
       },
       {
-        attemptTimeoutMs: 95000,
+        attemptTimeoutMs: 25000,
+        maxAttempts: 1,
         schema: {
           type: 'object',
           additionalProperties: false,
@@ -208,11 +221,14 @@ async function suggestPostingCities(
 
 export async function resolvePostingCities(city: string, timezone: string, exclude: readonly string[] = []):
   Promise<{ cities: PostingCity[]; origin: Coordinates }> {
-  let result = await suggestPostingCities(city, timezone, exclude).catch(() => undefined)
+  const [initialResult, matches] = await Promise.all([
+    suggestPostingCities(city, timezone, exclude).catch(() => undefined),
+    lookupPlaces(city.replace(/\s+\(([^)]+)\)\s*$/, ', $1'), city).catch(() => {
+      throw new Error('City geocoding is unavailable. Nearby locations could not be verified.')
+    }),
+  ])
+  let result = initialResult
   const proposed = parsePlace(result?.primary)
-  const matches = await lookupPlaces(city.replace(/\s+\(([^)]+)\)\s*$/, ', $1'), city).catch(() => {
-    throw new Error('City geocoding is unavailable. Nearby locations could not be verified.')
-  })
   const timeZoneMatches = matches.filter(match => match.timezone === timezone)
   const eligible = timeZoneMatches.length ? timeZoneMatches : matches
   const center = [...eligible].sort((first, second) => (second.population ?? 0) - (first.population ?? 0))[0]

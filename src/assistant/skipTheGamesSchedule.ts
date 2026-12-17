@@ -95,23 +95,17 @@ export async function ensureSkipthegamesPermission(): Promise<void> {
   throw new Error('Chrome needs site access for skipthegames.com to scan templates and open schedule pages.')
 }
 
-async function findExistingTemplatesTab(): Promise<number | undefined> {
-  const tabs = await chrome.tabs.query({ url: `${ALL_TEMPLATES_URL}*` }).catch(() => [])
-  return tabs.find(tab => tab.id !== undefined)?.id
-}
-
 async function openTemplatesTab(preferredTabId?: number, active = false): Promise<number> {
   let tabId = preferredTabId
   if (tabId !== undefined) {
     const existing = await chrome.tabs.get(tabId).catch(() => undefined)
     if (!existing) tabId = undefined
   }
-  if (tabId === undefined) {
-    tabId = await findExistingTemplatesTab()
-  }
   if (tabId !== undefined) {
-    await chrome.tabs.update(tabId, { url: ALL_TEMPLATES_URL, active })
-  } else {
+    const updated = await chrome.tabs.update(tabId, { url: ALL_TEMPLATES_URL, active }).catch(() => undefined)
+    if (!updated) tabId = undefined
+  }
+  if (tabId === undefined) {
     const created = await chrome.tabs.create({ url: ALL_TEMPLATES_URL, active })
     if (created.id === undefined) throw new Error('Could not open a Chrome tab for Skipthegames.')
     tabId = created.id

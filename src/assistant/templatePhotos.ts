@@ -1,5 +1,5 @@
 import { modelPhotoFolderStore, type ModelPhotoFolder } from '../media'
-import { photosForModelFolder, shuffleItems } from './photoLibrary'
+import { maxPhotosPerTemplate, photosForModelFolder, shuffleItems } from './photoLibrary'
 
 export type PreparedPhoto = { name: string; blob: Blob; fingerprints: string[] }
 export type AttachPhotoResult = { attached: number; attachFailed: number; skippedNoSlot: number }
@@ -11,9 +11,9 @@ async function digest(blob: Blob) {
 }
 
 async function toJpegBlob(file: File): Promise<Blob | undefined> {
+  if (file.type === 'image/jpeg' && file.size > 0) return file
   const image = await createImageBitmap(file)
   try {
-    if (file.type === 'image/jpeg') return file
     const canvas = new OffscreenCanvas(image.width, image.height)
     const context = canvas.getContext('2d')
     if (!context) return
@@ -54,7 +54,9 @@ export async function loadModelPhotos(modelName: string, preloadedFolder?: Model
 
     const prepared: PreparedPhoto[] = []
     let unreadable = 0
-    for (const { file } of candidates) {
+    const maxNeeded = maxPhotosPerTemplate * 2
+    for (const { file } of shuffleItems(candidates)) {
+      if (prepared.length >= maxNeeded) break
       try {
         const hash = await digest(file)
         if (seenDigests.has(hash)) continue
@@ -76,7 +78,7 @@ export async function loadModelPhotos(modelName: string, preloadedFolder?: Model
       }
     }
 
-    return { photos: shuffleItems(prepared), candidateCount: prepared.length }
+    return { photos: prepared, candidateCount: prepared.length }
   } catch (error) {
     return { ...empty, libraryError: error instanceof Error ? error.message : 'The saved photo selection could not be loaded.' }
   }

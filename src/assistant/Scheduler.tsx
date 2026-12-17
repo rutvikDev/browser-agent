@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { CalendarDays, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock3, Database, MapPin } from 'lucide-react'
 import { clearAllExtensionStorage, errorMessage, hostPermission, storageResetEpoch } from '../data'
 import { modelPhotoFolderStore } from '../media'
@@ -131,7 +131,11 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
   const [ready, setReady] = useState(false)
   const [saving, setSaving] = useState(false)
   const [settingsError, setSettingsError] = useState('')
-  const [preparingTemplate, setPreparingTemplate] = useState(false)
+  const [runningJobs, setRunningJobs] = useState<Record<string, true>>({})
+  const [jobStages, setJobStages] = useState<Record<string, string>>({})
+  const runningJobsRef = useRef(new Set<string>())
+  const templatesLoadRef = useRef<Promise<{ fresh?: Awaited<ReturnType<typeof loadAccountTemplates>>; templates: Awaited<ReturnType<typeof loadAccountTemplates>> }> | undefined>(undefined)
+  const preparingTemplate = Object.keys(runningJobs).length > 0
   const [savingPhotoFolder, setSavingPhotoFolder] = useState(false)
   const [templateError, setTemplateError] = useState('')
   const [templatePairErrors, setTemplatePairErrors] = useState<Record<string, string>>({})
@@ -212,11 +216,31 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
     }))
   }
 
-  async function prepareTemplates() {
-    if (!templateJobs.length || preparingTemplate || savingPhotoFolder || checkingSave || removingResult || anyScheduling) return
-    setPreparingTemplate(true)
+  async function prepareTemplates(targetJobs = templateJobs) {
+    const jobsToRun = targetJobs.filter(job => !runningJobsRef.current.has(job.firstKey))
+    if (!jobsToRun.length || savingPhotoFolder || checkingSave || removingResult) return
+    const runKeys = new Set(jobsToRun.map(job => job.firstKey))
+    for (const key of runKeys) runningJobsRef.current.add(key)
+    setRunningJobs(previous => {
+      const next = { ...previous }
+      for (const key of runKeys) next[key] = true
+      return next
+    })
+    const setStages = (keysList: Iterable<string>, stage?: string) => setJobStages(previous => {
+      const next = { ...previous }
+      for (const key of keysList) {
+        if (stage) next[key] = stage
+        else delete next[key]
+      }
+      return next
+    })
+    setStages(runKeys, 'Checking permissions & Model pics…')
     setTemplateError('')
-    setTemplatePairErrors({})
+    setTemplatePairErrors(previous => {
+      const next = { ...previous }
+      for (const key of runKeys) delete next[key]
+      return next
+    })
     const order = new Map(templateJobs.flatMap(job => [job.firstKey, job.secondKey]).map((key, index) => [key, index]))
     const update = (entry: TemplateRun) => setTemplateRuns(previous => {
       const index = previous.findIndex(item => item.key === entry.key)
@@ -224,74 +248,84 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
         previous.map(item => item.key === entry.key ? entry : item)
     })
     try {
-      if (!await chrome.permissions.request({ origins: ['https://skipthegames.com/*', 'https://*.skipthegames.com/*'] })) {
+      const origins = ['https://skipthegames.com/*', 'https://*.skipthegames.com/*']
+      if (!await chrome.permissions.contains({ origins }) && !await chrome.permissions.request({ origins })) {
         throw new Error('Chrome needs access to Skipthegames to prepare templates.')
       }
       const photoFolder = await modelPhotoFolderStore.read()
       if (!photoFolder) {
         throw new Error('Choose the Model pics folder before preparing templates.')
       }
-      await navigator.locks.request(templateWorkLock, { ifAvailable: true }, async lock => {
-        if (!lock) throw new Error('Templates are already being prepared in another tab.')
-        const keys = new Set(order.keys())
-        const storage = await chrome.storage.local.get([templateSavesKey, legacyHiddenResultsKey])
-        const stored = storage[templateSavesKey] as TemplateSaves | undefined
-        const legacy = storage[legacyHiddenResultsKey] as HiddenTemplateResults | undefined
-        const hidden = new Set(legacy?.date === date ? legacy.keys : [])
-        const saves = new Map((stored?.date === date ? stored.entries : []).map(save => [save.key, save]))
-        const fresh = await loadAccountTemplates(true).catch(() => undefined)
-        const templates = fresh ?? await loadAccountTemplates()
-        const listed = new Map(templates.map(item => [item.id, item]))
-        async function writeSave(key: string, save?: TemplateSave) {
-          await navigator.locks.request(templateSavesKey, async () => {
-            const entries = [...saves.values()].filter(entry => entry.key !== key)
-            if (save) entries.push(save)
-            await chrome.storage.local.set({ [templateSavesKey]: { date, entries } satisfies TemplateSaves })
-            if (save) saves.set(key, save)
-            else saves.delete(key)
-          })
+      setStages(runKeys, 'Loading Skipthegames templates…')
+      const keys = new Set(jobsToRun.flatMap(job => [job.firstKey, job.secondKey]))
+      const storage = await chrome.storage.local.get([templateSavesKey, legacyHiddenResultsKey])
+      const stored = storage[templateSavesKey] as TemplateSaves | undefined
+      const legacy = storage[legacyHiddenResultsKey] as HiddenTemplateResults | undefined
+      const hidden = new Set(legacy?.date === date ? legacy.keys : [])
+      const saves = new Map((stored?.date === date ? stored.entries : []).filter(save => keys.has(save.key)).map(save => [save.key, save]))
+      const allSavedIds = new Set((stored?.date === date ? stored.entries : []).flatMap(save => save.savedId === undefined ? [] : [save.savedId]))
+      if (!templatesLoadRef.current) {
+        templatesLoadRef.current = (async () => {
+          const fresh = await loadAccountTemplates(true).catch(() => undefined)
+          const templates = fresh ?? await loadAccountTemplates()
+          return { fresh, templates }
+        })().finally(() => { templatesLoadRef.current = undefined })
+      }
+      const { fresh, templates } = await templatesLoadRef.current
+      const listed = new Map(templates.map(item => [item.id, item]))
+      async function writeSave(key: string, save?: TemplateSave) {
+        await navigator.locks.request(templateSavesKey, async () => {
+          const current = (await chrome.storage.local.get(templateSavesKey))[templateSavesKey] as TemplateSaves | undefined
+          const base = current?.date === date ? current.entries : []
+          const entries = base.filter(entry => entry.key !== key)
+          if (save) entries.push(save)
+          await chrome.storage.local.set({ [templateSavesKey]: { date, entries } satisfies TemplateSaves })
+          if (save) saves.set(key, save)
+          else saves.delete(key)
+        })
+      }
+      const kept = new Map<string, TemplateRun>()
+      const editable = new Set<string>()
+      for (const save of [...saves.values()]) {
+        if (!keys.has(save.key)) continue
+        const run = templateRuns.find(run => run.key === save.key)
+        const id = save.savedId ?? listedTemplateId(templates, save, date) ??
+          await savedTemplateOnTab(save.confirmationTabId ?? run?.tabId, save.title, save.previousIds)
+        if (hidden.has(save.key) && fresh && (id === undefined || !listed.has(id))) {
+          await writeSave(save.key)
+          continue
         }
-        const kept = new Map<string, TemplateRun>()
-        const editable = new Set<string>()
-        for (const save of [...saves.values()]) {
-          if (!keys.has(save.key)) continue
-          const run = templateRuns.find(run => run.key === save.key)
-          const id = save.savedId ?? listedTemplateId(templates, save, date) ??
-            await savedTemplateOnTab(save.confirmationTabId ?? run?.tabId, save.title, save.previousIds)
-          if (hidden.has(save.key) && fresh && (id === undefined || !listed.has(id))) {
-            await writeSave(save.key)
-            continue
-          }
-          if (id !== undefined && save.savedId === undefined) await writeSave(save.key, { ...save, savedId: id })
-          kept.set(save.key, templateSaveResult({ ...save, savedId: id }, run))
-        }
-        for (const run of templateRuns) {
-          if (!keys.has(run.key) || hidden.has(run.key) || kept.has(run.key) || run.tabId === undefined) continue
-          const tab = await chrome.tabs.get(run.tabId).catch(() => undefined)
-          const stage = templatePageStage(tab?.url)
-          if (stage) kept.set(run.key, run)
-          if (stage === 'draft') editable.add(run.key)
-        }
-        if (legacy?.date === date && fresh) {
-          const remaining = legacy.keys.filter(key => !keys.has(key))
-          if (remaining.length) await chrome.storage.local.set({ [legacyHiddenResultsKey]: { date, keys: remaining } })
-          else await chrome.storage.local.remove(legacyHiddenResultsKey)
-        } else if (legacy && legacy.date !== date) await chrome.storage.local.remove(legacyHiddenResultsKey)
-        setTemplateRuns(previous => [...previous.filter(run => !keys.has(run.key)), ...kept.values()])
-        const savedIds = new Set([...saves.values()].flatMap(save => save.savedId === undefined ? [] : [save.savedId]))
-        const cityPlans = new Map<string, ReturnType<typeof resolvePostingCities>>()
-        const earlierOpenings = new Map([...kept.values()].flatMap(run => run.openingPattern ? [[run.key, run.openingPattern] as const] : []))
-        function planCities(city: string, exclude: string[]) {
-          const key = JSON.stringify([city, exclude])
-          const saved = cityPlans.get(key)
-          if (saved) return saved
-          const plan = resolvePostingCities(city, timeZone, exclude).catch(reason => {
-            cityPlans.delete(key)
-            throw reason
-          })
-          cityPlans.set(key, plan)
-          return plan
-        }
+        if (id !== undefined && save.savedId === undefined) await writeSave(save.key, { ...save, savedId: id })
+        kept.set(save.key, templateSaveResult({ ...save, savedId: id }, run))
+      }
+      for (const run of templateRuns) {
+        if (!keys.has(run.key) || hidden.has(run.key) || kept.has(run.key) || run.tabId === undefined) continue
+        const tab = await chrome.tabs.get(run.tabId).catch(() => undefined)
+        const stage = templatePageStage(tab?.url)
+        if (stage) kept.set(run.key, run)
+        if (stage === 'draft') editable.add(run.key)
+      }
+      if (legacy?.date === date && fresh) {
+        const remaining = legacy.keys.filter(key => !keys.has(key))
+        if (remaining.length) await chrome.storage.local.set({ [legacyHiddenResultsKey]: { date, keys: remaining } })
+        else await chrome.storage.local.remove(legacyHiddenResultsKey)
+      } else if (legacy && legacy.date !== date) await chrome.storage.local.remove(legacyHiddenResultsKey)
+      setTemplateRuns(previous => [...previous.filter(run => !keys.has(run.key)), ...kept.values()]
+        .sort((left, right) => (order.get(left.key) ?? 0) - (order.get(right.key) ?? 0)))
+      const savedIds = new Set([...allSavedIds, ...[...saves.values()].flatMap(save => save.savedId === undefined ? [] : [save.savedId])])
+      const cityPlans = new Map<string, ReturnType<typeof resolvePostingCities>>()
+      const earlierOpenings = new Map([...kept.values()].flatMap(run => run.openingPattern ? [[run.key, run.openingPattern] as const] : []))
+      function planCities(city: string, exclude: string[]) {
+        const key = JSON.stringify([city, exclude])
+        const saved = cityPlans.get(key)
+        if (saved) return saved
+        const plan = resolvePostingCities(city, timeZone, exclude).catch(reason => {
+          cityPlans.delete(key)
+          throw reason
+        })
+        cityPlans.set(key, plan)
+        return plan
+      }
         async function preparePair(job: typeof templateJobs[number]) {
           let source: ReturnType<typeof readModelTemplateSource> | undefined
           const readSource = () => (source ??= readModelTemplateSource(templates, job.model, job.city, savedIds))
@@ -326,9 +360,10 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
               if (!geography.cities.length) throw new Error(geography.note ?? 'No posting locations were found.')
               const selection = await readPhotoSet(entry, otherFingerprintsOverride)
               const reference = await readSource()
-              update({ ...entry, message: 'Checking the posting locations and reviewing copy with Ollama…' })
-              const result = await prepareModelTemplate(reference, { date, timezone: timeZone, titleIndex: order.get(entry.key) ?? 0 },
-                geography, { read: pairEarlierOpenings, reserve: pattern => earlierOpenings.set(entry.key, pattern) }, selection)
+              update({ ...entry, message: 'Checking the posting locations and preparing the draft…' })
+              const result = await prepareModelTemplate(reference, {
+                date, timezone: timeZone, titleIndex: order.get(entry.key) ?? 0, titleCity: job.city,
+              }, geography, { read: pairEarlierOpenings, reserve: pattern => earlierOpenings.set(entry.key, pattern) }, selection)
               const cities = [...result.cities, ...unavailable.map(place => ({ ...place, added: false, unavailable: true }))]
               const run: TemplateRun = {
                 ...entry,
@@ -347,9 +382,10 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
               update({ ...entry, error: true, message: errorMessage(reason) })
             }
           }
+          const entry = { model: job.model.name, city: job.city }
+          setStages([job.firstKey], 'Preparing photos…')
           const photoCatalog = await readLibrary()
           if (photoCatalog.libraryError) throw new Error(photoCatalog.libraryError)
-          const entry = { model: job.model.name, city: job.city }
           await Promise.all([job.firstKey, job.secondKey].map(async key => {
             const run = kept.get(key)
             if (run?.tabId === undefined || !editable.has(key)) return
@@ -384,13 +420,15 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
           }
           const exclude = [...new Set([...job.model.locations, ...firstSavedCities, ...secondSavedCities].map(postingCityKey))]
             .filter(city => city !== scheduledKey)
-          const plan = await planCities(job.city, exclude).then(async ({ cities, origin }) => {
-            const reference = await readSource()
+          setStages([job.firstKey], 'Finding posting cities & reading source…')
+          const plan = await Promise.all([planCities(job.city, exclude), readSource()]).then(async ([{ cities, origin }, reference]) => {
+            setStages([job.firstKey], 'Checking Skipthegames posting cities…')
             const available = await availablePostingCities(cities, reference.draft.category)
             const [scheduled, ...nearby] = available.cities
             if (!scheduled) throw new Error('Skipthegames did not offer the scheduled posting city.')
             let extra = ''
             if (nearby.filter(isPreferredPostingCity).length < targetNearbyPostingCities) {
+              setStages([job.firstKey], 'Verifying extra nearby cities…')
               const alternatives = await resolvePickerPostingCities(scheduled, origin, available.groups,
                 [...exclude, ...cities.map(city => city.city)]).catch(reason => {
                 extra = ' ' + errorMessage(reason)
@@ -402,6 +440,7 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
             return { cities: [scheduled, ...nearby], unavailable: available.unavailable, note: extra.trim() || undefined }
           }).catch(reason => ({ cities: [], unavailable: [], note: errorMessage(reason) }))
           if (!plan.cities.length) throw new Error(plan.note ?? 'No posting locations were found.')
+          setStages([job.firstKey], undefined)
           const { first, second } = splitPostingCities(plan.cities, firstSavedCities, secondSavedCities)
           if (!existingSecond && !second.length) throw new Error(plan.note ?? 'No separate nearby city qualified for Template 2.')
           const secondCity = second[0]?.city
@@ -519,15 +558,32 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
           }
           await scheduledAlready
         }
-        await Promise.allSettled(templateJobs.map(async job => {
-          try { await processPair(job) }
-          catch (reason) { setTemplatePairErrors(previous => ({ ...previous, [job.firstKey]: errorMessage(reason) })) }
-        }))
-      })
+      await Promise.allSettled(jobsToRun.map(async job => {
+        try {
+          await navigator.locks.request(`${templateWorkLock}:${job.firstKey}`, { ifAvailable: true }, async lock => {
+            if (!lock) throw new Error('Templates for this model are already being prepared.')
+            await processPair(job)
+          })
+        } catch (reason) {
+          setTemplatePairErrors(previous => ({ ...previous, [job.firstKey]: errorMessage(reason) }))
+        } finally {
+          runningJobsRef.current.delete(job.firstKey)
+          setStages([job.firstKey], undefined)
+          setRunningJobs(previous => {
+            const { [job.firstKey]: _, ...rest } = previous
+            return rest
+          })
+        }
+      }))
     } catch (reason) {
       setTemplateError(errorMessage(reason))
-    } finally {
-      setPreparingTemplate(false)
+      for (const key of runKeys) runningJobsRef.current.delete(key)
+      setStages(runKeys, undefined)
+      setRunningJobs(previous => {
+        const next = { ...previous }
+        for (const key of runKeys) delete next[key]
+        return next
+      })
     }
   }
 
@@ -755,12 +811,12 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
     }
   }
 
-  function renderTemplateCell(run?: TemplateRun) {
+  function renderTemplateCell(run?: TemplateRun, rowPreparing = preparingTemplate) {
     if (!run) return <td>—</td>
     const cityCount = selectedPostingCities(run).length
     const scheduleRecord = scheduleRecordForRun(run, scannedEntries, scheduledRecords, date)
     const fullyScheduled = isTemplateFullyScheduled(scheduleRecord)
-    const busy = preparingTemplate || Boolean(checkingSave || removingResult || schedulingKeys[run.key])
+    const busy = rowPreparing || Boolean(checkingSave || removingResult || schedulingKeys[run.key])
     return <td className="schedule-template-result">
       <div className="schedule-template-result-actions">
         {run.tabId !== undefined || run.savedId !== undefined ?
@@ -779,7 +835,7 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
       {run.photoBadge && !run.error && <p className="schedule-feedback">{run.photoBadge}</p>}
       {run.error && <p className="notice error schedule-result-error" role="alert">{run.message}</p>}
       {run.scheduleError && <p className="notice error schedule-result-error" role="alert">{run.scheduleError}</p>}
-      {(run.scheduling || (preparingTemplate && !run.error && !run.pendingSave && run.savedId === undefined)) &&
+      {(run.scheduling || (rowPreparing && !run.error && !run.pendingSave && run.savedId === undefined)) &&
         <p className="schedule-feedback" role="status">{run.message}</p>}
       <div className="schedule-template-result-actions">
         {run.pendingSave && <button type="button" className="link-button" disabled={busy || anyScheduling}
@@ -823,6 +879,7 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
           <h2 id="schedule-models-title">{date === today ? 'Today’s models' : 'Models for this date'}</h2>
           {feed && <span className="schedule-model-count">{models.length} {models.length === 1 ? 'model' : 'models'}</span>}
         </div>
+        {templateError && <p className="notice error" role="alert">{templateError}</p>}
         {models.length > 0 ? <div className="schedule-table">
           <table className={date === today ? 'schedule-table-with-progress' : undefined}>
             <thead><tr><th scope="col">Model</th><th scope="col">Scheduled location</th>{date === today && <>
@@ -836,10 +893,11 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
               const saved = shownRuns.filter(run => run.savedId !== undefined).length
               const scheduled = shownRuns.filter(run => isTemplateFullyScheduled(scheduleRecordForRun(run, scannedEntries, scheduledRecords, date))).length
               const unavailable = postingCityCount(...shownRuns.map(run => run.cities?.filter(place => place.unavailable).map(place => place.city) ?? []))
-              const preparingModel = preparingTemplate
+              const preparingModel = Boolean(job && runningJobs[job.firstKey])
               const pairError = job && templatePairErrors[job.firstKey]
               const count = `${saved}/2 saved`
               const schedulingNow = shownRuns.some(run => run.scheduling)
+              const allDone = saved === 2 && scheduled === 2
               const scheduleHasIssue = shownRuns.some(run => {
                 if (run.scheduleError) return true
                 const rec = scheduleRecordForRun(run, scannedEntries, scheduledRecords, date)
@@ -847,18 +905,19 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
               })
               const status = pairError ? 'Blocked' :
                 schedulingNow ? `Scheduling posts · ${count}` :
-                saved === 2 && scheduled === 2 ? `${count} · ${scheduled}/2 scheduled` :
+                allDone ? `${count} · ${scheduled}/2 scheduled` :
                 saved > 0 && scheduled > 0 ? `${count} · ${scheduled}/2 scheduled` :
                 saved === 2 && scheduleHasIssue ? `${count} · Schedule needs review` :
                 saved === 2 ? count :
                 preparingModel && shownRuns.some(run => !run.error && !run.pendingSave && run.savedId === undefined) ? `In progress · ${count}` :
                 shownRuns.some(run => run.error) ? `${count} · Needs review` :
                 shownRuns.some(run => run.pendingSave) ? `${count} · Awaiting confirmation` :
-                preparingModel ? 'Queued' : shownRuns.length ? count : 'Not started'
+                preparingModel ? (job && jobStages[job.firstKey] ? jobStages[job.firstKey] : 'Queued') :
+                shownRuns.length ? count : 'Not started'
               return <tr key={JSON.stringify([model.id, city])}>
                 <th scope="row">{model.name}</th>
                 <td><span className="schedule-table-location"><MapPin size={15} aria-hidden="true" />{city}</span></td>
-                {job && <>{renderTemplateCell(first)}{renderTemplateCell(second)}<td>
+                {job && <>{renderTemplateCell(first, preparingModel)}{renderTemplateCell(second, preparingModel)}<td>
                   <span role="status">{status}</span>
                   {shownRuns.some(run => run.cities?.length) && <p className="schedule-feedback">
                     {postingCityCount(...shownRuns.map(selectedPostingCities))} distinct posting cities
@@ -867,6 +926,17 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
                     {unavailable} nearby {unavailable === 1 ? 'town missing' : 'towns missing'} from the picker
                   </p>}
                   {pairError && <p className="notice error schedule-result-error" role="alert">{pairError}</p>}
+                  {!allDone && <div className="schedule-row-action">
+                    <button
+                      type="button"
+                      className="button secondary small"
+                      disabled={preparingModel || schedulingNow || savingPhotoFolder || Boolean(checkingSave || removingResult)}
+                      aria-label={`Start automation for ${model.name} in ${city}`}
+                      onClick={() => void prepareTemplates([job])}
+                    >
+                      {preparingModel ? (schedulingNow ? 'Scheduling…' : 'Running…') : saved === 2 ? 'Schedule posts' : 'Start'}
+                    </button>
+                  </div>}
                 </td></>}
               </tr>
             }))}</tbody>

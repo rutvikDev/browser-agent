@@ -64,12 +64,13 @@ type OllamaRequestOptions = {
   signal?: AbortSignal
   // An explicit deadline allows a single retry when the request times out.
   attemptTimeoutMs?: number
+  maxAttempts?: number
   schema?: Record<string, unknown>
   temperature?: number
 }
 
 export async function ollamaCompletion(system: string, input: unknown, {
-  signal = new AbortController().signal, attemptTimeoutMs, schema, temperature = 0,
+  signal = new AbortController().signal, attemptTimeoutMs, maxAttempts: maxAttemptsOption, schema, temperature = 0,
 }: OllamaRequestOptions) {
   const payload = JSON.stringify({
     model: ollamaModel, format: schema ?? 'json', think: false, stream: false,
@@ -79,7 +80,7 @@ export async function ollamaCompletion(system: string, input: unknown, {
       content: JSON.stringify(input) + '\n\nFollow the system instructions using the JSON above as input. Return one JSON object with the requested response keys.',
     }],
   })
-  const maxAttempts = 3
+  const maxAttempts = maxAttemptsOption ?? 3
   for (let attempt = 1; ; attempt++) {
     signal.throwIfAborted()
     await allowOllamaRequests()
