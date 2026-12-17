@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { CalendarDays, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock3, MapPin } from 'lucide-react'
+import { Calendar, CalendarDays, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock3, Layers, MapPin } from 'lucide-react'
 import { clearAllExtensionStorage, errorMessage, hostPermission, storageResetEpoch } from '../data'
 import { modelPhotoFolderStore } from '../media'
 import type { Job } from './router'
@@ -168,7 +168,7 @@ export function ModelSchedulePreview({ onNotify, active = true }: { onNotify?: (
   const today = modelScheduleDate(feed?.timezone ?? settings?.timezone ?? defaultModelScheduleZone)
   const date = selectedDate || today
   const models = feed ? modelsForDate(feed, date) : []
-  const displayDate = new Intl.DateTimeFormat(undefined, {
+  const displayDate = new Intl.DateTimeFormat('en-GB', {
     weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC',
   }).format(new Date(date + 'T00:00:00Z'))
   const timeZone = feed?.timezone ?? settings?.timezone ?? defaultModelScheduleZone
@@ -982,19 +982,22 @@ export function ModelSchedulePreview({ onNotify, active = true }: { onNotify?: (
     <header className="schedules-heading">
       <div>
         <h1>Schedules</h1>
-        <p><time dateTime={date}>{displayDate}</time><span aria-hidden="true">·</span>{timeZone.replaceAll('_', ' ')}</p>
+        <p><time dateTime={date}>{displayDate}</time><span aria-hidden="true">•</span>{timeZone.replaceAll('_', ' ')}</p>
       </div>
       <div className="schedule-date-controls" role="group" aria-label="Schedule date">
         <button type="button" className="button secondary small" disabled={clearingStorage || preparingTemplate}
           onClick={() => void clearAllStorage()}>{clearingStorage ? 'Clearing…' : 'Clear storage'}</button>
         <button className="schedule-today" onClick={() => setSelectedDate('')} disabled={date === today}>Today</button>
         <div className="schedule-date-stepper">
-          <button aria-label="Previous day" onClick={() => moveDate(-1)}><ChevronLeft size={18} /></button>
-          <input aria-label="Schedule day" type="date" value={date} onChange={event => {
-            const value = event.currentTarget.value
-            if (!value || /^\d{4}-\d{2}-\d{2}$/.test(value)) setSelectedDate(value)
-          }} />
-          <button aria-label="Next day" onClick={() => moveDate(1)}><ChevronRight size={18} /></button>
+          <button aria-label="Previous day" onClick={() => moveDate(-1)}><ChevronLeft /></button>
+          <div className="schedule-date-field">
+            <input aria-label="Schedule day" type="date" value={date} onChange={event => {
+              const value = event.currentTarget.value
+              if (!value || /^\d{4}-\d{2}-\d{2}$/.test(value)) setSelectedDate(value)
+            }} />
+            <span aria-hidden="true">{date.split('-').reverse().join('-')}</span>
+          </div>
+          <button aria-label="Next day" onClick={() => moveDate(1)}><ChevronRight /></button>
         </div>
       </div>
     </header>
@@ -1045,7 +1048,7 @@ export function ModelSchedulePreview({ onNotify, active = true }: { onNotify?: (
               const progressText = (working && job && progress[job.firstKey]) || status
               return <tr role="row" key={JSON.stringify([model.id, city])}>
                 <th role="rowheader" scope="row">{model.name}</th>
-                <td role="cell" data-label="Scheduled location"><span className="schedule-table-location"><MapPin size={15} aria-hidden="true" />{city}</span></td>
+                <td role="cell" data-label="Scheduled location"><span className="schedule-table-location"><MapPin size={18} strokeWidth={2.5} aria-hidden="true" />{city}</span></td>
                 {job && <>{renderTemplateCell(1, first, preparingModel)}{renderTemplateCell(2, second, preparingModel)}<td role="cell" data-label="Progress">
                   {progressText !== 'Not started' && <span role="status"
                     title={!working && shownRuns.some(run => run.cities?.length)
@@ -1099,16 +1102,19 @@ export function ModelSchedulePreview({ onNotify, active = true }: { onNotify?: (
     </div>
     {ready && <div className="schedule-automation-panels">
       <form className="panel" onSubmit={saveRefresh} aria-labelledby="calendar-refresh-title">
-        <div className="panel-head"><h2 id="calendar-refresh-title">Calendar API refresh</h2></div>
+        <div className="panel-head"><h2 id="calendar-refresh-title"><Calendar size={27} aria-hidden="true" />Calendar API refresh</h2></div>
         <div className="record utopia-toolbar">
           <div className="utopia-controls">
-            <label>Refresh time <input required type="time" value={refreshTime} onChange={event => setRefreshTime(event.target.value)} /></label>
+            <ScheduleTime label="Refresh time" value={refreshTime} onChange={setRefreshTime} />
             <button className="button primary small" disabled={saving}>Save refresh schedule</button>
             {settings && !settings.refreshDisabled && <button className="button secondary small" type="button" disabled={saving} onClick={() => void disableRefresh()}>Turn off</button>}
           </div>
           <div className="utopia-status" role="status">
             {settings && !settings.refreshDisabled && <span>{settings.refreshTime ? `Daily at ${settings.refreshTime} local time` : `Daily at 06:00 (${settings.timezone})`}</span>}
-            {result && <span>Last refresh {new Date(result.checkedAt).toLocaleString()}{result.error ? ' failed' : ' succeeded'}</span>}
+            {result && <span className="schedule-last-refresh">
+              {!result.error && <Check size={21} strokeWidth={3} aria-hidden="true" />}
+              Last refresh {new Date(result.checkedAt).toLocaleString('en-GB')}{result.error ? ' failed' : ' succeeded'}
+            </span>}
           </div>
           {settingsError && <p role="alert" className="notice error">{settingsError}</p>}
         </div>
@@ -1117,10 +1123,10 @@ export function ModelSchedulePreview({ onNotify, active = true }: { onNotify?: (
         event.preventDefault()
         void updateDailySchedule(true)
       }}>
-        <div className="panel-head"><h2 id="template-automation-title">Automatic template creation and scheduling</h2></div>
+        <div className="panel-head"><h2 id="template-automation-title"><Layers size={27} aria-hidden="true" />Automatic template creation and scheduling</h2></div>
         <div className="record utopia-toolbar">
           <div className="utopia-controls">
-            <label>Workflow time <input required type="time" value={dailyTime} onChange={event => setDailyTime(event.target.value)} /></label>
+            <ScheduleTime label="Workflow time" value={dailyTime} onChange={setDailyTime} />
             <button className="button primary small" disabled={!dailyTime || savingDaily}>Save daily workflow</button>
             {dailySchedule && <button type="button" className="button secondary small" disabled={savingDaily} onClick={() => void updateDailySchedule(false)}>Turn off</button>}
           </div>
@@ -1132,6 +1138,15 @@ export function ModelSchedulePreview({ onNotify, active = true }: { onNotify?: (
       </form>
     </div>}
   </>
+}
+
+function ScheduleTime({ label, value, onChange }: { label: string; value: string; onChange: (time: string) => void }) {
+  return <label>{label}
+    <span className="schedule-time-field">
+      <input required type="time" value={value} onChange={event => onChange(event.target.value)} />
+      <ChevronDown size={20} strokeWidth={2.5} aria-hidden="true" />
+    </span>
+  </label>
 }
 
 export function useSchedules(todayOnly = false) {

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Image as ImageIcon } from 'lucide-react'
 import { errorMessage } from '../data'
 import { imageFormats, modelPhotoFolderStore, validateMediaFile } from '../media'
 
@@ -65,7 +66,7 @@ export function ModelPhotoPicker({ disabled, onSavingChange }: { disabled: boole
 
   return <div className="schedule-photo-picker">
     <label className="button secondary small focus-within:outline">
-      Choose model photos
+      <ImageIcon size={23} aria-hidden="true" /> Choose model photos
       <input className="sr-only" type="file" multiple {...{ webkitdirectory: '' }}
         disabled={disabled || loading || saving} onChange={event => {
           const files = Array.from(event.currentTarget.files ?? [])
@@ -73,7 +74,7 @@ export function ModelPhotoPicker({ disabled, onSavingChange }: { disabled: boole
           if (files.length) void saveFolder(files)
         }} />
     </label>
-    <span className="schedule-feedback ml-3" role="status">{saving ? 'Saving photos…' : photoCount > 0 ? `${photoCount} ${photoCount === 1 ? 'photo' : 'photos'} saved` : ''}</span>
+    <span className="schedule-feedback" role="status">{saving ? 'Saving photos…' : photoCount > 0 ? `${photoCount} ${photoCount === 1 ? 'photo' : 'photos'} saved` : ''}</span>
     {error && <p className="notice error" role="alert">{error}</p>}
   </div>
 }

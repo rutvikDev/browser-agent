@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BookOpen, CalendarClock, Settings2, X } from 'lucide-react'
+import { CalendarDays, Monitor, Sparkles, X } from 'lucide-react'
 import { Heading } from './components'
 import { errorMessage, store } from './data'
 // import { Websites } from './Masters'
@@ -121,13 +121,13 @@ function App() {
 
   return <div className={section === 'AI Assistant' ? 'shell chat-shell' : section === 'Schedules' ? 'shell settings-shell workspace-shell schedules-shell' : section === 'Utopia Guide' ? 'shell settings-shell workspace-shell' : 'shell settings-shell'}>
     <aside className="sidebar">
-      <div className="brand"><img src="./icons/assistant-48.png" alt="" /><span>Smart Browser<small>Assistant</small></span></div>
+      <div className="brand"><img src="./icons/dashboard-bot.svg" alt="" /><span>Smart Browser<small>Assistant</small></span></div>
       <nav aria-label="Workspace" className="workspace-nav">
-        <button aria-current={section === 'Schedules' ? 'page' : undefined} onClick={() => openWorkspace('Schedules')}><CalendarClock size={17} />Templates &amp; Scheduling</button>
-        <button aria-current={section === 'Utopia Guide' ? 'page' : undefined} onClick={() => setSection('Utopia Guide')}><BookOpen size={17} />Utopia Guide</button>
+        <button aria-current={section === 'Schedules' ? 'page' : undefined} onClick={() => openWorkspace('Schedules')}><CalendarDays />Templates &amp; Scheduling</button>
+        <button aria-current={section === 'Utopia Guide' ? 'page' : undefined} onClick={() => setSection('Utopia Guide')}><Monitor />Utopia Guide</button>
       </nav>
       <div ref={setChatSidebar} className="conversation-sidebar" />
-      <nav aria-label="Dashboard sections" className="settings-nav"><button onClick={() => setSection('Settings')}><Settings2 size={18} />Set up AI</button></nav>
+      <nav aria-label="Dashboard sections" className="settings-nav"><button aria-current={section === 'Settings' ? 'page' : undefined} onClick={() => setSection('Settings')}><Sparkles />Set up AI</button></nav>
     </aside>
     <div className="main-shell">
       {showSettingsNav && <>
