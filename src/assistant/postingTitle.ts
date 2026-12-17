@@ -6,7 +6,6 @@ const titlePatterns = [
   ['💋', 'Sensual Beauty'],
   ['❤️‍🔥', 'Seductive Diva'],
   ['😈', 'Hot & Naughty'],
-  ['🔞', 'Tempting Beauty'],
   ['💦', 'Desire Queen'],
   ['🔥', 'Irresistibly Sexy'],
   ['😘', 'Bedroom Eyes'],
