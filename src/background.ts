@@ -15,7 +15,7 @@ import { readWebsite } from './assistant/websiteQuestion'
 chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' })
 
 chrome.action.onClicked.addListener(() => {
-  void chrome.tabs.create({ url: chrome.runtime.getURL('index.html') }).catch(console.error)
+  void chrome.runtime.openOptionsPage().catch(console.error)
 })
 registerModelScheduleAlarm()
 registerUtopiaSchedule()

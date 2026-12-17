@@ -10,8 +10,9 @@ import { seedCastingProfiles } from './casting'
 import { Workflow, type Run } from './Workflow'
 import { UtopiaGuide } from './UtopiaGuide'
 import { AssistantChat, RouterSettings } from './assistant/Chat'
-import { PostScheduler } from './assistant/PostScheduler'
-import { ModelSchedulePreview, ScheduleList } from './assistant/Scheduler'
+// import { PostScheduler } from './assistant/PostScheduler'
+// import { ScheduleList } from './assistant/Scheduler'
+import { ModelSchedulePreview } from './assistant/Scheduler'
 import { recoverAssistantRuns } from './assistant/runner'
 import './styles.css'
 
@@ -167,8 +168,8 @@ function App() {
         {visitedWorkspaces.has('Schedules') && <div hidden={section !== 'Schedules'}>
           <div className="schedules-page">
             <ModelSchedulePreview onNotify={notify} />
-            <PostScheduler notify={notify} embedded />
-            <ScheduleList defaultToToday onError={message => notify(message, true)} />
+            {/* <PostScheduler notify={notify} embedded />
+            <ScheduleList defaultToToday onError={message => notify(message, true)} /> */}
           </div>
         </div>}
         {section === 'Settings' && <>

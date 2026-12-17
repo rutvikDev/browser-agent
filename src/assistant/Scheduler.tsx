@@ -918,7 +918,7 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
                 <th scope="row">{model.name}</th>
                 <td><span className="schedule-table-location"><MapPin size={15} aria-hidden="true" />{city}</span></td>
                 {job && <>{renderTemplateCell(first, preparingModel)}{renderTemplateCell(second, preparingModel)}<td>
-                  <span role="status">{status}</span>
+                  {status !== 'Not started' && <span role="status">{status}</span>}
                   {shownRuns.some(run => run.cities?.length) && <p className="schedule-feedback">
                     {postingCityCount(...shownRuns.map(selectedPostingCities))} distinct posting cities
                   </p>}
@@ -926,15 +926,15 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
                     {unavailable} nearby {unavailable === 1 ? 'town missing' : 'towns missing'} from the picker
                   </p>}
                   {pairError && <p className="notice error schedule-result-error" role="alert">{pairError}</p>}
-                  {!allDone && <div className="schedule-row-action">
+                  {!allDone && !preparingModel && <div className="schedule-row-action">
                     <button
                       type="button"
                       className="button secondary small"
                       disabled={preparingModel || schedulingNow || savingPhotoFolder || Boolean(checkingSave || removingResult)}
-                      aria-label={`Start automation for ${model.name} in ${city}`}
+                      aria-label={`${saved === 2 ? 'Schedule posts' : shownRuns.length ? 'Continue' : 'Start automation'} for ${model.name} in ${city}`}
                       onClick={() => void prepareTemplates([job])}
                     >
-                      {preparingModel ? (schedulingNow ? 'Scheduling…' : 'Running…') : saved === 2 ? 'Schedule posts' : 'Start'}
+                      {saved === 2 ? 'Schedule posts' : shownRuns.length ? 'Continue' : 'Start'}
                     </button>
                   </div>}
                 </td></>}
@@ -955,40 +955,9 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
               : 'Prepare, save, and schedule all models’ templates'}
           </button>
           {templateError && <p className="notice error" role="alert">{templateError}</p>}
-          {!preparingTemplate && templateRuns.length > 0 && <details><summary>View template results</summary><ul className="schedule-template-runs" aria-label="Template results">
-            {templateRuns.map(run => <li key={run.key}>
-              <strong>{run.model} · Template {run.number} · {run.city}</strong>
-              <p className={run.error ? 'notice error' : 'schedule-feedback'}>{run.message}</p>
-              {run.cities?.length ? <details className="schedule-city-estimates">
-                <summary>City and drive estimates</summary>
-                <table>
-                  <thead><tr><th scope="col">City</th><th scope="col">State or region</th><th scope="col">Drive from scheduled city</th><th scope="col">Posting status</th></tr></thead>
-                  <tbody>{run.cities.map(place => <tr key={place.city}>
-                    <th scope="row">{place.city}</th><td>{place.region}</td>
-                    <td>{place.drive ? formatDriveEstimate(place.drive) : postingCityKey(place.city) === postingCityKey(run.city) ? 'Primary city' : '—'}</td><td>{place.added ? 'Added' : place.unavailable ? 'Missing from the Skipthegames picker' : 'Not added'}</td>
-                  </tr>)}</tbody>
-                </table>
-                {run.cities.some(place => place.drive?.distanceKm !== undefined) && <p className="schedule-feedback">
-                  Routes by <a href="https://project-osrm.org/" target="_blank" rel="noreferrer">OSRM</a> with{' '}
-                  <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap data</a>.
-                </p>}
-              </details> : null}
-              {run.copy && <details className="schedule-copy-preview">
-                <summary>Review title and body</summary>
-                <div className="schedule-copy-columns">
-                  <section aria-label="Reference post"><h4>Reference</h4><strong>{run.copy.sourceTitle}</strong><p>{run.copy.sourceBody}</p></section>
-                  <section aria-label="Rewritten draft"><h4>Draft</h4><strong>{run.copy.title}</strong><p>{run.copy.body}</p></section>
-                </div>
-              </details>}
-              {(run.tabId !== undefined || run.savedId !== undefined) &&
-                <button className="link-button" aria-label={`Open Template ${run.number} for ${run.model} in ${run.city}`} onClick={() => openTemplate(run)}>
-                  {run.savedId !== undefined ? 'Open saved template' : 'Open draft'}
-                </button>}
-            </li>)}
-          </ul></details>}
         </div>}
       </section>
-      <section className="panel schedule-window" aria-labelledby="schedule-window-title">
+      {/* <section className="panel schedule-window" aria-labelledby="schedule-window-title">
         <div className="schedule-window-content">
           <h2 id="schedule-window-title"><Clock3 size={18} aria-hidden="true" />Posting window</h2>
           <p className="schedule-hours">8:00 AM <span aria-hidden="true">–</span> 8:00 PM</p>
@@ -998,7 +967,7 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
           <summary>View posting times<ChevronDown size={16} aria-hidden="true" /></summary>
           <ol aria-label="Posting times">{modelScheduleTimes.map(time => <li key={time}><time dateTime={time}>{time}</time></li>)}</ol>
         </details>
-      </section>
+      </section> */}
     </div>
     <details className="panel schedule-source">
     <summary><Database size={17} aria-hidden="true" />Schedule source<ChevronDown size={16} aria-hidden="true" /></summary>
