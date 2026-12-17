@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Smart Browser Assistant",
   "description": "Chat with an AI assistant to fill and submit profiles on selected websites.",
-  "version": "0.5.1",
+  "version": "1.0.0",
   "minimum_chrome_version": "120",
   "permissions": ["storage", "scripting", "nativeMessaging", "alarms", "activeTab", "declarativeNetRequestWithHostAccess"],
   "host_permissions": ["https://harmonics-botany-duration.ngrok-free.dev/*"],

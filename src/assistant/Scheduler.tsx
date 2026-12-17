@@ -946,7 +946,7 @@ export function ModelSchedulePreview({ onNotify, active = true }: { onNotify?: (
   }
 
   function renderTemplateCell(number: 1 | 2, run?: TemplateRun, rowPreparing = preparingTemplate) {
-    if (!run) return <td role="cell" data-label={`Template ${number}`}>—</td>
+    if (!run) return <td role="cell" data-label={`Template ${number}`} className="schedule-empty-template">—</td>
     const cityCount = selectedPostingCities(run).length
     const scheduleRecord = scheduleRecordForRun(run, scannedEntries, scheduledRecords, date, timeZone)
     const fullyScheduled = isTemplateFullyScheduled(scheduleRecord)

@@ -1,20 +1,21 @@
-# Smart Browser Assistant — Release Notes (`v0.5.1`)
+# Smart Browser Assistant — Release Notes (`v1.0.0`)
 
 **Product:** Smart Browser Assistant (Chrome Extension)  
-**Version:** `0.5.1`  
+**Version:** `1.0.0`  
 **Release Date:** December 17, 2026
 
 ---
 
 ## Overview
 
-Smart Browser Assistant `0.5.1` delivers automated **Templates & Scheduling** and **Utopia Guide** publishing workflows for managing daily model schedules, template creation, bulk post scheduling, and forum reply drafting.
+Smart Browser Assistant `1.0.0` delivers automated **Templates & Scheduling** and **Utopia Guide** publishing workflows for managing daily model schedules, template creation, bulk post scheduling, and forum reply drafting.
 
 ---
 
 ## Features
 
 ### 1. Templates & Scheduling (`Schedules`)
+
 The default workspace brings together daily schedule syncing, automated template preparation, and bulk post scheduling:
 
 - **Model Schedule Sync & Template Preparation**
@@ -31,6 +32,7 @@ The default workspace brings together daily schedule syncing, automated template
   - Shows scheduled runs (defaulting to today's view) along with run status, results, and cancellation controls.
 
 ### 2. Utopia Guide Automation (`Utopia Guide`)
+
 - Scans contributed threads on Utopia Guide over a selectable history window (`1`, `2`, `3`, or `6` months), automatically skipping discussion threads.
 - Drafts reply posts containing current model schedule blocks, rates, first-time client specials, and screening instructions.
 - Uses on-device pose detection to verify and select front-facing model photos from the linked local photo folder before attaching them.

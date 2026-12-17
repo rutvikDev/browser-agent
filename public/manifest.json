@@ -3,7 +3,7 @@
   "content_security_policy": { "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'" },
   "name": "Smart Browser Assistant",
   "description": "Chat with an AI assistant to fill and submit profiles on selected websites.",
-  "version": "0.5.1",
+  "version": "1.0.0",
   "minimum_chrome_version": "120",
   "permissions": ["storage", "scripting", "alarms", "activeTab", "declarativeNetRequestWithHostAccess"],
   "host_permissions": ["https://harmonics-botany-duration.ngrok-free.dev/*", "https://geocoding-api.open-meteo.com/*", "https://router.project-osrm.org/*", "https://bellefemme.fun/*"],

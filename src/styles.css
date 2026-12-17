@@ -121,7 +121,7 @@
   p, small { overflow-wrap: anywhere; }
 }
 
-.shell { min-height: 100vh; display: grid; grid-template-columns: 248px minmax(0, 1fr); }
+.shell { min-height: 100vh; display: grid; grid-template-columns: clamp(11rem, 19vw, 15.5rem) minmax(0, 1fr); }
 .sidebar { display: flex; flex-direction: column; position: sticky; top: 0; height: 100dvh; padding: 25px 16px; background: #10162d; color: #c3c9e4; }
 .brand { display: flex; align-items: center; gap: 12px; padding: 4px 9px 28px; color: white; text-align: left; font-size: 1.05rem; font-weight: 700; line-height: 1.13; }
 .brand img { width: 40px; height: 40px; flex: none; }
@@ -161,10 +161,29 @@
 .schedule-entry > button { justify-self: start; }
 :is(.chat-shell, .settings-shell) { height: 100dvh; min-height: 0; overflow: hidden; }
 :is(.chat-shell, .settings-shell) .main-shell { min-width: 0; min-height: 0; }
-.settings-shell .main-shell { --settings-inset: max(28px, calc((100% - 1200px) / 2)); display: grid; grid-template-rows: auto auto minmax(0, 1fr); }
+.settings-shell .main-shell { --settings-inset: max(clamp(14px, 2.4vw, 28px), calc((100% - 1200px) / 2)); display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; }
 .settings-shell .settings-tabs { margin: 14px var(--settings-inset) 0; }
 .settings-shell main { width: 100%; max-width: none; margin: 0; padding-inline: var(--settings-inset); overflow: auto; overscroll-behavior: contain; }
-.workspace-shell .main-shell { grid-template-rows: minmax(0, 1fr); }
+.chat-shell .main-shell, .workspace-shell .main-shell { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+.release-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 10px var(--settings-inset, 18px);
+  border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+  font-size: .8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.release-version {
+  padding: 3px 9px;
+  border-radius: 999px;
+  color: var(--dark-link, #3f49a5);
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  font-weight: 650;
+}
+.release-footer time { color: color-mix(in srgb, currentColor 78%, transparent); letter-spacing: .02em; }
 .schedules-shell main { background: #eef3f5; }
 .schedules-page {
   --schedule-surface: #fff;
@@ -175,6 +194,7 @@
   --schedule-accent: #0b6d61;
   --schedule-accent-soft: #def3ed;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   color: var(--schedule-text);
 }
@@ -194,9 +214,12 @@
 .schedules-heading p { display: flex; flex-wrap: wrap; gap: 6px 9px; margin-top: 9px; color: var(--schedule-muted); font-size: .9rem; }
 .schedules-heading time { color: var(--schedule-text); font-weight: 600; }
 .schedule-date-controls, .schedule-date-stepper { display: flex; align-items: center; gap: 8px; }
+.schedule-date-controls { flex-wrap: wrap; max-width: 100%; }
 .schedule-date-stepper { gap: 0; border: 1px solid var(--schedule-line); border-radius: 10px; background: var(--schedule-surface); }
 .schedule-date-stepper > button { display: grid; place-items: center; width: 37px; height: 39px; border-radius: 8px; }
 .schedule-date-stepper > input[type=date] { width: 146px; padding: 7px 8px; border: 0; background: transparent; color: var(--schedule-text); font-size: .84rem; }
+.schedule-date-stepper { min-width: 0; max-width: 100%; }
+.schedule-date-stepper > button { flex-shrink: 0; }
 .schedule-today { padding: 8px 13px; border-radius: 8px; background: var(--schedule-accent-soft); color: var(--schedule-accent); font-size: .85rem; font-weight: 700; }
 .schedule-today:disabled { opacity: 1; }
 .schedule-date-stepper > button:hover, .schedule-source summary:hover, .schedule-slots summary:hover { background: var(--schedule-soft); }
@@ -239,8 +262,8 @@
 .schedule-empty { display: flex; align-items: center; gap: 12px; min-height: 77px; padding: 16px 20px; color: var(--schedule-muted); font-size: .88rem; }
 .schedule-empty svg { flex: none; color: var(--schedule-accent); }
 .schedule-workflows > ul .schedule-entry { border-color: var(--schedule-line); }
-.schedule-template-action { display: grid; gap: 12px; padding: 15px 20px; border-top: 1px solid var(--schedule-line); }
-.schedule-template-action > button { justify-self: start; }
+.schedule-template-action { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 15px 20px; border-top: 1px solid var(--schedule-line); }
+.schedule-template-action > button { justify-self: start; max-width: 100%; text-align: left; }
 .schedule-row-action { margin-top: 8px; }
 .schedule-row-action:only-child { margin-top: 0; }
 .schedule-template-result-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; }
@@ -262,8 +285,9 @@
 @container (max-width: 640px) {
   .model-results-table :is(table, tbody) { display: block; }
   .model-results-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .model-results-table tbody > tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: 10px 12px; border-block-start: 1px solid var(--schedule-line); }
+  .model-results-table tbody > tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; padding: 8px 10px; border-block-start: 1px solid var(--schedule-line); }
   .model-results-table tbody > tr > :is(th, td) { display: block; padding: 5px 6px; border: 0; }
+  .model-results-table tbody > tr > td.schedule-empty-template { display: none; }
   .model-results-table tbody td[data-label="Progress"] { grid-column: 1 / -1; }
   .model-results-table tbody td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 3px; font-size: .75rem; font-weight: 650; }
 }
@@ -345,6 +369,7 @@ main { max-width: 1256px; margin: auto; padding: 32px 28px 47px; }
 .utopia-controls label { display: flex; flex-direction: row; align-items: center; gap: 8px; white-space: nowrap; }
 .utopia-controls :is(input, select) { width: auto; }
 .utopia-controls .button { white-space: nowrap; }
+.utopia-toolbar > *, .utopia-controls label { min-width: 0; max-width: 100%; }
 .utopia-status { font-size: .8rem; }
 .record-info { flex: 1; min-width: 145px; }
 .row-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
@@ -439,6 +464,30 @@ td small { display: block; color: #5d6680; margin-top: 3px; }
   .stats, .field-editor { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .workflow-select { grid-template-columns: 1fr; }
   .record { flex-wrap: wrap; }
+}
+
+@media (max-width: 1020px), (max-height: 520px) {
+  .settings-shell { height: auto; min-height: 100dvh; overflow: visible; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
+  .settings-shell .sidebar {
+    position: static;
+    height: auto;
+    max-height: none;
+    min-width: 0;
+    overflow: visible;
+    flex-flow: row wrap;
+    align-items: center;
+    gap: 6px 16px;
+    padding: 10px 14px;
+    border-inline-end: 0;
+    border-block-end: 1px solid var(--dark-line, #28314e);
+  }
+  .settings-shell .sidebar .brand { padding: 0; gap: 8px; }
+  .settings-shell .brand img { width: 32px; height: 32px; }
+  .settings-shell .conversation-sidebar:empty { display: none; }
+  .settings-shell .sidebar nav { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; border: 0; }
+  .settings-shell .sidebar nav button { min-height: 36px; padding: 6px 9px; gap: 6px; }
+  .settings-shell .main-shell { --settings-inset: clamp(12px, 3vw, 24px); }
+  .settings-shell main { overflow: visible; padding-block: 20px 24px; }
 }
 .post-schedule-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .post-schedule-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 14px 20px; border-bottom: 1px solid var(--schedule-line); background: var(--schedule-soft); }

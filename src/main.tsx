@@ -27,6 +27,7 @@ type Section = 'AI Assistant' | 'Settings' | 'Utopia Guide' | WorkspaceSection
 // type Records = Awaited<ReturnType<typeof store.read>>
 
 const sectionHashes = { 'AI Assistant': '#assistant', 'Utopia Guide': '#utopia-guide' } as const
+const releaseVersion = globalThis.chrome?.runtime?.getManifest?.().version
 
 function sectionFromHash(hash: string) {
   if (hash === sectionHashes['AI Assistant']) return 'AI Assistant'
@@ -169,6 +170,10 @@ function App() {
           <RouterSettings notify={notify} />
         </>}
       </main>
+      <footer className="release-footer">
+        {releaseVersion && <span className="release-version">Version {releaseVersion}</span>}
+        <time dateTime="2026-12-17">17 Dec 2026</time>
+      </footer>
     </div>
     {toast && <div className={`toast ${toast.error ? 'error' : ''}`} role={toast.error ? 'alert' : 'status'}>{toast.message}<button className="icon-button" onClick={() => setToast(undefined)} aria-label="Dismiss message"><X size={17} /></button></div>}
   </div>
