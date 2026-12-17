@@ -135,6 +135,7 @@ export function ModelSchedulePreview({ onNotify, active = true }: { onNotify?: (
   const [feed, setFeed] = useState<ModelScheduleFeed>()
   const [selectedDate, setSelectedDate] = useState('')
   const [error, setError] = useState('')
+  const [visibleScheduleError, setVisibleScheduleError] = useState('')
   const [loading, setLoading] = useState(false)
   const [refreshTime, setRefreshTime] = useState('06:00')
   const [settings, setSettings] = useState<ModelScheduleSettings>()
@@ -172,6 +173,14 @@ export function ModelSchedulePreview({ onNotify, active = true }: { onNotify?: (
   }).format(new Date(date + 'T00:00:00Z'))
   const timeZone = feed?.timezone ?? settings?.timezone ?? defaultModelScheduleZone
   const templateJobs = date === today ? modelTemplateJobs(models, date) : []
+
+  useEffect(() => {
+    const message = error || result?.error || ''
+    setVisibleScheduleError(message)
+    if (!message) return
+    const timer = window.setTimeout(() => setVisibleScheduleError(''), 5000)
+    return () => window.clearTimeout(timer)
+  }, [error, result])
 
   function reportProgress(keys: Iterable<string>, text: string) {
     setProgress(previous => {
@@ -762,6 +771,7 @@ export function ModelSchedulePreview({ onNotify, active = true }: { onNotify?: (
       if (modelScheduleResultKey in changes) {
         const next = changes[modelScheduleResultKey].newValue as ModelScheduleResult | undefined
         setResult(next)
+        if (next && !next.error) setError('')
         if (next?.feed) setFeed(next.feed)
       }
       if (templateDailyKey in changes) setDailySchedule(changes[templateDailyKey].newValue as TemplateDailySchedule | undefined)
@@ -989,7 +999,7 @@ export function ModelSchedulePreview({ onNotify, active = true }: { onNotify?: (
       </div>
     </header>
     {loading && <p className="schedule-feedback" role="status">Refreshing model schedules…</p>}
-    {(error || result?.error) && <p className="notice error" role="alert">{error || result?.error}</p>}
+    {visibleScheduleError && <p className="notice error" role="alert">{visibleScheduleError}</p>}
     <div className="schedule-overview">
       <section className="panel schedule-models" aria-labelledby="schedule-models-title">
         <div className="panel-head">

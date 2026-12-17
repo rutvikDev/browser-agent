@@ -21,17 +21,26 @@ export type ModelScheduleSettings = { url: string; timezone: string; token?: str
 export type ModelScheduleResult = { feed?: ModelScheduleFeed; error?: string; checkedAt: number }
 
 export async function fetchModelSchedule(settings: ModelScheduleSettings) {
-  let token = settings.token
-  if (settings.url === defaultModelScheduleUrl) {
+  const url = new URL(settings.url)
+  const endpoint = new URL(defaultModelScheduleUrl)
+  let localToken: string | undefined
+  if (url.origin === endpoint.origin && url.pathname.replace(/\/$/, '') === endpoint.pathname) {
     const local = await fetch(chrome.runtime.getURL('local-schedule-token.txt')).catch(() => undefined)
-    if (local?.ok) token = (await local.text()).trim() || token
+    if (local?.ok) localToken = (await local.text()).trim() || undefined
   }
-  const response = await fetch(settings.url, {
+  const savedToken = settings.token?.trim()
+  const token = localToken ?? savedToken
+  const request = (bearer?: string) => fetch(url, {
     credentials: 'omit',
-    headers: token ? { Authorization: 'Bearer ' + token } : undefined,
+    headers: bearer ? { Authorization: 'Bearer ' + bearer } : undefined,
     redirect: 'error',
     signal: AbortSignal.timeout(20000),
   })
+  let response = await request(token)
+  if (response.status === 401 && savedToken && savedToken !== token) response = await request(savedToken)
+  if (response.status === 401) {
+    throw new Error(token ? 'The schedule API rejected the bearer token.' : 'The schedule API token is missing from this extension build.')
+  }
   if (!response.ok) throw new Error('Schedule API returned HTTP ' + response.status + '.')
   return parseModelScheduleFeed(await response.json())
 }
