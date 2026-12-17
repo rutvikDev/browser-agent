@@ -6,6 +6,7 @@ import { inspectForm, proposedValue, suggest, type PageField, type Write } from 
 import type { Media } from './media'
 import { waitForApprovedPage } from './navigation'
 import { compatibleImages, planImageWrites, suggestImages, templateImages, withStagedImages, type ImageWrite, type TemplateImage } from './attachments'
+import { publishExecutionStatus, type ExecutionPhase } from './assistant/executionStatus'
 
 export type Run = {
   activity: Activity; site: Website; template: Template; tabId?: number; documentId?: string
@@ -107,19 +108,27 @@ export function Workflow({ websites, templates, media, selected, setSelected, ru
     setMapping({})
     setImageMapping({})
     let current: Run = { site, template, activity: { id: crypto.randomUUID(), website: site.name, template: template.name, started: new Date().toISOString(), status: 'Pending', issues: [] } }
+    const emit = (message: string, phase: ExecutionPhase = 'running') => {
+      void publishExecutionStatus({ operationId: current.activity.id, workflow: `Form Automation · ${template.name}`, message, phase })
+    }
     try {
+      emit('Preparing form data...')
       // Permission prompts must originate directly from a user gesture.
       const [granted] = await Promise.all([chrome.permissions.request(hostPermission(site.url)), update(current, {})])
       if (!granted) {
+        emit('Operation cancelled.', 'cancelled')
         await update(current, { status: 'Cancelled', error: 'Host access was declined.' })
         return
       }
       current = await update(current, { status: 'Running' })
+      emit('Navigating to the target website...')
       const tab = await chrome.tabs.create({ url: site.url, active: false })
       if (tab.id === undefined) throw new Error('Chrome did not create a workflow tab.')
       current = { ...current, tabId: tab.id }
       current = { ...current, pageUrl: await waitForApprovedPage(tab.id, site.url) }
+      emit('Analyzing the current webpage...')
       current = { ...current, ...await inspect(current) }
+      emit('Identifying form fields...')
       const proposed = Object.fromEntries(current.fields!.map(field => [field.key, field.filled ? '' : suggest(field, template.fields)]))
       const availableImages = templateImages(template.fields, media)
       const selections = Object.fromEntries(current.fields!.map(field => [field.key, suggestImages(field, availableImages)]))
@@ -132,7 +141,9 @@ export function Workflow({ websites, templates, media, selected, setSelected, ru
       setMapping(proposed)
       setImageMapping(selections)
       await update(current, { status: 'Review Required', issues: current.fields!.length ? pageIssues(current.fields!, values, plannedImages) : ['No visible form fields found.'] })
+      emit('Operation completed.', 'completed')
     } catch (error) {
+      emit('Form submission failed.', 'failed')
       try { await update(current, { status: 'Failed', error: errorMessage(error) }) }
       catch (saveError) { notify(errorMessage(saveError), true) }
     } finally { setBusy(false) }
@@ -141,15 +152,22 @@ export function Workflow({ websites, templates, media, selected, setSelected, ru
   async function apply() {
     if (!run || busy || run.activity.applied) return
     setBusy(true)
+    const emit = (message: string, phase: ExecutionPhase = 'running') => {
+      void publishExecutionStatus({ operationId: run.activity.id, workflow: `Form Automation · ${run.template.name}`, message, phase })
+    }
     try {
+      emit(imageCount ? 'Uploading photos...' : 'Filling form fields...')
       const assetIds = new Set(imageWrites.flatMap(image => image.files))
       const result = await inspect(run, fields.flatMap(field => {
         const value = writes.get(field.key)
         return value === undefined ? [] : [{ key: field.key, value, wasFilled: field.filled }]
       }), imageWrites, media.filter(item => assetIds.has(item.id)))
+      emit('Verifying completed fields...')
       await update({ ...run, ...result }, { applied: true, attachedImages: imageCount, error: undefined, issues: pageIssues(result.fields, new Map()) })
+      emit('Operation completed.', 'completed')
       notify(imageCount ? `${imageCount} ${imageCount === 1 ? 'image attached' : 'images attached'}. Review and submit on the website.` : 'Review the website tab and submit there.')
     } catch (error) {
+      emit('Form submission failed.', 'failed')
       const message = errorMessage(error)
       try { await update(run, { error: message, issues }) }
       catch (saveError) { notify(errorMessage(saveError), true) }
@@ -159,7 +177,15 @@ export function Workflow({ websites, templates, media, selected, setSelected, ru
   async function finish(status: 'Cancelled' | 'Completed') {
     if (!run || busy) return
     setBusy(true)
-    try { await update(run, { status, issues: run.activity.applied ? run.activity.issues : issues }) }
+    try {
+      await update(run, { status, issues: run.activity.applied ? run.activity.issues : issues })
+      void publishExecutionStatus({
+        operationId: run.activity.id,
+        workflow: `Form Automation · ${run.template.name}`,
+        message: status === 'Cancelled' ? 'Operation cancelled.' : 'Form submission completed.',
+        phase: status === 'Cancelled' ? 'cancelled' : 'completed',
+      })
+    }
     catch (error) { notify(errorMessage(error), true) }
     finally { setBusy(false) }
   }

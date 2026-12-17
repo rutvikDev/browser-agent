@@ -14,7 +14,8 @@
 }
 :root[data-theme=dark] :is(.panel, .chat-header, .chat-create, .breadcrumb, .chat-input, .button.secondary) { background: var(--dark-surface); color: var(--dark-text); }
 :root[data-theme=dark] :is(.panel, .panel-head, .breadcrumb, .chat-compose, .chat-plan, .chat-input, .job-row, .button.secondary, .record + .record, td, th, .settings-tabs, .profile-row + .profile-row, .profile-photo, .profile-dialog-actions) { border-color: var(--dark-line); }
-:root[data-theme=dark] :is(.page-heading p, .section-title p, .record-info p, .panel-head p, .router-settings p, .router-settings small, .job-row small, .chat-results > small, .chat-compose-footer, .chat-working, .muted, .empty, td small, .stat) { color: var(--dark-muted); }
+:root[data-theme=dark] :is(.page-heading p, .section-title p, .record-info p, .panel-head p, .router-settings p, .router-settings small, .job-row small, .chat-results > small, .chat-compose-footer, .chat-working, .muted, .empty, td small, .stat, .execution-status-message) { color: var(--dark-muted); }
+:root[data-theme=dark] :is(.execution-status-item) { background: var(--dark-surface); border-color: var(--dark-line); color: var(--dark-text); }
 :root[data-theme=dark] :is(.message-bubble, .attachments, .profile-thumbnail, .profile-media-preview, th) { background: var(--dark-raised); color: var(--dark-text); }
 :root[data-theme=dark] :is(.chat-message.user .message-bubble, .conversation-row.current, .sidebar nav button:hover, .button.secondary:hover:not(:disabled), .icon-button:hover:not(:disabled), .settings-tabs button:hover, .tile-icon:not(.mint, .amber, .blue)) { background: var(--dark-selection); color: var(--dark-text); }
 :root[data-theme=dark] .sidebar { background: #000; color: var(--dark-text); border-inline-end: 1px solid var(--dark-line); }
@@ -62,6 +63,18 @@
 .chat-empty .chat-mark { width: 46px; height: 46px; border-radius: 15px; }
 .chat-empty h3 { font-size: 1.2rem; }
 .chat-working { display: inline-flex; justify-self: start; align-items: center; gap: 7px; color: #596579; font-size: .8rem; }
+.chat-working-workflow { font-weight: 600; color: inherit; }
+.execution-status-bar { display: grid; gap: 8px; margin-bottom: 14px; }
+.execution-status-compact { margin-top: 6px; margin-bottom: 0; }
+.execution-status-item { display: grid; gap: 2px; padding: 10px 14px; border: 1px solid #dce6e9; border-radius: 12px; background: #fff; color: #182c36; }
+.execution-status-compact .execution-status-item { padding: 8px 11px; border-radius: 10px; }
+.execution-status-head { display: flex; align-items: center; gap: 7px; }
+.execution-status-workflow { font-size: .84rem; font-weight: 650; }
+.execution-status-message { margin: 0; font-size: .8rem; color: #506771; }
+.execution-status-item.phase-failed { border-color: #f3c4d1; }
+.execution-status-item.phase-failed .execution-status-workflow,
+.execution-status-item.phase-failed .execution-status-message { color: #922542; }
+.execution-status-item.phase-completed .execution-status-workflow { color: #0b6d61; }
 .chat-create { display: grid; gap: 9px; background: #fff; }
 .chat-create > .chat-tools { margin: 0; }
 .chat-loading-dots { display: inline-flex; flex: none; align-items: center; gap: 3px; }

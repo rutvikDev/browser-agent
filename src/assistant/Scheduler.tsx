@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { publishExecutionStatus, type ExecutionPhase } from './executionStatus'
 import { CalendarDays, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock3, Database, MapPin } from 'lucide-react'
 import { clearAllExtensionStorage, errorMessage, hostPermission, storageResetEpoch } from '../data'
 import { modelPhotoFolderStore } from '../media'
@@ -185,11 +186,22 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
       const existing = scheduleRecordForRun(run, initialState.entries, initialState.scheduledRecords ?? {}, targetDate)
       if (isTemplateFullyScheduled(existing)) return
       setSchedulingKeys(previous => ({ ...previous, [run.key]: true }))
-      upsertRun({ ...run, scheduling: true, scheduleError: undefined, error: false, message: 'Scheduling 49 posts (8:00 AM–8:00 PM)…' })
+      const publishSched = (message: string, phase: ExecutionPhase = 'running') => {
+        void publishExecutionStatus({ operationId: `schedule:${run.key}`, workflow: 'Scheduled Posting', message, phase })
+      }
+      publishSched('Initializing scheduled posting...')
+      upsertRun({ ...run, scheduling: true, scheduleError: undefined, error: false, message: 'Initializing scheduled posting...' })
       try {
         const scheduled = await scheduleSavedTemplate(
           { savedId: run.savedId, title, date: targetDate },
-          { focusFirstTab: false, autoPublish: true },
+          {
+            focusFirstTab: false,
+            autoPublish: true,
+            onStatus: message => {
+              publishSched(message)
+              upsertRun({ ...run, scheduling: true, scheduleError: undefined, error: false, message })
+            },
+          },
         )
         const latestState = scheduled.state
         setScheduledRecords(latestState.scheduledRecords ?? {})
@@ -211,12 +223,17 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
             : `Saved. ${issue ?? 'Scheduling incomplete.'}`,
         })
         if (issue) {
+          publishSched('Scheduled posting failed.', 'failed')
           onNotify?.(issue, true)
-        } else if (outcome) {
-          onNotify?.(`Scheduled "${title}" across ${outcome.tabs.length} tabs (${outcome.totalSlots} slots, ${outcome.totalPublished}/${outcome.tabs.length} published).`)
+        } else {
+          publishSched('Scheduled posting completed.', 'completed')
+          if (outcome) {
+            onNotify?.(`Scheduled "${title}" across ${outcome.tabs.length} tabs (${outcome.totalSlots} slots, ${outcome.totalPublished}/${outcome.tabs.length} published).`)
+          }
         }
       } catch (reason) {
         const message = errorMessage(reason)
+        publishSched('Scheduled posting failed.', 'failed')
         upsertRun({ ...run, scheduling: false, scheduleError: message })
         onNotify?.(message, true)
       } finally {
@@ -304,6 +321,12 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
         return templatesLoadRef.current
       }
       async function processPair(job: typeof templateJobs[number]) {
+        const publishTemplate = (key: string, number: 1 | 2, message: string, phase: ExecutionPhase = 'running') => {
+          void publishExecutionStatus({ operationId: key, workflow: `Preparing Template ${number}`, message, phase })
+        }
+        publishTemplate(job.firstKey, 1, 'Starting template preparation...')
+        publishTemplate(job.firstKey, 1, 'Checking for an existing template...')
+        setStages([job.firstKey], 'Checking for an existing template...')
         const keys = new Set([job.firstKey, job.secondKey])
         const storage = await chrome.storage.local.get([templateSavesKey, legacyHiddenResultsKey])
         const stored = storage[templateSavesKey] as TemplateSaves | undefined
@@ -321,10 +344,16 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
         if (matchedFirst) {
           saves.set(job.firstKey, { ...matchedFirst, key: job.firstKey })
           saveStorageKeys.set(job.firstKey, matchedFirst.key)
+          if (matchedFirst.savedId !== undefined) {
+            publishTemplate(job.firstKey, 1, 'Reusing the existing template...')
+          }
         }
         if (matchedSecond) {
           saves.set(job.secondKey, { ...matchedSecond, key: job.secondKey })
           saveStorageKeys.set(job.secondKey, matchedSecond.key)
+          if (matchedSecond.savedId !== undefined) {
+            publishTemplate(job.secondKey, 2, 'Reusing the existing template...')
+          }
         }
         const allSavedIds = new Set(storedEntries.flatMap(save => save.savedId === undefined ? [] : [save.savedId]))
         const kept = new Map<string, TemplateRun>()
@@ -346,7 +375,7 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
           !matchedFirst || matchedFirst.savedId === undefined || hidden.has(matchedFirst.key) || hidden.has(job.firstKey) ||
           !matchedSecond || matchedSecond.savedId === undefined || hidden.has(matchedSecond.key) || hidden.has(job.secondKey)
         if (needsAccountLookup) {
-          setStages([job.firstKey], 'Loading Skipthegames templates…')
+          setStages([job.firstKey], 'Checking for an existing template...')
           const snapshot = await loadTemplatesSnapshot()
           fresh = snapshot.fresh
           templates = snapshot.templates
@@ -387,10 +416,18 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
               title: existingAccountFirst.title,
               previousIds: [],
             }
+            publishTemplate(job.firstKey, 1, 'Reusing the existing template...')
             await writeSave(job.firstKey, reusedSave)
             const resultRun = templateSaveResult(reusedSave, templateRuns.find(item => item.key === job.firstKey))
             kept.set(job.firstKey, resultRun)
+            publishTemplate(job.firstKey, 1, 'Template preparation completed.', 'completed')
           }
+        }
+        if (kept.get(job.firstKey)?.savedId !== undefined) {
+          publishTemplate(job.firstKey, 1, 'Template preparation completed.', 'completed')
+        }
+        if (kept.get(job.secondKey)?.savedId !== undefined) {
+          publishTemplate(job.secondKey, 2, 'Template preparation completed.', 'completed')
         }
         for (const run of templateRuns) {
           if (!keys.has(run.key) || hidden.has(run.key) || kept.has(run.key) || run.tabId === undefined) continue
@@ -416,7 +453,11 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
             throw new Error('Choose the Model pics folder before preparing templates.')
           }
           let source: ReturnType<typeof readModelTemplateSource> | undefined
-          const readSource = () => (source ??= readModelTemplateSource(templates, job.model, job.city, savedIds))
+          const readSource = (statusKey = job.firstKey, statusNumber: 1 | 2 = 1) => (
+            source ??= readModelTemplateSource(templates, job.model, job.city, savedIds, message => {
+              publishTemplate(statusKey, statusNumber, message)
+            })
+          )
           let library: ReturnType<typeof loadModelPhotos> | undefined
           const readLibrary = () => (library ??= loadModelPhotos(job.model.name, photoFolder))
           async function readPhotoSet(
@@ -443,15 +484,21 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
             unavailable: PostingCity[] = [],
             otherFingerprintsOverride?: readonly string[],
           ) {
-            update({ ...entry, message: 'Selecting photos from Model pics…' })
+            publishTemplate(entry.key, entry.number, 'Creating a new template...')
+            publishTemplate(entry.key, entry.number, 'Preparing selected photos...')
+            update({ ...entry, message: 'Preparing selected photos...' })
             try {
               if (!geography.cities.length) throw new Error(geography.note ?? 'No posting locations were found.')
               const selection = await readPhotoSet(entry, otherFingerprintsOverride)
-              const reference = await readSource()
-              update({ ...entry, message: 'Checking the posting locations and preparing the draft…' })
+              const reference = await readSource(entry.key, entry.number)
+              update({ ...entry, message: 'Generating posting title...' })
               const result = await prepareModelTemplate(reference, {
                 date, timezone: timeZone, titleIndex: order.get(entry.key) ?? 0, titleCity: job.city,
-              }, geography, { read: pairEarlierOpenings, reserve: pattern => earlierOpenings.set(entry.key, pattern) }, selection)
+              }, geography, { read: pairEarlierOpenings, reserve: pattern => earlierOpenings.set(entry.key, pattern) }, selection,
+              message => {
+                publishTemplate(entry.key, entry.number, message)
+                update({ ...entry, message })
+              })
               const cities = [...result.cities, ...unavailable.map(place => ({ ...place, added: false, unavailable: true }))]
               const run: TemplateRun = {
                 ...entry,
@@ -464,24 +511,30 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
               kept.set(run.key, run)
               editable.add(run.key)
               update(run)
+              if (run.error) {
+                publishTemplate(entry.key, entry.number, result.photoError ? 'Photo upload failed.' : 'Template preparation failed.', 'failed')
+              }
               return run.error ? undefined : run
             } catch (reason) {
               earlierOpenings.delete(entry.key)
+              publishTemplate(entry.key, entry.number, 'Template preparation failed.', 'failed')
               update({ ...entry, error: true, message: errorMessage(reason) })
             }
           }
           const entry = { model: job.model.name, city: job.city }
           if (editable.has(job.firstKey) || editable.has(job.secondKey)) {
-            setStages([job.firstKey], 'Preparing photos…')
+            setStages([job.firstKey], 'Preparing selected photos...')
             const photoCatalog = await readLibrary()
             if (photoCatalog.libraryError) throw new Error(photoCatalog.libraryError)
             await Promise.all([job.firstKey, job.secondKey].map(async key => {
               const run = kept.get(key)
               if (run?.tabId === undefined || !editable.has(key)) return
-              update({ ...run, error: false, message: 'Uploading model photos to draft…' })
+              publishTemplate(key, run.number, 'Uploading selected photos...')
+              update({ ...run, error: false, message: 'Uploading selected photos...' })
               try {
-                const reference = await readSource()
+                const reference = await readSource(key, run.number)
                 const selection = await readPhotoSet(run)
+                publishTemplate(key, run.number, 'Uploading selected photos...')
                 const attached = await attachTemplatePhotos(run.tabId, selection.photos)
                 const photoBadge = formatPhotoAttachmentStatus(reference.name, selection, attached).trim()
                 const failed = Boolean(selection.photos.length && (attached.attached === 0 || attached.attachFailed > 0))
@@ -494,7 +547,9 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
                 }
                 kept.set(key, updated)
                 update(updated)
+                if (failed) publishTemplate(key, run.number, 'Photo upload failed.', 'failed')
               } catch (reason) {
+                publishTemplate(key, run.number, 'Photo upload failed.', 'failed')
                 update({ ...run, error: true, message: 'Could not attach photos. ' + errorMessage(reason) })
               }
             }))
@@ -510,7 +565,7 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
           }
           const exclude = [...new Set([...job.model.locations, ...firstSavedCities, ...secondSavedCities].map(postingCityKey))]
             .filter(city => city !== scheduledKey)
-          setStages([job.firstKey], 'Finding posting cities & reading source…')
+          setStages([job.firstKey], 'Loading profile information...')
           const plan = await Promise.all([planCities(job.city, exclude), readSource()]).then(async ([{ cities, origin }, reference]) => {
             setStages([job.firstKey], 'Checking Skipthegames posting cities…')
             const available = await availablePostingCities(cities, reference.draft.category)
@@ -560,10 +615,12 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
                 title: existingAccountSecond.title,
                 previousIds: [],
               }
+              publishTemplate(job.secondKey, 2, 'Reusing the existing template...')
               await writeSave(job.secondKey, reusedSave)
               existingSecond = templateSaveResult(reusedSave, templateRuns.find(item => item.key === job.secondKey))
               kept.set(job.secondKey, existingSecond)
               update(existingSecond)
+              publishTemplate(job.secondKey, 2, 'Template preparation completed.', 'completed')
             }
           }
           if (!existingFirst && !existingSecond && secondCity) {
@@ -589,7 +646,8 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
         async function finalize(run: TemplateRun) {
           const { key, tabId, model, city, number, cities, openingPattern, copy, previousIds, photoBadge, photoFingerprints } = run
           if (tabId === undefined || !copy || saves.has(key)) return
-          update({ ...run, error: false, message: 'Saving your template on Skipthegames…' })
+          publishTemplate(key, number, 'Saving template...')
+          update({ ...run, error: false, message: 'Saving template...' })
           const save: TemplateSave = { key, platform: 'skipthegames', modelId: String(job.model.id), scheduledCity: job.city,
             model, city, number, cities, openingPattern, photoBadge, photoFingerprints, title: copy.title,
             previousIds: previousIds ?? templateIdsForTitle(templates, copy.title), confirmationTabId: tabId, baselineBeforeProofread: true }
@@ -610,16 +668,19 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
               const savedRun = templateSaveResult(confirmed, run)
               kept.set(key, savedRun)
               update(savedRun)
+              publishTemplate(key, number, 'Template preparation completed.', 'completed')
               return savedRun
             }
             const pendingRun = templateSaveResult(save, run)
             kept.set(key, pendingRun)
             update(pendingRun)
+            publishTemplate(key, number, 'Template preparation completed.', 'completed')
             return pendingRun
           } catch (reason) {
             const fallback = saves.has(key) ? templateSaveResult(save, run) : { ...run, error: true, message: errorMessage(reason) }
             kept.set(key, fallback)
             update(fallback)
+            if (fallback.error) publishTemplate(key, number, 'Template preparation failed.', 'failed')
             return fallback
           }
         }
@@ -655,13 +716,15 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
           const proofreadResults = await Promise.all(drafts.map(async run => {
             try {
               if (run.tabId === undefined || !run.copy) throw new Error('Could not find the prepared draft.')
-              update({ ...run, error: false, message: 'Opening the proofread page on Skipthegames…' })
+              publishTemplate(run.key, run.number, 'Saving template...')
+              update({ ...run, error: false, message: 'Saving template...' })
               await createTemplateProofread(run.tabId, run.copy.title, run.city, selectedPostingCities(run))
               return run
             } catch (reason) {
               const failedRun = { ...run, error: true, message: errorMessage(reason) }
               kept.set(run.key, failedRun)
               update(failedRun)
+              publishTemplate(run.key, run.number, 'Template preparation failed.', 'failed')
               return undefined
             }
           }))
@@ -687,6 +750,12 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
         try {
           await withSerializedLock(pairLock, () => processPair(job))
         } catch (reason) {
+          void publishExecutionStatus({
+            operationId: job.firstKey,
+            workflow: 'Preparing Template 1',
+            message: 'Template preparation failed.',
+            phase: 'failed',
+          })
           setTemplatePairErrors(previous => ({ ...previous, [job.firstKey]: errorMessage(reason) }))
         } finally {
           runningJobsRef.current.delete(job.firstKey)

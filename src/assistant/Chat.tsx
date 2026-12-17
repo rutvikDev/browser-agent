@@ -10,6 +10,7 @@ import { CreateEntry, type EntryKind } from './CreateEntry'
 import { gatewayBase, isChatKey } from './localGateway'
 import { ollamaModel, ollamaOrigin } from './ollama'
 import { remoteGateway } from './remoteGateway'
+import { ExecutionStatusBar } from './ExecutionStatusBar'
 
 const messageTimeFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', hour12: true })
 
@@ -49,9 +50,10 @@ function fitComposer(textarea: HTMLTextAreaElement) {
   textarea.style.height = textarea.scrollHeight + 'px'
 }
 
-function WorkingStatus({ text }: { text: string }) {
+function WorkingStatus({ workflow, text }: { workflow?: string; text: string }) {
   return <p className="chat-working" role="status">
     <span className="chat-loading-dots" aria-hidden="true"><i /><i /><i /></span>
+    {workflow && <strong className="chat-working-workflow">{workflow}</strong>}
     <span>{text}</span>
   </p>
 }
@@ -376,6 +378,10 @@ export function AssistantChat({ openSettings, openChat, sidebar, showSidebarHist
       <button className="conversation-delete" aria-label={'Delete ' + title} title="Delete conversation" disabled={busy || sending} onClick={() => void deleteChat(selected ? 'current' : item.id)}><Trash2 size={15} aria-hidden="true" /></button>
     </div>
   }) : <p className="conversation-empty">No conversations yet.</p>
+  const activeChatOpIds = new Set<string>([
+    ...(chat.conversation?.id ? [`assistant-plan:${chat.conversation.id}`] : []),
+    ...chat.rows.flatMap(row => row.attemptId ? [row.attemptId] : []),
+  ])
   return <>
     {sidebar && createPortal(<>
       <button className="conversation-new" disabled={!ready || busy || sending} onClick={() => void switchChat()}>
@@ -470,7 +476,11 @@ export function AssistantChat({ openSettings, openChat, sidebar, showSidebarHist
           </div>
           {(expectsSchedule || schedulePlan === chat.planId) && <ScheduleForm key={chat.planId} planId={chat.planId} jobs={chat.plan} prompt={workflowPrompt} done={() => { setSchedulePlan(''); setPanel('schedules') }} />}
         </div>}
-        {(busy || sending) && <WorkingStatus text={currentJob?.note || (chat.phase === 'running' ? 'Preparing the workflow…' : 'Preparing your response…')} />}
+        {(busy || sending) && <WorkingStatus
+          workflow={currentJob ? `Form Automation · ${currentJob.job.profile.name}` : 'AI Assistant'}
+          text={currentJob?.note || (chat.phase === 'running' ? 'Preparing form data...' : 'Understanding your request...')}
+        />}
+        <ExecutionStatusBar compact excludeOperationIds={activeChatOpIds} />
       </div>
       <form className="chat-compose" onSubmit={send}>
         {error && <p className="notice error" role="alert">{error}</p>}

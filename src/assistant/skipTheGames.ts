@@ -646,7 +646,8 @@ async function readSourceDraft(tabId: number, expectedTitle: string) {
 }
 
 export async function readModelTemplateSource(templates: ExistingTemplate[], model: { name: string }, city: string,
-  savedIds?: ReadonlySet<number>): Promise<ModelTemplateSource> {
+  savedIds?: ReadonlySet<number>, onStatus?: (message: string) => void): Promise<ModelTemplateSource> {
+  onStatus?.('Loading profile information...')
   function select(available: ExistingTemplate[]) {
     const { matching, source } = findTemplate(available, model.name, city)
     return matching?.edit ? matching : source
@@ -659,6 +660,7 @@ export async function readModelTemplateSource(templates: ExistingTemplate[], mod
   const tabId = await openTemplatePage(edit, false)
   const { draft, sourceBody } = await navigator.locks.request(templateEditorLock, async () => {
     await chrome.tabs.update(tabId, { active: true })
+    onStatus?.('Loading profile information...')
     let draft = await readSourceDraft(tabId, reference.title)
     let sourceBody = templateBody(draft.fields)
     const deadline = Date.now() + 5000
@@ -688,7 +690,8 @@ export async function prepareModelTemplate(source: ModelTemplateSource,
   schedule: { date: string; timezone: string; titleIndex: number; titleCity?: string },
   geography: { cities: PostingCity[]; note?: string },
   openings: { read: () => readonly string[]; reserve: (pattern: string) => void },
-  selection: ModelPhotos = { photos: [], candidateCount: 0 }) {
+  selection: ModelPhotos = { photos: [], candidateCount: 0 },
+  onStatus?: (message: string) => void) {
   const { name, referenceBody, tabId: sourceTab } = source
   const limit = geography.cities.length
   const primary = geography.cities[0]
@@ -698,7 +701,9 @@ export async function prepareModelTemplate(source: ModelTemplateSource,
   let draft = source.draft
   const reference = { name, city: titleCity, date: schedule.date, timezone: schedule.timezone, titleIndex: schedule.titleIndex,
     title: draft.title, body: referenceBody }
+  onStatus?.('Generating posting title...')
   let earlierOpenings = openings.read()
+  onStatus?.('Generating posting description...')
   let copy = await writePostingCopy(reference, earlierOpenings)
   let currentOpenings = openings.read()
   while (openingSimilarity(copy.body, reference, currentOpenings) && !openingSimilarity(copy.body, reference, earlierOpenings)) {
@@ -755,6 +760,7 @@ export async function prepareModelTemplate(source: ModelTemplateSource,
     await inspect(draftTab, { mode: 'verifyLocation', title: copy.title, city, cities: geography.cities.map(place => place.city) })
     return res.result
   })
+  if (selection.photos.length) onStatus?.('Uploading selected photos...')
   const photoResult = selection.photos.length
     ? await attachTemplatePhotos(draftTab, selection.photos).catch(() => ({ attached: 0, attachFailed: selection.photos.length, skippedNoSlot: 0 }))
     : { attached: 0, attachFailed: 0, skippedNoSlot: 0 }
