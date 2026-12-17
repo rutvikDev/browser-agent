@@ -72,6 +72,7 @@ function App() {
   const main = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
     if (main.current) main.current.scrollTop = 0
+    window.scrollTo(0, 0)
   }, [section])
   useEffect(() => {
     const showSection = () => {

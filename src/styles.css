@@ -2,35 +2,57 @@
 
 :root[data-theme=dark] {
   color-scheme: dark;
-  --dark-surface: #080808;
-  --dark-raised: #121212;
-  --dark-line: #2a2a2a;
-  --dark-text: #eff6fb;
-  --dark-muted: #b1c0cc;
-  --dark-link: #8dd8ff;
-  --dark-selection: #102635;
-  background: #000;
+  --dark-canvas: #0b121e;
+  --dark-chrome: #070c14;
+  --dark-surface: #121c2c;
+  --dark-raised: #19263a;
+  --dark-line: #25354c;
+  --dark-text: #edf3fa;
+  --dark-muted: #93a7c3;
+  --dark-link: #67cbff;
+  --dark-selection: #1e2e46;
+  background: var(--dark-canvas);
   color: var(--dark-text);
 }
 :root[data-theme=dark] :is(.panel, .chat-header, .chat-create, .breadcrumb, .chat-input, .button.secondary) { background: var(--dark-surface); color: var(--dark-text); }
 :root[data-theme=dark] :is(.panel, .panel-head, .breadcrumb, .chat-compose, .chat-plan, .chat-input, .job-row, .button.secondary, .record + .record, td, th, .settings-tabs, .profile-row + .profile-row, .profile-photo, .profile-dialog-actions) { border-color: var(--dark-line); }
 :root[data-theme=dark] :is(.page-heading p, .section-title p, .record-info p, .panel-head p, .router-settings p, .router-settings small, .job-row small, .chat-results > small, .chat-compose-footer, .chat-working, .muted, .empty, td small, .stat) { color: var(--dark-muted); }
 :root[data-theme=dark] :is(.message-bubble, .attachments, .profile-thumbnail, .profile-media-preview, th) { background: var(--dark-raised); color: var(--dark-text); }
-:root[data-theme=dark] :is(.chat-message.user .message-bubble, .conversation-row.current, .sidebar nav button:hover, .button.secondary:hover:not(:disabled), .icon-button:hover:not(:disabled), .settings-tabs button:hover, .tile-icon:not(.mint, .amber, .blue)) { background: var(--dark-selection); color: var(--dark-text); }
-:root[data-theme=dark] .sidebar { background: #000; color: var(--dark-text); border-inline-end: 1px solid var(--dark-line); }
-:root[data-theme=dark] :is(.dashboard-chat .chat-panel, .assistant-popup .chat-panel, .chat-log) { background: #000; }
-:root[data-theme=dark] .chat-compose { background: #050505; }
-:root[data-theme=dark] .button.primary { background: var(--dark-link); color: #08151d; }
-:root[data-theme=dark] .button.primary:hover:not(:disabled) { background: #bceaff; }
+:root[data-theme=dark] :is(.conversation-row.current, .icon-button:hover:not(:disabled), .settings-tabs button:hover, .tile-icon:not(.mint, .amber, .blue)) { background: var(--dark-selection); color: var(--dark-text); }
+:root[data-theme=dark] .chat-message.user .message-bubble { background: #172b42; color: var(--dark-text); }
+:root[data-theme=dark] .sidebar { background: var(--dark-chrome); color: #b7c6dc; border-inline-end: 1px solid var(--dark-line); }
+:root[data-theme=dark] .brand small, :root[data-theme=dark] .sidebar-footer small { color: var(--dark-muted); }
+:root[data-theme=dark] .sidebar nav button:hover { background: #131e30; color: var(--dark-text); }
+:root[data-theme=dark] .sidebar nav :is(.selected, [aria-current=page]) { background: #15283e; color: #eef7ff; box-shadow: inset 3px 0 var(--dark-link); }
+:root[data-theme=dark] :is(.settings-nav, .sidebar-footer) { border-color: #1c283b; }
+:root[data-theme=dark] .button.secondary { border-color: #2d405c; }
+:root[data-theme=dark] .button.secondary:hover:not(:disabled) { background: var(--dark-selection); border-color: #3d567a; color: var(--dark-text); }
+:root[data-theme=dark] .release-footer { background: var(--dark-chrome); border-top-color: var(--dark-line); }
+:root[data-theme=dark] .release-version { color: var(--dark-link); background: color-mix(in srgb, var(--dark-link) 14%, transparent); }
+:root[data-theme=dark] :is(.dashboard-chat .chat-panel, .assistant-popup .chat-panel, .chat-log) { background: var(--dark-canvas); }
+:root[data-theme=dark] .chat-compose { background: var(--dark-surface); }
+:root[data-theme=dark] .button.primary { background: #53c1fb; color: #051624; }
+:root[data-theme=dark] .button.primary:hover:not(:disabled) { background: #7ad2ff; }
 :root[data-theme=dark] :is(.breadcrumb strong, .stat strong) { color: var(--dark-text); }
 :root[data-theme=dark] :is(.chat-input:focus-within, .settings-tabs button[aria-current=page]) { border-color: var(--dark-link); }
-:root[data-theme=dark] .chat-input:not(:focus-within) { border-color: #414f59; }
+:root[data-theme=dark] .chat-input:not(:focus-within) { border-color: #2b3d57; }
 :root[data-theme=dark] :focus-visible { outline-color: var(--dark-link); }
 :root[data-theme=dark] :is(.link-button, .chat-ghost, .settings-tabs button[aria-current=page]) { color: var(--dark-link); }
-:root[data-theme=dark] :is(.danger, .chat-panel .conversation-row button:last-child, .required) { color: #ffbac7; }
-:root[data-theme=dark] :is(input:not([type=checkbox], [type=file]), select, textarea) { background: #0c0c0c; color: var(--dark-text); border-color: var(--dark-line); }
+:root[data-theme=dark] :is(.danger, .chat-panel .conversation-row button:last-child, .required) { color: #ff9eb5; }
+:root[data-theme=dark] .chat-panel .conversation-row.current { background: var(--dark-selection); }
+:root[data-theme=dark] :is(input:not([type=checkbox], [type=file]), select, textarea) { background: #0d1624; color: var(--dark-text); border-color: #2b3d57; }
+:root[data-theme=dark] :is(input:not([type=checkbox], [type=file]), select, textarea):focus { border-color: var(--dark-link); }
 :root[data-theme=dark] input[type=checkbox] { accent-color: var(--dark-link); }
 :root[data-theme=dark] .chat-input textarea { background: transparent; }
+:root[data-theme=dark] .notice { background: #2b2212; color: #f6d58e; border: 1px solid #4a3a1a; }
+:root[data-theme=dark] :is(.notice.error, .toast.error) { background: #331722; color: #ffb8c9; border-color: #59263a; }
+:root[data-theme=dark] .toast { background: #102e29; color: #86efcd; border-color: #1c4c43; box-shadow: 0 10px 28px rgba(3, 8, 18, 0.55); }
+:root[data-theme=dark] .badge { background: var(--dark-raised); color: var(--dark-muted); }
+:root[data-theme=dark] .badge.completed { background: #10332b; color: #7cefd0; }
+:root[data-theme=dark] .badge.running { background: #132c48; color: #7dd3fc; }
+:root[data-theme=dark] .badge.review-required { background: #332510; color: #fcd34d; }
+:root[data-theme=dark] .badge.failed { background: #381824; color: #fda4af; }
+:root[data-theme=dark] .message-copy:hover { background: rgba(103, 203, 255, 0.14); }
 
 .router-settings { margin-bottom: 16px; }
 .router-settings p, .router-settings small { color: #525e79; }
@@ -159,11 +181,12 @@
 .schedule-jobs li { display: flex; flex-wrap: wrap; column-gap: 12px; }
 .schedule-jobs span { color: var(--dark-muted, #526079); overflow-wrap: anywhere; }
 .schedule-entry > button { justify-self: start; }
-:is(.chat-shell, .settings-shell) { height: 100dvh; min-height: 0; overflow: hidden; }
+.chat-shell { height: 100dvh; min-height: 0; overflow: hidden; }
+.settings-shell { min-height: 100dvh; }
 :is(.chat-shell, .settings-shell) .main-shell { min-width: 0; min-height: 0; }
 .settings-shell .main-shell { --settings-inset: max(clamp(14px, 2.4vw, 28px), calc((100% - 1200px) / 2)); display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; }
 .settings-shell .settings-tabs { margin: 14px var(--settings-inset) 0; }
-.settings-shell main { width: 100%; max-width: none; margin: 0; padding-inline: var(--settings-inset); overflow: auto; overscroll-behavior: contain; }
+.settings-shell main { width: 100%; max-width: none; min-width: 0; margin: 0; padding-inline: var(--settings-inset); }
 .chat-shell .main-shell, .workspace-shell .main-shell { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
 .release-footer {
   display: flex;
@@ -184,7 +207,7 @@
   font-weight: 650;
 }
 .release-footer time { color: color-mix(in srgb, currentColor 78%, transparent); letter-spacing: .02em; }
-.schedules-shell main { background: #eef3f5; }
+.workspace-shell .main-shell { background: #eef3f5; }
 .schedules-page {
   --schedule-surface: #fff;
   --schedule-soft: #f3f7f8;
@@ -198,17 +221,18 @@
   gap: 16px;
   color: var(--schedule-text);
 }
-:root[data-theme=dark] .schedules-shell main { background: #10171c; }
+:root[data-theme=dark] .workspace-shell .main-shell { background: var(--dark-canvas); }
 :root[data-theme=dark] .schedules-page {
-  --schedule-surface: #182229;
-  --schedule-soft: #202e35;
-  --schedule-line: #34454d;
-  --schedule-text: #eef6f7;
-  --schedule-muted: #a9bdc4;
-  --schedule-accent: #83e2cc;
-  --schedule-accent-soft: #233f3b;
+  --schedule-surface: var(--dark-surface);
+  --schedule-soft: var(--dark-raised);
+  --schedule-line: var(--dark-line);
+  --schedule-text: var(--dark-text);
+  --schedule-muted: var(--dark-muted);
+  --schedule-accent: #4fe3c1;
+  --schedule-accent-soft: #123339;
 }
 .sidebar .workspace-nav button[aria-current=page] { background: #17433f; color: #d9fff5; box-shadow: inset 3px 0 #62d6bd; }
+:root[data-theme=dark] .sidebar .workspace-nav button[aria-current=page] { background: #15283e; color: #eef7ff; box-shadow: inset 3px 0 var(--dark-link); }
 .schedules-heading { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 16px; padding: 4px 0 10px; }
 .schedules-heading h1 { font-size: clamp(1.9rem, 3vw, 2.65rem); line-height: 1.1; }
 .schedules-heading p { display: flex; flex-wrap: wrap; gap: 6px 9px; margin-top: 9px; color: var(--schedule-muted); font-size: .9rem; }
@@ -224,6 +248,8 @@
 .schedule-today:disabled { opacity: 1; }
 .schedule-date-stepper > button:hover, .schedule-source summary:hover, .schedule-slots summary:hover { background: var(--schedule-soft); }
 .schedule-overview { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.schedule-automation-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr)); gap: 16px; }
+.schedule-automation-panels > form { min-width: 0; }
 .schedules-shell .schedules-page .panel { margin: 0; background: var(--schedule-surface); border-color: var(--schedule-line); color: var(--schedule-text); border-radius: 14px; }
 .schedules-page .panel-head { padding: 16px 20px; border-color: var(--schedule-line); }
 .schedules-page .panel-head h2, .schedule-window h2 { font-size: 1.05rem; }
@@ -231,8 +257,8 @@
 .schedule-table { overflow-x: auto; }
 .schedule-table table { width: 100%; table-layout: fixed; }
 .model-results-table { container-type: inline-size; overflow: visible; }
-.schedule-table-with-progress thead th:nth-child(-n+2) { width: 17%; }
-.schedule-table-with-progress thead th:last-child { width: 18%; }
+.schedule-table-with-progress thead th:nth-child(-n+2) { width: 19%; }
+.schedule-table-with-progress thead th:last-child { width: 17%; }
 .model-results-table tbody > tr > :is(th, td) { padding-block: 8px; vertical-align: middle; }
 .schedule-table :is(th, td) { padding: 12px 20px; text-align: left; vertical-align: top; overflow-wrap: anywhere; border-color: var(--schedule-line); }
 .schedules-shell .schedule-models .schedule-table thead th { background: var(--schedule-soft); color: var(--schedule-muted); font-size: .76rem; font-weight: 650; }
@@ -262,8 +288,9 @@
 .schedule-empty { display: flex; align-items: center; gap: 12px; min-height: 77px; padding: 16px 20px; color: var(--schedule-muted); font-size: .88rem; }
 .schedule-empty svg { flex: none; color: var(--schedule-accent); }
 .schedule-workflows > ul .schedule-entry { border-color: var(--schedule-line); }
-.schedule-template-action { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 15px 20px; border-top: 1px solid var(--schedule-line); }
-.schedule-template-action > button { justify-self: start; max-width: 100%; text-align: left; }
+.schedule-template-action { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 15px 20px; border-top: 1px solid var(--schedule-line); }
+.schedule-template-action > button { margin-inline-start: auto; max-width: 100%; text-align: left; }
+.schedule-template-action > .notice { flex-basis: 100%; }
 .schedule-row-action { margin-top: 8px; }
 .schedule-row-action:only-child { margin-top: 0; }
 .schedule-template-result-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; }
@@ -271,7 +298,7 @@
 .schedule-template-result > * + * { margin-top: 6px; }
 .schedule-template-result-actions > button { text-align: left; }
 .schedules-page .schedule-result-error { margin-top: 5px; font-size: .875rem; line-height: 1.5; }
-:root[data-theme=dark] .schedules-page .notice.error { background: #391d28; color: #ffd9e3; }
+:root[data-theme=dark] .schedules-page .notice.error { background: #331722; color: #ffb8c9; border-color: #59263a; }
 .schedule-template-runs { display: grid; gap: 10px; }
 .schedule-template-runs li { display: grid; gap: 5px; padding-top: 10px; border-top: 1px solid var(--schedule-line); font-size: .85rem; }
 .schedule-template-runs .link-button { justify-self: start; }
@@ -282,7 +309,10 @@
 .schedule-copy-columns section { min-width: 0; padding: 12px; border: 1px solid var(--schedule-line); border-radius: 8px; }
 .schedule-copy-columns h4 { margin: 0 0 6px; font-size: .85rem; }
 .schedule-copy-columns p { margin-top: 8px; overflow-wrap: anywhere; white-space: pre-wrap; }
-@container (max-width: 640px) {
+@container (max-width: 1000px) {
+  .model-results-table :is(th, td) { padding-inline: 10px; }
+}
+@container (max-width: 760px) {
   .model-results-table :is(table, tbody) { display: block; }
   .model-results-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .model-results-table tbody > tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; padding: 8px 10px; border-block-start: 1px solid var(--schedule-line); }
@@ -370,6 +400,13 @@ main { max-width: 1256px; margin: auto; padding: 32px 28px 47px; }
 .utopia-controls :is(input, select) { width: auto; }
 .utopia-controls .button { white-space: nowrap; }
 .utopia-toolbar > *, .utopia-controls label { min-width: 0; max-width: 100%; }
+.utopia-draft-row h2 { flex: 0 0 6.5rem; font-size: .9rem; }
+.utopia-select { position: relative; display: inline-flex; }
+.utopia-select select { appearance: none; padding-inline-end: 2.35rem; }
+.utopia-select svg { position: absolute; inset-inline-end: .75rem; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--dark-muted, #526079); }
+@media (max-width: 530px) {
+  .utopia-draft-row h2 { flex-basis: 100%; }
+}
 .utopia-status { font-size: .8rem; }
 .record-info { flex: 1; min-width: 145px; }
 .row-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
@@ -466,8 +503,8 @@ td small { display: block; color: #5d6680; margin-top: 3px; }
   .record { flex-wrap: wrap; }
 }
 
-@media (max-width: 1020px), (max-height: 520px) {
-  .settings-shell { height: auto; min-height: 100dvh; overflow: visible; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
+@media (max-width: 1180px), (max-height: 560px) {
+  .settings-shell { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
   .settings-shell .sidebar {
     position: static;
     height: auto;
@@ -512,7 +549,7 @@ td small { display: block; color: #5d6680; margin-top: 3px; }
 .post-status-scheduled, .post-status-partial { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: .76rem; font-weight: 650; white-space: nowrap; }
 .post-status-scheduled { background: #dcf7ee; color: #12614c; }
 .post-status-partial { background: #fff0cb; color: #795000; }
-:root[data-theme=dark] .post-status-scheduled { background: #163a30; color: #8ff0d2; }
-:root[data-theme=dark] .post-status-partial { background: #3b2d12; color: #ffd98a; }
+:root[data-theme=dark] .post-status-scheduled { background: #10332b; color: #7cefd0; }
+:root[data-theme=dark] .post-status-partial { background: #332510; color: #fcd34d; }
 .post-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .post-rerun-link { font-size: .78rem; }

@@ -1003,7 +1003,7 @@ export function ModelSchedulePreview({ onNotify, active = true }: { onNotify?: (
     <div className="schedule-overview">
       <section className="panel schedule-models" aria-labelledby="schedule-models-title">
         <div className="panel-head">
-          <h2 id="schedule-models-title">{date === today ? 'Today’s models' : 'Models for this date'}</h2>
+          <h2 id="schedule-models-title">Manual run</h2>
           {feed && <span className="schedule-model-count">{models.length} {models.length === 1 ? 'model' : 'models'}</span>}
         </div>
         {templateError && <p className="notice error" role="alert">{templateError}</p>}
@@ -1097,32 +1097,40 @@ export function ModelSchedulePreview({ onNotify, active = true }: { onNotify?: (
         </details>
       </section> */}
     </div>
-    {ready && <form className="panel record utopia-toolbar" onSubmit={saveRefresh} aria-label="Daily schedule refresh">
-      <div className="utopia-controls">
-        <label>Daily refresh <input required type="time" value={refreshTime} onChange={event => setRefreshTime(event.target.value)} /></label>
-        <button className="button primary small" disabled={saving}>Save schedule</button>
-        {settings && !settings.refreshDisabled && <button className="button secondary small" type="button" disabled={saving} onClick={() => void disableRefresh()}>Turn off</button>}
-      </div>
-      <div className="utopia-status" role="status">
-        {settings && !settings.refreshDisabled && <span>{settings.refreshTime ? `Daily at ${settings.refreshTime} local time` : `Daily at 06:00 (${settings.timezone})`}</span>}
-        {result && <span>Last refresh {new Date(result.checkedAt).toLocaleString()}{result.error ? ' failed' : ' succeeded'}</span>}
-      </div>
-      {settingsError && <p role="alert" className="notice error">{settingsError}</p>}
-    </form>}
-    {ready && <form className="panel record utopia-toolbar" aria-label="Daily template workflow" onSubmit={event => {
-      event.preventDefault()
-      void updateDailySchedule(true)
-    }}>
-      <div className="utopia-controls">
-        <label>Daily template workflow <input required type="time" value={dailyTime} onChange={event => setDailyTime(event.target.value)} /></label>
-        <button className="button primary small" disabled={!dailyTime || savingDaily}>Save daily workflow</button>
-        {dailySchedule && <button type="button" className="button secondary small" disabled={savingDaily} onClick={() => void updateDailySchedule(false)}>Turn off</button>}
-      </div>
-      <div className="utopia-status" role="status">
-        {dailySchedule && <span>Next run {new Date(dailySchedule.nextRunAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</span>}
-        {dailyStatus && <span>Last run {new Date(dailyStatus.at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })} · {dailyStatus.message}</span>}
-      </div>
-    </form>}
+    {ready && <div className="schedule-automation-panels">
+      <form className="panel" onSubmit={saveRefresh} aria-labelledby="calendar-refresh-title">
+        <div className="panel-head"><h2 id="calendar-refresh-title">Calendar API refresh</h2></div>
+        <div className="record utopia-toolbar">
+          <div className="utopia-controls">
+            <label>Refresh time <input required type="time" value={refreshTime} onChange={event => setRefreshTime(event.target.value)} /></label>
+            <button className="button primary small" disabled={saving}>Save refresh schedule</button>
+            {settings && !settings.refreshDisabled && <button className="button secondary small" type="button" disabled={saving} onClick={() => void disableRefresh()}>Turn off</button>}
+          </div>
+          <div className="utopia-status" role="status">
+            {settings && !settings.refreshDisabled && <span>{settings.refreshTime ? `Daily at ${settings.refreshTime} local time` : `Daily at 06:00 (${settings.timezone})`}</span>}
+            {result && <span>Last refresh {new Date(result.checkedAt).toLocaleString()}{result.error ? ' failed' : ' succeeded'}</span>}
+          </div>
+          {settingsError && <p role="alert" className="notice error">{settingsError}</p>}
+        </div>
+      </form>
+      <form className="panel" aria-labelledby="template-automation-title" onSubmit={event => {
+        event.preventDefault()
+        void updateDailySchedule(true)
+      }}>
+        <div className="panel-head"><h2 id="template-automation-title">Automatic template creation and scheduling</h2></div>
+        <div className="record utopia-toolbar">
+          <div className="utopia-controls">
+            <label>Workflow time <input required type="time" value={dailyTime} onChange={event => setDailyTime(event.target.value)} /></label>
+            <button className="button primary small" disabled={!dailyTime || savingDaily}>Save daily workflow</button>
+            {dailySchedule && <button type="button" className="button secondary small" disabled={savingDaily} onClick={() => void updateDailySchedule(false)}>Turn off</button>}
+          </div>
+          <div className="utopia-status" role="status">
+            {dailySchedule && <span>Next run {new Date(dailySchedule.nextRunAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</span>}
+            {dailyStatus && <span>Last run {new Date(dailyStatus.at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })} · {dailyStatus.message}</span>}
+          </div>
+        </div>
+      </form>
+    </div>}
   </>
 }
 
