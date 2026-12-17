@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
-import { CalendarDays, Monitor, Sparkles, X } from 'lucide-react'
+import { CalendarDays, Monitor, PanelLeftClose, PanelLeftOpen, Sparkles, X } from 'lucide-react'
 import { Heading } from './components'
 import { errorMessage, store } from './data'
 // import { Websites } from './Masters'
@@ -117,17 +118,46 @@ function App() {
     { label: 'Completed workflows', value: records.activity.filter(entry => entry.status === 'Completed').length, icon: ShieldCheck, tone: 'blue' },
   ] as const */
 
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    try { return localStorage.getItem('sidebar-collapsed') === '1' } catch { return false }
+  })
+  function toggleSidebar() {
+    const next = !sidebarCollapsed
+    try { localStorage.setItem('sidebar-collapsed', next ? '1' : '0') } catch { /* ignore */ }
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const doc = document as Document & { startViewTransition?: (callback: () => void) => void }
+    if (!reduceMotion && typeof doc.startViewTransition === 'function') {
+      doc.startViewTransition(() => {
+        flushSync(() => setSidebarCollapsed(next))
+      })
+    } else {
+      setSidebarCollapsed(next)
+    }
+  }
   const showSettingsNav = section !== 'AI Assistant' && section !== 'Schedules' && section !== 'Utopia Guide'
+  const shellClass = (section === 'AI Assistant' ? 'shell chat-shell' : section === 'Schedules' ? 'shell settings-shell workspace-shell schedules-shell' : section === 'Utopia Guide' ? 'shell settings-shell workspace-shell' : 'shell settings-shell') + (sidebarCollapsed ? ' sidebar-collapsed' : '')
 
-  return <div className={section === 'AI Assistant' ? 'shell chat-shell' : section === 'Schedules' ? 'shell settings-shell workspace-shell schedules-shell' : section === 'Utopia Guide' ? 'shell settings-shell workspace-shell' : 'shell settings-shell'}>
+  return <div className={shellClass}>
     <aside className="sidebar">
-      <div className="brand"><img src="./icons/dashboard-bot.svg" alt="" /><span>Smart Browser<small>Assistant</small></span></div>
+      <div className="sidebar-header">
+        <div className="brand"><img src="./icons/dashboard-bot.svg" alt="" /><span className="brand-text">Smart Browser<small>Assistant</small></span></div>
+        <button
+          type="button"
+          className="sidebar-toggle"
+          aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-expanded={!sidebarCollapsed}
+          data-tooltip={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          onClick={toggleSidebar}
+        >
+          {sidebarCollapsed ? <PanelLeftOpen size={18} aria-hidden="true" /> : <PanelLeftClose size={18} aria-hidden="true" />}
+        </button>
+      </div>
       <nav aria-label="Workspace" className="workspace-nav">
-        <button aria-current={section === 'Schedules' ? 'page' : undefined} onClick={() => openWorkspace('Schedules')}><CalendarDays />Templates &amp; Scheduling</button>
-        <button aria-current={section === 'Utopia Guide' ? 'page' : undefined} onClick={() => setSection('Utopia Guide')}><Monitor />Utopia Guide</button>
+        <button aria-current={section === 'Schedules' ? 'page' : undefined} aria-label="Skip the Games" data-tooltip={sidebarCollapsed ? 'Skip the Games' : undefined} onClick={() => openWorkspace('Schedules')}><CalendarDays /><span className="nav-label">Skip the Games</span></button>
+        <button aria-current={section === 'Utopia Guide' ? 'page' : undefined} aria-label="Utopia Guide" data-tooltip={sidebarCollapsed ? 'Utopia Guide' : undefined} onClick={() => setSection('Utopia Guide')}><Monitor /><span className="nav-label">Utopia Guide</span></button>
       </nav>
       <div ref={setChatSidebar} className="conversation-sidebar" />
-      <nav aria-label="Dashboard sections" className="settings-nav"><button aria-current={section === 'Settings' ? 'page' : undefined} onClick={() => setSection('Settings')}><Sparkles />Set up AI</button></nav>
+      <nav aria-label="Dashboard sections" className="settings-nav"><button aria-current={section === 'Settings' ? 'page' : undefined} aria-label="Set up AI" data-tooltip={sidebarCollapsed ? 'Set up AI' : undefined} onClick={() => setSection('Settings')}><Sparkles /><span className="nav-label">Set up AI</span></button></nav>
     </aside>
     <div className="main-shell">
       {showSettingsNav && <>
