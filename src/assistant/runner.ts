@@ -6,6 +6,7 @@ import { errorMessage, store, type Activity, type PreparedDraft, type Website } 
 import type { Media } from '../media'
 import { pageAccessError, SignInRequired, signInWithSavedCredentials, waitForApprovedPage } from '../navigation'
 import { publishExecutionStatus, type ExecutionPhase } from './executionStatus'
+import { registerManagedTab, unregisterManagedTab } from './managedTabs'
 
 const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 const unconfirmedSubmission = 'Open the website to check whether the form was received.'
@@ -298,6 +299,7 @@ async function runJob(id: string, job: Job, media: Media[], signal: AbortSignal,
         savedSiteId: job.destination.savedId, tabId, documentId: page.target.documentIds[0], url, signature: page.signature, action: actions[0] }
     }
     await save({ status: 'Review Required', applied: true, assistantRunning: false, draft })
+    if (tabId !== undefined) unregisterManagedTab(id, tabId)
     const note = text ?? (draft ? 'Open the filled form to review it, then ask to submit it.' : 'Open the filled form to review and submit it on the website.')
     return { status: 'Draft ready' as const, text: note, tabId, retryable: false }
   }
@@ -317,6 +319,7 @@ async function runJob(id: string, job: Job, media: Media[], signal: AbortSignal,
       : await chrome.tabs.create({ url: job.destination.url, active: false })
     if (!tab?.id) throw new Error('Chrome could not open the website.')
     tabId = tab.id
+    registerManagedTab(id, tabId, { origin, preserveIfActive: true })
     emitStatus('Navigating to the target website...', tabId)
     let url: string
     try { url = await waitForApprovedPage(tabId, job.destination.url) }
@@ -374,6 +377,7 @@ async function runJob(id: string, job: Job, media: Media[], signal: AbortSignal,
       const review = plan.question || (invalid.length ? 'Needs input: ' + invalid.join(', ') : '')
       if (review) {
         await save({ status: 'Review Required', applied: hasFilled, issues: [review], assistantRunning: false })
+        if (tabId !== undefined) unregisterManagedTab(id, tabId)
         emitStatus('Operation completed.', tabId, 'completed')
         return { status: 'Needs review' as const, text: review, tabId, retryable: false }
       }
@@ -420,6 +424,7 @@ async function runJob(id: string, job: Job, media: Media[], signal: AbortSignal,
     emitStatus(signal.aborted ? 'Operation cancelled.' : 'Form submission failed.', tabId, signal.aborted ? 'cancelled' : 'failed')
     const status = needsSignIn ? 'Sign-in required' as const : needsReview ? 'Needs review' as const
       : signal.aborted ? 'Stopped' as const : 'Failed' as const
+    if (tabId !== undefined && (needsSignIn || needsReview)) unregisterManagedTab(id, tabId)
     return { status, text, tabId, retryable: !needsSignIn && !submitted && !advancedForm }
   }
 }

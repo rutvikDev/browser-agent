@@ -1,4 +1,5 @@
 import { waitForApprovedPage } from '../navigation'
+import { registerManagedTab } from './managedTabs'
 import { attachTemplatePhotos, type AttachPhotoResult, type ModelPhotos } from './templatePhotos'
 import { mapTemplateFields, type SavedTemplateField, type TemplateControl, type TemplateWrite } from './templateFieldMapping'
 import { postingCityKey, type PostingCity, type PostingCityOptions } from './postingCities'
@@ -658,21 +659,27 @@ export async function readModelTemplateSource(templates: ExistingTemplate[], mod
   const modelName = model.name.split(/\s+from\s+/i)[0].trim()
   const name = reference.title.toLowerCase().includes(modelName.toLowerCase()) ? modelName : modelName.split(/\s+/)[0] ?? modelName
   const tabId = await openTemplatePage(edit, false)
-  const { draft, sourceBody } = await navigator.locks.request(templateEditorLock, async () => {
-    await chrome.tabs.update(tabId, { active: true })
-    onStatus?.('Loading profile information...')
-    let draft = await readSourceDraft(tabId, reference.title)
-    let sourceBody = templateBody(draft.fields)
-    const deadline = Date.now() + 5000
-    while (!sourceBody?.value.trim() && Date.now() < deadline) {
-      await new Promise(resolve => setTimeout(resolve, 350))
-      draft = await readSourceDraft(tabId, reference.title)
-      sourceBody = templateBody(draft.fields)
-    }
-    if (!sourceBody) throw new Error('Could not identify a single reference post body.')
-    return { draft, sourceBody }
-  })
-  return { tabId, name, draft, bodyKey: sourceBody.key, referenceBody: readReferenceBody(sourceBody.value) }
+  registerManagedTab('template-source:' + tabId, tabId, { origin })
+  try {
+    const { draft, sourceBody } = await navigator.locks.request(templateEditorLock, async () => {
+      await chrome.tabs.update(tabId, { active: true })
+      onStatus?.('Loading profile information...')
+      let draft = await readSourceDraft(tabId, reference.title)
+      let sourceBody = templateBody(draft.fields)
+      const deadline = Date.now() + 5000
+      while (!sourceBody?.value.trim() && Date.now() < deadline) {
+        await new Promise(resolve => setTimeout(resolve, 350))
+        draft = await readSourceDraft(tabId, reference.title)
+        sourceBody = templateBody(draft.fields)
+      }
+      if (!sourceBody) throw new Error('Could not identify a single reference post body.')
+      return { draft, sourceBody }
+    })
+    return { tabId, name, draft, bodyKey: sourceBody.key, referenceBody: readReferenceBody(sourceBody.value) }
+  } catch (error) {
+    await chrome.tabs.remove(tabId).catch(() => undefined)
+    throw error
+  }
 }
 
 export function formatPhotoAttachmentStatus(name: string, selection: ModelPhotos, result?: AttachPhotoResult) {
@@ -715,75 +722,80 @@ export async function prepareModelTemplate(source: ModelTemplateSource,
   openings.reserve(openingPattern)
   if (modelScheduleDate(schedule.timezone) !== schedule.date) throw new Error('The scheduled day changed before the draft was ready.')
   const draftTab = await openTemplatePage(createUrl, false)
-  const { controls, locationKey, selected } = await navigator.locks.request(templateEditorLock, async () => {
-    await chrome.tabs.update(draftTab, { active: true })
-    const postingCity = await inspect(draftTab, { mode: 'location', category: draft.category, cities: geography.cities })
-    const selected = postingCity.postingCities ?? []
-    if (!selected.some(value => postingCityKey(value) === postingCityKey(city))) {
-      throw new Error('Skipthegames did not confirm ' + city + ' as the primary posting location.')
-    }
-    const selectedKeys = new Set(selected.map(postingCityKey))
-    const missing = geography.cities.filter(place => !selectedKeys.has(postingCityKey(place.city)))
-    if (missing.length) throw new Error('Skipthegames did not confirm these verified posting cities: ' + missing.map(place => place.city).join(', ') + '.')
-    const inspection = await inspect(draftTab, { mode: 'inspect' })
-    if (!inspection.controls) throw new Error('Could not read the new form controls.')
-    const expectedChoices = inspection.controls.filter(field => field.type === 'checkbox' || field.type === 'radio').length
-    const enoughSourceFields = () => draft.fields.filter(field => field.checked !== undefined).length >= Math.ceil(expectedChoices * .8)
-    if (!enoughSourceFields()) {
-      await chrome.tabs.update(sourceTab, { active: true })
-      const deadline = Date.now() + 12000
-      while (!enoughSourceFields() && Date.now() < deadline) {
-        await new Promise(resolve => setTimeout(resolve, 400))
-        draft = await readSourceDraft(sourceTab, source.draft.title)
+  try {
+    const { controls, locationKey, selected } = await navigator.locks.request(templateEditorLock, async () => {
+      await chrome.tabs.update(draftTab, { active: true })
+      const postingCity = await inspect(draftTab, { mode: 'location', category: draft.category, cities: geography.cities })
+      const selected = postingCity.postingCities ?? []
+      if (!selected.some(value => postingCityKey(value) === postingCityKey(city))) {
+        throw new Error('Skipthegames did not confirm ' + city + ' as the primary posting location.')
       }
+      const selectedKeys = new Set(selected.map(postingCityKey))
+      const missing = geography.cities.filter(place => !selectedKeys.has(postingCityKey(place.city)))
+      if (missing.length) throw new Error('Skipthegames did not confirm these verified posting cities: ' + missing.map(place => place.city).join(', ') + '.')
+      const inspection = await inspect(draftTab, { mode: 'inspect' })
+      if (!inspection.controls) throw new Error('Could not read the new form controls.')
+      const expectedChoices = inspection.controls.filter(field => field.type === 'checkbox' || field.type === 'radio').length
+      const enoughSourceFields = () => draft.fields.filter(field => field.checked !== undefined).length >= Math.ceil(expectedChoices * .8)
       if (!enoughSourceFields()) {
-        throw new Error('The source editor exposed only ' + draft.fields.length + ' fields for a draft with ' + inspection.controls.length + ' controls.')
+        await chrome.tabs.update(sourceTab, { active: true })
+        const deadline = Date.now() + 12000
+        while (!enoughSourceFields() && Date.now() < deadline) {
+          await new Promise(resolve => setTimeout(resolve, 400))
+          draft = await readSourceDraft(sourceTab, source.draft.title)
+        }
+        if (!enoughSourceFields()) {
+          throw new Error('The source editor exposed only ' + draft.fields.length + ' fields for a draft with ' + inspection.controls.length + ' controls.')
+        }
       }
-    }
-    return { controls: inspection.controls, locationKey: inspection.locationKey, selected }
-  })
-  const draftBody = templateBody(controls)
-  if (!draftBody) throw new Error('Could not identify a single destination post body.')
-  const otherFields = draft.fields.filter(field => field.key !== source.bodyKey)
-  if (!locationKey) throw new Error('Could not identify a single “Your location” field for ' + city + '.')
-  const plan = await mapTemplateFields(otherFields.filter(field => field.key !== draft.locationKey),
-    controls.filter(field => field.key !== draftBody.key && field.key !== locationKey))
-  plan.writes.push({ key: locationKey, value: city, label: 'Your location' })
-  const fill = await navigator.locks.request(templateEditorLock, async () => {
-    await chrome.tabs.update(draftTab, { active: true })
-    const [res] = await chrome.scripting.executeScript({
-      target: { tabId: draftTab }, world: 'MAIN', func: templateForm,
-      args: [{ mode: 'fill', fields: plan.writes, category: draft.category, title: copy.title,
-        body: { key: draftBody.key, text: copy.body, html: postingBodyHtml(copy.body) } }],
+      return { controls: inspection.controls, locationKey: inspection.locationKey, selected }
     })
-    if (!res?.result || res.result.error) throw new Error(res?.result?.error || 'Could not fill the new template.')
-    await inspect(draftTab, { mode: 'verifyLocation', title: copy.title, city, cities: geography.cities.map(place => place.city) })
-    return res.result
-  })
-  if (selection.photos.length) onStatus?.('Uploading selected photos...')
-  const photoResult = selection.photos.length
-    ? await attachTemplatePhotos(draftTab, selection.photos).catch(() => ({ attached: 0, attachFailed: selection.photos.length, skippedNoSlot: 0 }))
-    : { attached: 0, attachFailed: 0, skippedNoSlot: 0 }
-  const photoStatus = formatPhotoAttachmentStatus(name, selection, photoResult)
-  const photoBadge = photoStatus.trim()
-  const photoError = selection.libraryError
-    ? selection.libraryError
-    : selection.photos.length && (photoResult.attached === 0 || photoResult.attachFailed > 0)
-      ? photoBadge
-      : undefined
-  const location = ' Set ' + selected.length + ' of ' + limit + ' posting locations.' +
-    (selected.length < limit ? ' Review the remaining posting locations.' : '')
-  const issues = [...new Set([...plan.unresolved, ...(fill.needsReview ?? [])])]
-  const fields = ' Mapped ' + plan.writes.length + ' of ' + otherFields.length + ' other source fields.' +
-    (issues.length ? ' Review these fields: ' + issues.join(', ') + '.' : ' Verified all mapped values.')
-  const ai = plan.aiError ? ' Ollama could not review uncertain fields: ' + plan.aiError : plan.aiMatches ? ' Ollama matched ' + plan.aiMatches + ' additional fields.' : ''
-  const openingReview = copy.openingNeedsReview ? ' Review the opening. Its wording is similar to another draft in this batch.' : ''
-  const copyStatus = copy.protectedSource
-    ? 'Preserved the original rates, contacts, links, and body without adding an extra header.'
-    : 'Reviewed the body without adding an extra header.'
-  const cities = geography.cities.map(place => ({ ...place, added: true }))
-  return { tabId: draftTab, city, cities, photoBadge, photoError, openingPattern,
-    copy: { sourceTitle: draft.title, sourceBody: referenceBody, title: copy.title, body: copy.body },
-    message: photoError ?? (copyStatus + location + fields + ai +
-    (geography.note ? ' ' + geography.note : '') + openingReview + photoStatus) }
+    const draftBody = templateBody(controls)
+    if (!draftBody) throw new Error('Could not identify a single destination post body.')
+    const otherFields = draft.fields.filter(field => field.key !== source.bodyKey)
+    if (!locationKey) throw new Error('Could not identify a single “Your location” field for ' + city + '.')
+    const plan = await mapTemplateFields(otherFields.filter(field => field.key !== draft.locationKey),
+      controls.filter(field => field.key !== draftBody.key && field.key !== locationKey))
+    plan.writes.push({ key: locationKey, value: city, label: 'Your location' })
+    const fill = await navigator.locks.request(templateEditorLock, async () => {
+      await chrome.tabs.update(draftTab, { active: true })
+      const [res] = await chrome.scripting.executeScript({
+        target: { tabId: draftTab }, world: 'MAIN', func: templateForm,
+        args: [{ mode: 'fill', fields: plan.writes, category: draft.category, title: copy.title,
+          body: { key: draftBody.key, text: copy.body, html: postingBodyHtml(copy.body) } }],
+      })
+      if (!res?.result || res.result.error) throw new Error(res?.result?.error || 'Could not fill the new template.')
+      await inspect(draftTab, { mode: 'verifyLocation', title: copy.title, city, cities: geography.cities.map(place => place.city) })
+      return res.result
+    })
+    if (selection.photos.length) onStatus?.('Uploading selected photos...')
+    const photoResult = selection.photos.length
+      ? await attachTemplatePhotos(draftTab, selection.photos).catch(() => ({ attached: 0, attachFailed: selection.photos.length, skippedNoSlot: 0 }))
+      : { attached: 0, attachFailed: 0, skippedNoSlot: 0 }
+    const photoStatus = formatPhotoAttachmentStatus(name, selection, photoResult)
+    const photoBadge = photoStatus.trim()
+    const photoError = selection.libraryError
+      ? selection.libraryError
+      : selection.photos.length && (photoResult.attached === 0 || photoResult.attachFailed > 0)
+        ? photoBadge
+        : undefined
+    const location = ' Set ' + selected.length + ' of ' + limit + ' posting locations.' +
+      (selected.length < limit ? ' Review the remaining posting locations.' : '')
+    const issues = [...new Set([...plan.unresolved, ...(fill.needsReview ?? [])])]
+    const fields = ' Mapped ' + plan.writes.length + ' of ' + otherFields.length + ' other source fields.' +
+      (issues.length ? ' Review these fields: ' + issues.join(', ') + '.' : ' Verified all mapped values.')
+    const ai = plan.aiError ? ' Ollama could not review uncertain fields: ' + plan.aiError : plan.aiMatches ? ' Ollama matched ' + plan.aiMatches + ' additional fields.' : ''
+    const openingReview = copy.openingNeedsReview ? ' Review the opening. Its wording is similar to another draft in this batch.' : ''
+    const copyStatus = copy.protectedSource
+      ? 'Preserved the original rates, contacts, links, and body without adding an extra header.'
+      : 'Reviewed the body without adding an extra header.'
+    const cities = geography.cities.map(place => ({ ...place, added: true }))
+    return { tabId: draftTab, city, cities, photoBadge, photoError, openingPattern,
+      copy: { sourceTitle: draft.title, sourceBody: referenceBody, title: copy.title, body: copy.body },
+      message: photoError ?? (copyStatus + location + fields + ai +
+      (geography.note ? ' ' + geography.note : '') + openingReview + photoStatus) }
+  } catch (error) {
+    await chrome.tabs.remove(draftTab).catch(() => undefined)
+    throw error
+  }
 }

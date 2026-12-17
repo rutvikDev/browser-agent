@@ -79,12 +79,12 @@ export function PostScheduler({
     }
     publish('Checking scheduled slots...')
     try {
-      const result = await scanAllTemplates({ tabId: scanTabId, focusTab: false, onStatus: message => publish(message) })
+      const result = await scanAllTemplates({ tabId: scanTabId, focusTab: false, closeTab: true, onStatus: message => publish(message) })
       const nextState = await updatePostScheduleState(current => ({
         ...current,
         entries: result.entries,
         scannedAt: result.scannedAt,
-        scanTabId: result.tabId,
+        scanTabId: result.createdTab ? undefined : result.tabId,
       }))
       applySavedState(nextState)
       const neverCount = result.entries.filter(item => item.neverPosted).length
@@ -124,6 +124,7 @@ export function PostScheduler({
         onStatus: message => publish(message),
       })
       const primaryTabId = result.tabs[0]?.tabId
+      const closedTabIds = new Set(result.closedTabs ?? [])
       const runKey = templateRunKey(entry)
       const record: ScheduledRecord = {
         scheduledAt: new Date().toISOString(),
@@ -136,7 +137,9 @@ export function PostScheduler({
         entries: entries.length ? entries : current.entries,
         scannedAt: scannedAt ?? current.scannedAt,
         scanTabId: scanTabId ?? current.scanTabId,
-        scheduleTabId: primaryTabId ?? current.scheduleTabId,
+        scheduleTabId: primaryTabId !== undefined && !closedTabIds.has(primaryTabId)
+          ? primaryTabId
+          : (current.scheduleTabId !== undefined && !closedTabIds.has(current.scheduleTabId) ? current.scheduleTabId : undefined),
         scheduledRecords: {
           ...(current.scheduledRecords ?? {}),
           [runKey]: record,

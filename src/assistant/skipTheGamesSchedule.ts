@@ -1,4 +1,5 @@
 import { SignInRequired, waitForApprovedPage } from '../navigation'
+import { closeManagedTab, closeManagedTabs, registerManagedTab, unregisterManagedTab } from './managedTabs'
 import {
   ALL_TEMPLATES_URL,
   DEFAULT_SCHEDULE_TABS,
@@ -46,6 +47,7 @@ export type ScanTemplatesResult = {
   tabId: number
   entries: TemplateScheduleEntry[]
   scannedAt: string
+  createdTab?: boolean
 }
 
 function emptyPostScheduleState(): PostScheduleState {
@@ -95,8 +97,14 @@ export async function ensureSkipthegamesPermission(): Promise<void> {
   throw new Error('Chrome needs site access for skipthegames.com to scan templates and open schedule pages.')
 }
 
-async function openTemplatesTab(preferredTabId?: number, active = false, onStatus?: (message: string) => void): Promise<number> {
+async function openTemplatesTab(
+  preferredTabId?: number,
+  active = false,
+  onStatus?: (message: string) => void,
+  operationId?: string,
+): Promise<{ tabId: number; created: boolean }> {
   let tabId = preferredTabId
+  let createdTab = false
   if (tabId !== undefined) {
     const existing = await chrome.tabs.get(tabId).catch(() => undefined)
     if (!existing) tabId = undefined
@@ -110,6 +118,10 @@ async function openTemplatesTab(preferredTabId?: number, active = false, onStatu
     const created = await chrome.tabs.create({ url: ALL_TEMPLATES_URL, active })
     if (created.id === undefined) throw new Error('Could not open a Chrome tab for Skipthegames.')
     tabId = created.id
+    createdTab = true
+    if (operationId) {
+      registerManagedTab(operationId, tabId, { origin: SKIPTHEGAMES_ORIGIN })
+    }
   }
   try {
     onStatus?.('Navigating to the target website...')
@@ -117,11 +129,12 @@ async function openTemplatesTab(preferredTabId?: number, active = false, onStatu
     await waitForApprovedPage(tabId, ALL_TEMPLATES_URL, (expected, actual) => isAllTemplatesUrl(actual, expected))
   } catch (error) {
     if (error instanceof SignInRequired) {
+      if (operationId && createdTab) unregisterManagedTab(operationId, tabId)
       await chrome.tabs.update(tabId, { active: true }).catch(() => undefined)
     }
     throw error
   }
-  return tabId
+  return { tabId, created: createdTab }
 }
 
 function extractAllTemplatesInTab(): { error?: string; entries?: TemplateScheduleEntry[] } {
@@ -305,21 +318,31 @@ async function waitForRedirectedSchedulePage(tabId: number, previousUrl: string)
   }
 }
 
-export async function scanAllTemplates(options: { tabId?: number; focusTab?: boolean; onStatus?: (message: string) => void } = {}): Promise<ScanTemplatesResult> {
+export async function scanAllTemplates(options: { tabId?: number; focusTab?: boolean; closeTab?: boolean; onStatus?: (message: string) => void } = {}): Promise<ScanTemplatesResult> {
   await ensureSkipthegamesPermission()
-  const tabId = await openTemplatesTab(options.tabId, options.focusTab ?? false, options.onStatus)
-  options.onStatus?.('Loading saved template...')
-  const [result] = await chrome.scripting.executeScript({
-    target: { tabId },
-    func: extractAllTemplatesInTab,
-  })
-  const payload = result?.result
-  if (!payload) throw new Error('Could not read the templates list from Skipthegames.')
-  if (payload.error) throw new Error(payload.error)
-  return {
-    tabId,
-    entries: payload.entries ?? [],
-    scannedAt: new Date().toISOString(),
+  const scanOpId = `scan-templates:${crypto.randomUUID()}`
+  const { tabId, created } = await openTemplatesTab(options.tabId, options.focusTab ?? false, options.onStatus, scanOpId)
+  try {
+    options.onStatus?.('Loading saved template...')
+    const [result] = await chrome.scripting.executeScript({
+      target: { tabId },
+      func: extractAllTemplatesInTab,
+    })
+    const payload = result?.result
+    if (!payload) throw new Error('Could not read the templates list from Skipthegames.')
+    if (payload.error) throw new Error(payload.error)
+    return {
+      tabId,
+      entries: payload.entries ?? [],
+      scannedAt: new Date().toISOString(),
+      createdTab: created,
+    }
+  } finally {
+    if (created && options.closeTab) {
+      await closeManagedTabs(scanOpId, { preserveIfActive: true })
+    } else if (created) {
+      unregisterManagedTab(scanOpId, tabId)
+    }
   }
 }
 
@@ -644,11 +667,15 @@ async function openSchedulePageInNewTab(
   entry: TemplateScheduleEntry,
   active: boolean,
   onStatus?: (message: string) => void,
+  operationId?: string,
 ): Promise<{ tabId: number; url: string }> {
   if (entry.scheduleUrl && !isAllTemplatesUrl(entry.scheduleUrl)) {
     onStatus?.('Opening the required browser tab...')
     const tab = await chrome.tabs.create({ url: entry.scheduleUrl, active })
     if (tab.id === undefined) throw new Error('Could not open a Chrome tab for Skipthegames.')
+    if (operationId) {
+      registerManagedTab(operationId, tab.id, { origin: SKIPTHEGAMES_ORIGIN })
+    }
     onStatus?.('Navigating to the target website...')
     onStatus?.('Checking login status...')
     const loadedUrl = await waitForApprovedPage(tab.id, entry.scheduleUrl, (_expected, actual) => {
@@ -660,6 +687,7 @@ async function openSchedulePageInNewTab(
       }
     }).catch(async error => {
       if (error instanceof SignInRequired) {
+        if (operationId) unregisterManagedTab(operationId, tab.id!)
         await chrome.tabs.update(tab.id!, { active: true }).catch(() => undefined)
       }
       throw error
@@ -667,7 +695,7 @@ async function openSchedulePageInNewTab(
     return { tabId: tab.id, url: loadedUrl }
   }
 
-  const tabId = await openTemplatesTab(undefined, active, onStatus)
+  const { tabId } = await openTemplatesTab(undefined, active, onStatus, operationId)
   const beforeTab = await chrome.tabs.get(tabId)
   const previousUrl = beforeTab.url ?? ALL_TEMPLATES_URL
   onStatus?.('Loading saved template...')
@@ -746,6 +774,7 @@ export async function openScheduleBatchForTemplate(
   totalSlots: number
   totalTimesFilled: number
   totalPublished: number
+  closedTabs?: number[]
 }> {
   await ensureSkipthegamesPermission()
   const tabCount = options.tabCount ?? DEFAULT_SCHEDULE_TABS
@@ -753,6 +782,7 @@ export async function openScheduleBatchForTemplate(
   const focusFirstTab = options.focusFirstTab ?? true
   const autoPublish = options.autoPublish ?? true
   const batches = buildPostingTimeBatches(tabCount, slotsPerTab)
+  const batchOpId = `schedule-batch:${entry.id ?? entry.title}:${crypto.randomUUID()}`
   let lastStatus = ''
   const emitStatus = (message: string) => {
     if (message === lastStatus) return
@@ -762,7 +792,7 @@ export async function openScheduleBatchForTemplate(
 
   emitStatus('Initializing scheduled posting...')
   const runBatch = async (times: string[], index: number): Promise<ScheduleTabOutcome> => {
-    const opened = await openSchedulePageInNewTab(entry, focusFirstTab && index === 0, emitStatus)
+    const opened = await openSchedulePageInNewTab(entry, !autoPublish && focusFirstTab && index === 0, emitStatus, batchOpId)
     emitStatus('Preparing posting information...')
     const pipeline = await runPipelineInTab(opened.tabId, times, autoPublish)
     if (pipeline.published) {
@@ -783,18 +813,32 @@ export async function openScheduleBatchForTemplate(
     }
   }
 
-  let tabs: ScheduleTabOutcome[]
-  if (entry.scheduleUrl && !isAllTemplatesUrl(entry.scheduleUrl)) {
-    tabs = await Promise.all(batches.map((times, index) => runBatch(times, index)))
-  } else {
-    tabs = []
-    for (let index = 0; index < batches.length; index++) {
-      if (index > 0) emitStatus('Moving to the next scheduled slot...')
-      tabs.push(await runBatch(batches[index], index))
+  let tabs: ScheduleTabOutcome[] = []
+  let completedCleanly = false
+  let closedTabs: number[] = []
+  try {
+    if (entry.scheduleUrl && !isAllTemplatesUrl(entry.scheduleUrl)) {
+      tabs = await Promise.all(batches.map((times, index) => runBatch(times, index)))
+    } else {
+      tabs = []
+      for (let index = 0; index < batches.length; index++) {
+        if (index > 0) emitStatus('Moving to the next scheduled slot...')
+        tabs.push(await runBatch(batches[index], index))
+      }
+    }
+    completedCleanly = true
+  } finally {
+    if (autoPublish || !completedCleanly) {
+      const cleanup = await closeManagedTabs(batchOpId)
+      closedTabs = cleanup.closed
+    } else {
+      for (const tab of tabs) {
+        unregisterManagedTab(batchOpId, tab.tabId)
+      }
     }
   }
 
-  if (focusFirstTab && tabs[0]) {
+  if (!autoPublish && focusFirstTab && tabs[0]) {
     await chrome.tabs.update(tabs[0].tabId, { active: true }).catch(() => undefined)
   }
 
@@ -803,6 +847,7 @@ export async function openScheduleBatchForTemplate(
     totalSlots: tabs.reduce((sum, tab) => sum + tab.slotsCount, 0),
     totalTimesFilled: tabs.reduce((sum, tab) => sum + tab.timesFilled, 0),
     totalPublished: tabs.filter(tab => tab.published).length,
+    closedTabs,
   }
 }
 
@@ -813,7 +858,7 @@ export async function openScheduleForTemplate(
   await ensureSkipthegamesPermission()
   const focusTab = options.focusTab ?? true
   const targetSlots = options.targetSlots ?? MAX_SCHEDULE_SLOTS
-  const tabId = await openTemplatesTab(options.tabId, focusTab)
+  const { tabId } = await openTemplatesTab(options.tabId, focusTab)
   const beforeTab = await chrome.tabs.get(tabId)
   const previousUrl = beforeTab.url ?? ALL_TEMPLATES_URL
 
@@ -954,33 +999,42 @@ export async function scheduleSavedTemplate(
   if (pending) return pending
 
   const work = (async (): Promise<ScheduleSavedTemplateResult> => {
-    const outcome = await openScheduleBatchForTemplate(entry, {
-      tabCount: options.tabCount ?? DEFAULT_SCHEDULE_TABS,
-      slotsPerTab: options.slotsPerTab ?? MAX_SCHEDULE_SLOTS,
-      focusFirstTab: options.focusFirstTab ?? false,
-      autoPublish: options.autoPublish ?? true,
-      onStatus: options.onStatus,
-    })
-    const primaryTabId = outcome.tabs[0]?.tabId
-    const nextRecord: ScheduledRecord = {
-      scheduledAt: new Date().toISOString(),
-      tabs: outcome.tabs.length,
-      slots: outcome.totalSlots,
-      published: outcome.totalPublished,
-    }
-    const nextState = await updatePostScheduleState(current => ({
-      ...current,
-      entries: current.entries.length ? current.entries : scan.entries,
-      scannedAt: current.scannedAt ?? scan.scannedAt,
-      scanTabId: current.scanTabId ?? scan.tabId,
-      scheduleTabId: primaryTabId ?? current.scheduleTabId,
-      scheduledRecords: {
-        ...(current.scheduledRecords ?? {}),
-        [runKey]: nextRecord,
-      },
-    }))
+    try {
+      const outcome = await openScheduleBatchForTemplate(entry, {
+        tabCount: options.tabCount ?? DEFAULT_SCHEDULE_TABS,
+        slotsPerTab: options.slotsPerTab ?? MAX_SCHEDULE_SLOTS,
+        focusFirstTab: options.focusFirstTab ?? false,
+        autoPublish: options.autoPublish ?? true,
+        onStatus: options.onStatus,
+      })
+      const primaryTabId = outcome.tabs[0]?.tabId
+      const closedTabIds = new Set(outcome.closedTabs ?? [])
+      const nextRecord: ScheduledRecord = {
+        scheduledAt: new Date().toISOString(),
+        tabs: outcome.tabs.length,
+        slots: outcome.totalSlots,
+        published: outcome.totalPublished,
+      }
+      const nextState = await updatePostScheduleState(current => ({
+        ...current,
+        entries: current.entries.length ? current.entries : scan.entries,
+        scannedAt: current.scannedAt ?? scan.scannedAt,
+        scanTabId: scan.createdTab ? undefined : (current.scanTabId ?? scan.tabId),
+        scheduleTabId: primaryTabId !== undefined && !closedTabIds.has(primaryTabId)
+          ? primaryTabId
+          : (current.scheduleTabId !== undefined && !closedTabIds.has(current.scheduleTabId) ? current.scheduleTabId : undefined),
+        scheduledRecords: {
+          ...(current.scheduledRecords ?? {}),
+          [runKey]: nextRecord,
+        },
+      }))
 
-    return { entry, scan, state: nextState, outcome, skippedAlreadyScheduled: false }
+      return { entry, scan, state: nextState, outcome, skippedAlreadyScheduled: false }
+    } finally {
+      if (scan.createdTab && scan.tabId) {
+        await closeManagedTab('scan-templates:' + scan.tabId, scan.tabId, { origin: SKIPTHEGAMES_ORIGIN, preserveIfActive: true })
+      }
+    }
   })().finally(() => {
     inFlightScheduleRuns.delete(runKey)
   })

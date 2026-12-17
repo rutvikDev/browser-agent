@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { publishExecutionStatus, type ExecutionPhase } from './executionStatus'
+import { closeManagedTab, closeManagedTabs, registerManagedTab } from './managedTabs'
 import { CalendarDays, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock3, Database, MapPin } from 'lucide-react'
 import { clearAllExtensionStorage, errorMessage, hostPermission, storageResetEpoch } from '../data'
 import { modelPhotoFolderStore } from '../media'
@@ -110,6 +111,11 @@ async function reconcileTemplateSaves(date: string) {
     }
     if (confirmed.size) {
       await updateTemplateSaves(date, entries => entries.map(save => confirmed.get(save.key) ?? save))
+      for (const save of confirmed.values()) {
+        if (save.confirmationTabId !== undefined) {
+          void closeManagedTab(save.key, save.confirmationTabId, { origin: 'https://skipthegames.com' })
+        }
+      }
     }
     return [...confirmed.values()]
   })
@@ -499,6 +505,9 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
                 publishTemplate(entry.key, entry.number, message)
                 update({ ...entry, message })
               })
+              if (result.tabId !== undefined) {
+                registerManagedTab(entry.key, result.tabId, { origin: 'https://skipthegames.com' })
+              }
               const cities = [...result.cities, ...unavailable.map(place => ({ ...place, added: false, unavailable: true }))]
               const run: TemplateRun = {
                 ...entry,
@@ -521,6 +530,7 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
               update({ ...entry, error: true, message: errorMessage(reason) })
             }
           }
+          try {
           const entry = { model: job.model.name, city: job.city }
           if (editable.has(job.firstKey) || editable.has(job.secondKey)) {
             setStages([job.firstKey], 'Preparing selected photos...')
@@ -642,6 +652,14 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
             return
           }
           await prepare({ ...entry, key: job.secondKey, city: secondCity, number: 2 }, { ...plan, cities: second }, existingFirst ? plan.unavailable : undefined)
+          } finally {
+            if (source) {
+              const resolvedSource = await source.catch(() => undefined)
+              if (resolvedSource?.tabId !== undefined) {
+                await closeManagedTab('template-source:' + resolvedSource.tabId, resolvedSource.tabId, { origin: 'https://skipthegames.com' })
+              }
+            }
+          }
         }
         async function finalize(run: TemplateRun) {
           const { key, tabId, model, city, number, cities, openingPattern, copy, previousIds, photoBadge, photoFingerprints } = run
@@ -665,7 +683,8 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
             if (savedId !== undefined) {
               const confirmed = { ...save, savedId }
               await writeSave(key, confirmed)
-              const savedRun = templateSaveResult(confirmed, run)
+              await closeManagedTabs(key)
+              const savedRun = templateSaveResult(confirmed, { ...run, tabId: undefined })
               kept.set(key, savedRun)
               update(savedRun)
               publishTemplate(key, number, 'Template preparation completed.', 'completed')
@@ -677,7 +696,8 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
             publishTemplate(key, number, 'Template preparation completed.', 'completed')
             return pendingRun
           } catch (reason) {
-            const fallback = saves.has(key) ? templateSaveResult(save, run) : { ...run, error: true, message: errorMessage(reason) }
+            const fallback = saves.has(key) ? templateSaveResult(save, run) : { ...run, tabId: undefined, error: true, message: errorMessage(reason) }
+            if (!saves.has(key)) await closeManagedTabs(key)
             kept.set(key, fallback)
             update(fallback)
             if (fallback.error) publishTemplate(key, number, 'Template preparation failed.', 'failed')
@@ -721,7 +741,8 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
               await createTemplateProofread(run.tabId, run.copy.title, run.city, selectedPostingCities(run))
               return run
             } catch (reason) {
-              const failedRun = { ...run, error: true, message: errorMessage(reason) }
+              await closeManagedTabs(run.key)
+              const failedRun = { ...run, tabId: undefined, error: true, message: errorMessage(reason) }
               kept.set(run.key, failedRun)
               update(failedRun)
               publishTemplate(run.key, run.number, 'Template preparation failed.', 'failed')
@@ -803,7 +824,10 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
         if (savedId !== undefined && save.savedId === undefined) {
           await updateTemplateSaves(date, entries => entries.map(entry => entry.key === save.key ? checked : entry))
         }
-        const result = templateSaveResult(checked, run)
+        if (savedId !== undefined && (save.confirmationTabId ?? run.tabId) !== undefined) {
+          await closeManagedTab(run.key, (save.confirmationTabId ?? run.tabId)!, { origin: 'https://skipthegames.com' })
+        }
+        const result = templateSaveResult(checked, savedId !== undefined ? { ...run, tabId: undefined } : run)
         setTemplateRuns(previous => previous.map(entry => entry.key === run.key ? result : entry))
         if (result.savedId !== undefined) confirmedRun = result
       })
@@ -845,6 +869,7 @@ export function ModelSchedulePreview({ onNotify }: { onNotify?: (message: string
             [legacyHiddenResultsKey]: { date, keys: hidden.keys.filter(hiddenKey => hiddenKey !== key) },
           })
         }
+        await closeManagedTabs(key)
         setTemplateRuns(previous => previous.filter(run => run.key !== key))
       })
     } catch (reason) {

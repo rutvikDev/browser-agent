@@ -7,6 +7,7 @@ import type { Media } from './media'
 import { waitForApprovedPage } from './navigation'
 import { compatibleImages, planImageWrites, suggestImages, templateImages, withStagedImages, type ImageWrite, type TemplateImage } from './attachments'
 import { publishExecutionStatus, type ExecutionPhase } from './assistant/executionStatus'
+import { closeManagedTabs, registerManagedTab, unregisterManagedTab } from './assistant/managedTabs'
 
 export type Run = {
   activity: Activity; site: Website; template: Template; tabId?: number; documentId?: string
@@ -124,6 +125,7 @@ export function Workflow({ websites, templates, media, selected, setSelected, ru
       emit('Navigating to the target website...')
       const tab = await chrome.tabs.create({ url: site.url, active: false })
       if (tab.id === undefined) throw new Error('Chrome did not create a workflow tab.')
+      registerManagedTab(current.activity.id, tab.id, { origin: new URL(site.url).origin, preserveIfActive: true })
       current = { ...current, tabId: tab.id }
       current = { ...current, pageUrl: await waitForApprovedPage(tab.id, site.url) }
       emit('Analyzing the current webpage...')
@@ -143,6 +145,7 @@ export function Workflow({ websites, templates, media, selected, setSelected, ru
       await update(current, { status: 'Review Required', issues: current.fields!.length ? pageIssues(current.fields!, values, plannedImages) : ['No visible form fields found.'] })
       emit('Operation completed.', 'completed')
     } catch (error) {
+      await closeManagedTabs(current.activity.id, { preserveIfActive: true })
       emit('Form submission failed.', 'failed')
       try { await update(current, { status: 'Failed', error: errorMessage(error) }) }
       catch (saveError) { notify(errorMessage(saveError), true) }
@@ -167,6 +170,7 @@ export function Workflow({ websites, templates, media, selected, setSelected, ru
       emit('Operation completed.', 'completed')
       notify(imageCount ? `${imageCount} ${imageCount === 1 ? 'image attached' : 'images attached'}. Review and submit on the website.` : 'Review the website tab and submit there.')
     } catch (error) {
+      await closeManagedTabs(run.activity.id, { preserveIfActive: true })
       emit('Form submission failed.', 'failed')
       const message = errorMessage(error)
       try { await update(run, { error: message, issues }) }
@@ -179,6 +183,11 @@ export function Workflow({ websites, templates, media, selected, setSelected, ru
     setBusy(true)
     try {
       await update(run, { status, issues: run.activity.applied ? run.activity.issues : issues })
+      if (status === 'Cancelled') {
+        await closeManagedTabs(run.activity.id, { preserveIfActive: true })
+      } else if (run.tabId !== undefined) {
+        unregisterManagedTab(run.activity.id, run.tabId)
+      }
       void publishExecutionStatus({
         operationId: run.activity.id,
         workflow: `Form Automation · ${run.template.name}`,

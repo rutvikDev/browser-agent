@@ -11,6 +11,7 @@ import { suggestMessage } from './assistant/suggestions'
 import { generateConversationTitle } from './assistant/conversationTitles'
 import { readWebsite } from './assistant/websiteQuestion'
 import { publishExecutionStatus, type ExecutionPhase } from './assistant/executionStatus'
+import { closeManagedTab } from './assistant/managedTabs'
 
 chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' })
 registerModelScheduleAlarm()
@@ -238,12 +239,12 @@ function submissionStatus() {
   return [...results.values()].join('\n')
 }
 
-async function closeTemporaryTab(row: JobRow) {
+async function closeTemporaryTab(row: JobRow, operationId?: string) {
   if (!row.tabId || row.viewed) return
-  const tab = await chrome.tabs.get(row.tabId).catch(() => undefined)
-  if (!row.viewed && tab?.id && !tab.active && tab.url && new URL(tab.url).origin === new URL(row.job.destination.url).origin) {
-    await chrome.tabs.remove(tab.id).catch(() => undefined)
-  }
+  await closeManagedTab(operationId ?? row.id, row.tabId, {
+    origin: new URL(row.job.destination.url).origin,
+    preserveIfActive: true,
+  })
 }
 
 async function rememberJob(job: Job): Promise<Job> {
@@ -309,7 +310,8 @@ async function runScheduled(name: string) {
       for (let index = 0; index < schedule.jobs.length; index++) {
         const job = schedule.jobs[index]!
         if (index > 0) publishSched('Moving to the next scheduled slot...')
-        const result = await executeJob(crypto.randomUUID(), job, media, new AbortController().signal, message => {
+        const attemptId = crypto.randomUUID()
+        const result = await executeJob(attemptId, job, media, new AbortController().signal, message => {
           publishSched(message)
         })
         schedule.results.push(job.profile.name + ' · ' + job.destination.name + ' — ' + result.text)
@@ -318,8 +320,8 @@ async function runScheduled(name: string) {
           break
         }
         await save()
-        if ('receipt' in result && result.receipt && result.tabId) {
-          await closeTemporaryTab({ id: schedule.id, job, tabId: result.tabId, status: 'Submitted', note: '', retryable: false })
+        if (result.tabId && (result.status === 'Submitted' || result.status === 'Failed' || result.status === 'Stopped')) {
+          await closeTemporaryTab({ id: schedule.id, job, tabId: result.tabId, status: result.status, note: '', retryable: false }, attemptId)
         }
       }
       if (schedule.status === 'running') {
@@ -404,7 +406,9 @@ async function runRows(rows: JobRow[], signal: AbortSignal) {
     appendMessage({ role: 'assistant', content: describe(row), jobId: row.id })
     if (result.status === 'Sign-in required') return
     await persist()
-    if (row.receipt || (row.retryable && result.status !== 'Needs review')) await closeTemporaryTab(row)
+    if (row.receipt || result.status === 'Stopped' || result.status === 'Failed' || (row.retryable && result.status !== 'Needs review')) {
+      await closeTemporaryTab(row, row.attemptId)
+    }
   }
 }
 
