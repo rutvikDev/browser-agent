@@ -113,3 +113,112 @@ test('keeps the verified origin available when Ollama cannot supply a shortlist'
   const plan = await resolvePostingCities('Harrisburg', 'America/New_York')
   assert.deepEqual(plan, { cities: [place('Harrisburg')], origin: { latitude: 40.2, longitude: -76.88 } })
 })
+
+test('resolves Tyson Corners to Tysons Corner, Virginia when Open-Meteo returns no direct plural match', async t => {
+  const searchedNames = []
+  t.mock.method(globalThis, 'fetch', async input => {
+    const url = new URL(input)
+    if (url.pathname === '/api/chat') return new Response(null, { status: 500 })
+    if (url.pathname === '/v1/search') {
+      const name = url.searchParams.get('name') ?? ''
+      searchedNames.push(name)
+      if (name === 'Tysons Corner') {
+        return Response.json({
+          results: [
+            {
+              name: 'Tysons Corner',
+              admin1: 'Virginia',
+              country_code: 'US',
+              feature_code: 'PPL',
+              timezone: 'America/New_York',
+              population: 19627,
+              latitude: 38.91872,
+              longitude: -77.23109,
+            },
+          ],
+        })
+      }
+      return Response.json({ results: [] })
+    }
+    throw new Error('Unexpected fetch: ' + url.href)
+  })
+
+  const plan = await resolvePostingCities('  Tyson   Corners  ', 'America/New_York')
+  assert.deepEqual(plan, {
+    cities: [{ city: 'Tysons Corner', region: 'Virginia', countryCode: 'US' }],
+    origin: { latitude: 38.91872, longitude: -77.23109 },
+  })
+  assert.equal(searchedNames[0], 'Tyson Corners')
+  assert.ok(searchedNames.includes('Tysons Corner'))
+})
+
+test('uses state/region qualifier for ambiguous cities and rejects wrong region or unresolved ambiguity', async t => {
+  t.mock.method(globalThis, 'fetch', async input => {
+    const url = new URL(input)
+    if (url.pathname === '/api/chat') return new Response(null, { status: 500 })
+    if (url.pathname === '/v1/search') {
+      const name = (url.searchParams.get('name') ?? '').toLowerCase()
+      if (name.startsWith('columbia')) {
+        return Response.json({
+          results: [
+            { name: 'Columbia', admin1: 'South Carolina', country_code: 'US', feature_code: 'PPLA', timezone: 'America/New_York', population: 137000, latitude: 34.0, longitude: -81.03 },
+            { name: 'Columbia', admin1: 'Maryland', country_code: 'US', feature_code: 'PPL', timezone: 'America/New_York', population: 104000, latitude: 39.2, longitude: -76.86 },
+          ],
+        })
+      }
+      if (name.startsWith('oakridge')) {
+        return Response.json({
+          results: [
+            { name: 'Oakridge', admin1: 'Virginia', country_code: 'US', feature_code: 'PPL', timezone: 'America/New_York', latitude: 38.8, longitude: -77.1 },
+            { name: 'Oakridge', admin1: 'North Carolina', country_code: 'US', feature_code: 'PPL', timezone: 'America/New_York', latitude: 36.1, longitude: -80.0 },
+          ],
+        })
+      }
+      return Response.json({ results: [] })
+    }
+    throw new Error('Unexpected fetch: ' + url.href)
+  })
+
+  const md = await resolvePostingCities('Columbia (MD)', 'America/New_York')
+  assert.equal(md.cities[0].region, 'Maryland')
+
+  await assert.rejects(
+    resolvePostingCities('Columbia, ZZ', 'America/New_York'),
+    /Could not find "Columbia" in ZZ/i,
+  )
+
+  await assert.rejects(
+    resolvePostingCities('Oakridge', 'America/New_York'),
+    /Multiple locations match "Oakridge"/i,
+  )
+})
+
+test('validates city names, rejects missing cities without invented coordinates, and surfaces API timeouts/errors', async t => {
+  await assert.rejects(resolvePostingCities('   ', 'America/New_York'), /Enter a valid city name/)
+  await assert.rejects(resolvePostingCities('12345', 'America/New_York'), /Enter a valid city name/)
+
+  t.mock.method(globalThis, 'fetch', async input => {
+    const url = new URL(input)
+    if (url.pathname === '/api/chat') return new Response(null, { status: 500 })
+    const name = url.searchParams.get('name') ?? ''
+    if (name.includes('ZeroCoords')) {
+      return Response.json({
+        results: [{ name: 'ZeroCoords', admin1: 'Virginia', country_code: 'US', feature_code: 'PPL', latitude: 0, longitude: 0 }],
+      })
+    }
+    if (name.includes('TimeoutCity')) {
+      const err = new Error('The operation timed out')
+      err.name = 'TimeoutError'
+      throw err
+    }
+    if (name.includes('HttpErrorCity')) {
+      return new Response(null, { status: 503 })
+    }
+    return Response.json({ results: [] })
+  })
+
+  await assert.rejects(resolvePostingCities('Nowhereville', 'America/New_York'), /Could not identify the center of Nowhereville/)
+  await assert.rejects(resolvePostingCities('ZeroCoords', 'America/New_York'), /Could not identify the center of ZeroCoords/)
+  await assert.rejects(resolvePostingCities('TimeoutCity', 'America/New_York'), /City geocoding timed out/)
+  await assert.rejects(resolvePostingCities('HttpErrorCity', 'America/New_York'), /City geocoding returned HTTP 503/)
+})

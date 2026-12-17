@@ -346,3 +346,42 @@ test('ExecutionStatusBar UI is text-only with no progress bars, percentages, or 
   assert.doesNotMatch(barSource, /<progress|role=["']progressbar["']|%/i)
   assert.doesNotMatch(barSource, /strokeDasharray|stroke-dasharray/i)
 })
+
+test('live progress messages are deduplicated in storage subscriptions and appear only in the Progress status bar, not schedule rows', async () => {
+  installMockChrome()
+  let notifications = 0
+  const unsubscribe = subscribeExecutionStatuses(() => {
+    notifications++
+  })
+  await new Promise(resolve => setTimeout(resolve, 15))
+  const baseline = notifications
+
+  await publishExecutionStatus({
+    operationId: 'prep:1',
+    workflow: 'Preparing Template 1',
+    message: 'Uploading selected photos...',
+    phase: 'running',
+  })
+  const afterFirst = notifications
+  assert.ok(afterFirst > baseline)
+
+  // Publishing an identical status must not trigger duplicate UI notifications.
+  await publishExecutionStatus({
+    operationId: 'prep:1',
+    workflow: 'Preparing Template 1',
+    message: 'Uploading selected photos...',
+    phase: 'running',
+  })
+  assert.equal(notifications, afterFirst)
+  unsubscribe()
+
+  const schedulerSource = await readFile(new URL('../src/assistant/Scheduler.tsx', import.meta.url), 'utf8')
+  assert.doesNotMatch(schedulerSource, /jobStages/)
+  assert.doesNotMatch(schedulerSource, /rowPreparing && !run\.error && !run\.pendingSave/)
+  assert.match(schedulerSource, /pairError \? 'Blocked'/)
+
+  const mainSource = await readFile(new URL('../src/main.tsx', import.meta.url), 'utf8')
+  const chatSource = await readFile(new URL('../src/assistant/Chat.tsx', import.meta.url), 'utf8')
+  assert.match(mainSource, /showStatusBar=\{section === ['"]AI Assistant['"]\}/)
+  assert.match(chatSource, /showStatusBar && <ExecutionStatusBar/)
+})

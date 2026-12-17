@@ -163,8 +163,8 @@ export function RouterSettings({ notify }: { notify: (text: string, error?: bool
     </form>}</section>
 }
 
-export function AssistantChat({ openSettings, openChat, sidebar, showSidebarHistory = true, popup = false }: {
-  openSettings: () => void; openChat?: () => void; sidebar?: HTMLElement | null; showSidebarHistory?: boolean; popup?: boolean
+export function AssistantChat({ openSettings, openChat, sidebar, showSidebarHistory = true, popup = false, showStatusBar = popup }: {
+  openSettings: () => void; openChat?: () => void; sidebar?: HTMLElement | null; showSidebarHistory?: boolean; popup?: boolean; showStatusBar?: boolean
 }) {
   const [chat, setChat] = useState<ChatState>(initialChat)
   const [input, setInput] = useState('')
@@ -480,7 +480,7 @@ export function AssistantChat({ openSettings, openChat, sidebar, showSidebarHist
           workflow={currentJob ? `Form Automation · ${currentJob.job.profile.name}` : 'AI Assistant'}
           text={currentJob?.note || (chat.phase === 'running' ? 'Preparing form data...' : 'Understanding your request...')}
         />}
-        <ExecutionStatusBar compact excludeOperationIds={activeChatOpIds} />
+        {showStatusBar && <ExecutionStatusBar compact excludeOperationIds={activeChatOpIds} />}
       </div>
       <form className="chat-compose" onSubmit={send}>
         {error && <p className="notice error" role="alert">{error}</p>}

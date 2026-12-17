@@ -20,6 +20,11 @@ export type ExecutionStatusMessage =
 const STATUS_STORAGE_LOCK = 'execution-status-storage-lock'
 const localCache = new Map<string, ExecutionStatusEntry>()
 const inProcessLocks = new Map<string, Promise<unknown>>()
+let lastPublishedAt = 0
+
+function statusSnapshotSignature(entries: readonly ExecutionStatusEntry[]): string {
+  return entries.map(item => `${item.operationId}\0${item.workflow}\0${item.message}\0${item.phase}\0${item.updatedAt}`).join('\n')
+}
 
 async function withStatusLock<T>(task: () => Promise<T>): Promise<T> {
   if (globalThis.navigator?.locks) {
@@ -98,12 +103,15 @@ export async function publishExecutionStatus(input: {
     return cached
   }
 
+  const updatedAt = input.updatedAt ?? Math.max(Date.now(), lastPublishedAt + 1)
+  lastPublishedAt = Math.max(lastPublishedAt, updatedAt)
+
   const entry: ExecutionStatusEntry = {
     operationId: input.operationId,
     workflow,
     message,
     phase: input.phase,
-    updatedAt: input.updatedAt ?? Date.now(),
+    updatedAt,
   }
   localCache.set(entry.operationId, entry)
 
@@ -153,6 +161,7 @@ export async function clearExecutionStatus(operationId: string): Promise<void> {
 export function subscribeExecutionStatuses(onUpdate: (entries: ExecutionStatusEntry[]) => void): () => void {
   let mounted = true
   let entries: ExecutionStatusEntry[] = []
+  let lastSignature = ''
   let cleanupTimer: ReturnType<typeof setTimeout> | undefined
 
   const scheduleCleanup = (list: ExecutionStatusEntry[]) => {
@@ -168,8 +177,13 @@ export function subscribeExecutionStatuses(onUpdate: (entries: ExecutionStatusEn
     if (nextExpiry !== undefined) {
       cleanupTimer = setTimeout(() => {
         if (!mounted) return
-        entries = pruneExecutionStatuses(entries, Date.now())
-        onUpdate(entries)
+        const next = pruneExecutionStatuses(entries, Date.now())
+        const signature = statusSnapshotSignature(next)
+        entries = next
+        if (signature !== lastSignature) {
+          lastSignature = signature
+          onUpdate(entries)
+        }
         scheduleCleanup(entries)
       }, nextExpiry + 50)
     }
@@ -177,9 +191,13 @@ export function subscribeExecutionStatuses(onUpdate: (entries: ExecutionStatusEn
 
   const commit = (next: ExecutionStatusEntry[]) => {
     if (!mounted) return
-    entries = pruneExecutionStatuses(next, Date.now())
-    onUpdate(entries)
+    const pruned = pruneExecutionStatuses(next, Date.now())
+    const signature = statusSnapshotSignature(pruned)
+    entries = pruned
     scheduleCleanup(entries)
+    if (signature === lastSignature) return
+    lastSignature = signature
+    onUpdate(entries)
   }
 
   const onMessage = (message: unknown) => {

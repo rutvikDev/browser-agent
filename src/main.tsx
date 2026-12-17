@@ -236,7 +236,7 @@ function App() {
         <main ref={main}>
           {section !== "AI Assistant" && <ExecutionStatusBar />}
           <div hidden={section !== "AI Assistant"} className="dashboard-chat">
-            <AssistantChat sidebar={chatSidebar} showSidebarHistory={section === "AI Assistant"} openChat={() => setSection("AI Assistant")} openSettings={() => setSection("Settings")} />
+            <AssistantChat sidebar={chatSidebar} showSidebarHistory={section === "AI Assistant"} showStatusBar={section === "AI Assistant"} openChat={() => setSection("AI Assistant")} openSettings={() => setSection("Settings")} />
           </div>
           {section === "Overview" && (
             <>
