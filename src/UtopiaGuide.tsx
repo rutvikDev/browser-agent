@@ -3,7 +3,6 @@ import { useCallback, useEffect, useState } from "react";
 import { defaultModelScheduleUrl, defaultModelScheduleZone, fetchModelSchedule, modelScheduleSettingsKey, modelsForDate, type ModelScheduleFeed, type ModelScheduleSettings } from "./assistant/modelSchedule";
 import { loadModelPhotos } from "./assistant/templatePhotos";
 import { claimUtopiaRun, readUtopiaSchedule, recordUtopiaRun, saveUtopiaSchedule, takeDueUtopiaRun, utopiaRunStatusKey, utopiaScheduleKey, type UtopiaRunStatus, type UtopiaSchedule } from "./assistant/utopiaSchedule";
-import { Heading } from "./components";
 import { errorMessage, hostPermission } from "./data";
 import { modelPhotoFolderStore } from "./media";
 
@@ -397,7 +396,7 @@ export function UtopiaGuide({ notify }: { notify: (message: string, error?: bool
 
   return (
     <>
-      <Heading title="Utopia Guide" />
+      {/* <Heading title="Utopia Guide" /> */}
       <section className="panel" aria-label="Draft controls">
         <div className="record utopia-toolbar utopia-draft-row" role="group" aria-labelledby="utopia-manual-title">
           <h2 id="utopia-manual-title">Manual run</h2>

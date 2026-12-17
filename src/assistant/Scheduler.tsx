@@ -152,6 +152,7 @@ export function ModelSchedulePreview({ onNotify, active = true }: { onNotify?: (
   const [jobStages, setJobStages] = useState<Record<string, string>>({})
   const [progress, setProgress] = useState<Record<string, string>>({})
   const runningJobsRef = useRef(new Set<string>())
+  const startingPrepareRef = useRef(false)
   const templatesLoadRef = useRef<Promise<{ fresh?: Awaited<ReturnType<typeof loadAccountTemplates>>; templates: Awaited<ReturnType<typeof loadAccountTemplates>> }> | undefined>(undefined)
   const preparingTemplate = Object.keys(runningJobs).length > 0
   const [savingPhotoFolder, setSavingPhotoFolder] = useState(false)
@@ -260,8 +261,36 @@ export function ModelSchedulePreview({ onNotify, active = true }: { onNotify?: (
 
   async function prepareTemplates(targetJobs = templateJobs, workflow = { date, timezone: timeZone, scheduled: false }) {
     const { date, timezone: timeZone } = workflow
-    const jobsToRun = targetJobs.filter(job => !runningJobsRef.current.has(job.firstKey))
-    if (!jobsToRun.length || savingPhotoFolder || checkingSave || removingResult) return
+    const candidateJobs = targetJobs.filter(job => !runningJobsRef.current.has(job.firstKey))
+    if (!candidateJobs.length || startingPrepareRef.current || savingPhotoFolder || checkingSave || removingResult) return
+    startingPrepareRef.current = true
+    let jobsToRun = candidateJobs
+    try {
+      const [savesStorage, postState] = await Promise.all([
+        chrome.storage.local.get(templateSavesKey),
+        readPostScheduleState(),
+      ])
+      const storedSaves = savesStorage[templateSavesKey] as TemplateSaves | undefined
+      const saveMap = new Map((storedSaves?.date === date ? storedSaves.entries : []).map(save => [save.key, save]))
+      const isSavedAndScheduled = (key: string) => {
+        const save = saveMap.get(key)
+        if (!save || save.savedId === undefined) return false
+        return isTemplateFullyScheduled(scheduleRecordForRun(
+          templateSaveResult(save),
+          postState.entries,
+          postState.scheduledRecords ?? {},
+          date,
+          timeZone,
+        ))
+      }
+      jobsToRun = candidateJobs.filter(job =>
+        !runningJobsRef.current.has(job.firstKey) &&
+        !(isSavedAndScheduled(job.firstKey) && isSavedAndScheduled(job.secondKey)),
+      )
+    } finally {
+      startingPrepareRef.current = false
+    }
+    if (!jobsToRun.length) return
     const runKeys = new Set(jobsToRun.map(job => job.firstKey))
     for (const key of runKeys) runningJobsRef.current.add(key)
     setRunningJobs(previous => {
@@ -953,12 +982,16 @@ export function ModelSchedulePreview({ onNotify, active = true }: { onNotify?: (
     const busy = rowPreparing || Boolean(checkingSave || removingResult || schedulingKeys[run.key])
     const details = [run.cities?.length ? `${cityCount} posting ${cityCount === 1 ? 'city' : 'cities'}` : '', run.photoBadge].filter(Boolean).join(' · ')
     return <td role="cell" data-label={`Template ${number}`} className="schedule-template-result" title={details || undefined}>
-      <div className="schedule-template-result-actions">
+      <div className="schedule-template-result-head">
         {run.tabId !== undefined || run.savedId !== undefined ?
           <button type="button" className="link-button" aria-label={`Open Template ${run.number} for ${run.model} in ${run.city}`} onClick={() => openTemplate(run)}>
             {run.city}
           </button> : <strong>{run.city}</strong>}
-        {run.savedId !== undefined && (run.reused || !fullyScheduled) && <span>{run.reused ? 'Reused' : 'Saved'}</span>}
+        {run.savedId !== undefined && (run.reused || !fullyScheduled) && (run.reused
+          ? <span className="template-reused-badge" data-tooltip="Reused existing template" aria-label="Reused existing template" tabIndex={0}>R</span>
+          : <span>Saved</span>)}
+      </div>
+      <div className="schedule-template-result-actions">
         {scheduleRecord && <span className={fullyScheduled ? 'post-status-scheduled' : 'post-status-partial'}>
           <CheckCircle2 size={13} aria-hidden="true" />
           {fullyScheduled ? `Scheduled (${scheduleRecord.slots} slots)` : `Partial (${scheduleRecord.published}/${scheduleRecord.tabs})`}
@@ -980,10 +1013,7 @@ export function ModelSchedulePreview({ onNotify, active = true }: { onNotify?: (
 
   return <>
     <header className="schedules-heading">
-      <div>
-        <h1>Schedules</h1>
-        <p><time dateTime={date}>{displayDate}</time><span aria-hidden="true">•</span>{timeZone.replaceAll('_', ' ')}</p>
-      </div>
+      <p><time dateTime={date}>{displayDate}</time><span aria-hidden="true">•</span>{timeZone.replaceAll('_', ' ')}</p>
       <div className="schedule-date-controls" role="group" aria-label="Schedule date">
         <button type="button" className="button secondary small" disabled={clearingStorage || preparingTemplate}
           onClick={() => void clearAllStorage()}>{clearingStorage ? 'Clearing…' : 'Clear storage'}</button>
@@ -1007,7 +1037,13 @@ export function ModelSchedulePreview({ onNotify, active = true }: { onNotify?: (
       <section className="panel schedule-models" aria-labelledby="schedule-models-title">
         <div className="panel-head">
           <h2 id="schedule-models-title">Manual run</h2>
-          {feed && <span className="schedule-model-count">{models.length} {models.length === 1 ? 'model' : 'models'}</span>}
+          <div className="schedule-panel-meta">
+            {date === today && models.length > 0 && <span className="schedule-reused-legend">
+              <span className="template-reused-badge" aria-hidden="true">R</span>
+              Reused existing template
+            </span>}
+            {feed && <span className="schedule-model-count">{models.length} {models.length === 1 ? 'model' : 'models'}</span>}
+          </div>
         </div>
         {templateError && <p className="notice error" role="alert">{templateError}</p>}
         {models.length > 0 ? <div className="schedule-table model-results-table">
@@ -1021,13 +1057,16 @@ export function ModelSchedulePreview({ onNotify, active = true }: { onNotify?: (
               const second = templateRuns.find(run => run.key === job?.secondKey)
               const shownRuns = [first, second].filter(run => run !== undefined)
               const saved = shownRuns.filter(run => run.savedId !== undefined).length
-              const scheduled = shownRuns.filter(run => isTemplateFullyScheduled(scheduleRecordForRun(run, scannedEntries, scheduledRecords, date, timeZone))).length
+              const scheduledRecordsForRow = shownRuns
+                .map(run => scheduleRecordForRun(run, scannedEntries, scheduledRecords, date, timeZone))
+                .filter((rec): rec is ScheduledRecord => isTemplateFullyScheduled(rec))
+              const scheduled = scheduledRecordsForRow.length
               const unavailable = postingCityCount(...shownRuns.map(run => run.cities?.filter(place => place.unavailable).map(place => place.city) ?? []))
               const preparingModel = Boolean(job && runningJobs[job.firstKey])
               const pairError = job && templatePairErrors[job.firstKey]
               const count = `${saved}/2 saved`
               const schedulingNow = shownRuns.some(run => run.scheduling)
-              const allDone = saved === 2 && scheduled === 2
+              const allDone = saved === 2 && scheduled === 2 && !shownRuns.some(run => run.error || run.scheduleError)
               const scheduleHasIssue = shownRuns.some(run => {
                 if (run.scheduleError) return true
                 const rec = scheduleRecordForRun(run, scannedEntries, scheduledRecords, date, timeZone)
@@ -1050,22 +1089,22 @@ export function ModelSchedulePreview({ onNotify, active = true }: { onNotify?: (
                 <th role="rowheader" scope="row">{model.name}</th>
                 <td role="cell" data-label="Scheduled location"><span className="schedule-table-location"><MapPin size={18} strokeWidth={2.5} aria-hidden="true" />{city}</span></td>
                 {job && <>{renderTemplateCell(1, first, preparingModel)}{renderTemplateCell(2, second, preparingModel)}<td role="cell" data-label="Progress">
-                  {progressText !== 'Not started' && <span role="status"
+                  {!allDone && progressText !== 'Not started' && <span role="status"
                     title={!working && shownRuns.some(run => run.cities?.length)
                       ? `${postingCityCount(...shownRuns.map(selectedPostingCities))} distinct posting cities` : undefined}>{progressText}</span>}
                   {!working && unavailable > 0 && <p className="schedule-feedback">
                     {unavailable} nearby {unavailable === 1 ? 'town missing' : 'towns missing'} from the picker
                   </p>}
                   {pairError && <p className="notice error schedule-result-error" role="alert">{pairError}</p>}
-                  {!allDone && !preparingModel && <div className="schedule-row-action">
+                  {!preparingModel && <div className="schedule-row-action">
                     <button
                       type="button"
                       className="button secondary small"
-                      disabled={preparingModel || schedulingNow || savingPhotoFolder || Boolean(checkingSave || removingResult)}
-                      aria-label={`${saved === 2 ? 'Schedule posts' : shownRuns.length ? 'Continue' : 'Start automation'} for ${model.name} in ${city}`}
+                      disabled={allDone || preparingModel || schedulingNow || savingPhotoFolder || Boolean(checkingSave || removingResult)}
+                      aria-label={allDone ? `Scheduled for ${model.name} in ${city}` : `${saved === 2 ? 'Schedule posts' : shownRuns.length ? 'Continue' : 'Start automation'} for ${model.name} in ${city}`}
                       onClick={() => void prepareTemplates([job])}
                     >
-                      {saved === 2 ? 'Schedule posts' : shownRuns.length ? 'Continue' : 'Start'}
+                      {allDone ? <><CheckCircle2 size={14} aria-hidden="true" />Scheduled</> : saved === 2 ? 'Schedule posts' : shownRuns.length ? 'Continue' : 'Start'}
                     </button>
                   </div>}
                 </td></>}
@@ -1078,15 +1117,34 @@ export function ModelSchedulePreview({ onNotify, active = true }: { onNotify?: (
             ? `Feed dates run from ${feed.from} to ${feed.to}.` : 'No models scheduled for this date.'
             : settings ? 'No model schedule available for this date.' : 'No model schedule available.'}</p>
         </div>}
-        {templateJobs.length > 0 && <div className="schedule-template-action">
-          <ModelPhotoPicker disabled={preparingTemplate || anyScheduling} onSavingChange={setSavingPhotoFolder} />
-          <button className="button primary small" disabled={startingDaily || preparingTemplate || savingPhotoFolder || Boolean(checkingSave || removingResult) || anyScheduling} onClick={() => void prepareTemplates()}>
-            {preparingTemplate
-              ? (anyScheduling ? 'Preparing, saving, and scheduling in parallel…' : 'Preparing and saving all models’ templates…')
-              : 'Prepare, save, and schedule all models’ templates'}
-          </button>
-          {templateError && <p className="notice error" role="alert">{templateError}</p>}
-        </div>}
+        {templateJobs.length > 0 && (() => {
+          const isRunComplete = (run: TemplateRun | undefined) => {
+            if (!run || run.savedId === undefined || run.error || run.scheduleError) return false
+            return isTemplateFullyScheduled(scheduleRecordForRun(run, scannedEntries, scheduledRecords, date, timeZone))
+          }
+          const pendingJobs = templateJobs.filter(job =>
+            !(isRunComplete(templateRuns.find(run => run.key === job.firstKey)) &&
+              isRunComplete(templateRuns.find(run => run.key === job.secondKey))),
+          )
+          const allJobsComplete = pendingJobs.length === 0
+          return <div className="schedule-template-action">
+            <ModelPhotoPicker disabled={preparingTemplate || anyScheduling} onSavingChange={setSavingPhotoFolder} />
+            <button
+              className="button primary small"
+              disabled={allJobsComplete || startingDaily || preparingTemplate || savingPhotoFolder || Boolean(checkingSave || removingResult) || anyScheduling}
+              onClick={() => void prepareTemplates(pendingJobs)}
+            >
+              {preparingTemplate
+                ? (anyScheduling ? 'Preparing, saving, and scheduling in parallel…' : 'Preparing and saving models’ templates…')
+                : allJobsComplete
+                  ? 'All models’ templates prepared and scheduled'
+                  : pendingJobs.length < templateJobs.length
+                    ? `Prepare, save, and schedule remaining (${pendingJobs.length} ${pendingJobs.length === 1 ? 'model' : 'models'})`
+                    : 'Prepare, save, and schedule all models’ templates'}
+            </button>
+            {templateError && <p className="notice error" role="alert">{templateError}</p>}
+          </div>
+        })()}
       </section>
       {/* <section className="panel schedule-window" aria-labelledby="schedule-window-title">
         <div className="schedule-window-content">
