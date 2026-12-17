@@ -7,12 +7,18 @@ import { executeJob, recoverAssistantRuns, submitPreparedDraft } from './assista
 import { chatCredentials, confirmsWorkflow, draftReference, initialChat, isCredentialMessage, isSubmissionStatusQuestion, pausedWorkflow, sessionKey, type ChatState, type ChatCommand, type JobRow, type SavedChat } from './assistant/session'
 import { readSchedules, schedulePrefix, type Schedule } from './assistant/schedules'
 import { registerModelScheduleAlarm } from './assistant/modelScheduleAlarm'
+import { registerUtopiaSchedule } from './assistant/utopiaSchedule'
 import { suggestMessage } from './assistant/suggestions'
 import { generateConversationTitle } from './assistant/conversationTitles'
 import { readWebsite } from './assistant/websiteQuestion'
 
 chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' })
+
+chrome.action.onClicked.addListener(() => {
+  void chrome.tabs.create({ url: chrome.runtime.getURL('index.html') }).catch(console.error)
+})
 registerModelScheduleAlarm()
+registerUtopiaSchedule()
 let state: ChatState
 let initializing: Promise<void> | undefined
 let active: AbortController | undefined

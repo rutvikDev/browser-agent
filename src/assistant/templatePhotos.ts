@@ -29,7 +29,9 @@ async function toJpegBlob(file: File): Promise<Blob | undefined> {
  * in Model pics, validates readability, removes exact duplicates, and shuffles them so
  * photos can be split cleanly between templates (up to 4 each, or shared if fewer than 4 exist).
  */
-export async function loadModelPhotos(modelName: string, preloadedFolder?: ModelPhotoFolder): Promise<ModelPhotos> {
+export async function loadModelPhotos(modelName: string, preloadedFolder?: ModelPhotoFolder, {
+  limit = maxPhotosPerTemplate * 2, acceptFrontView,
+}: { limit?: number; acceptFrontView?: (photo: Blob) => Promise<boolean> } = {}): Promise<ModelPhotos> {
   const empty: ModelPhotos = { photos: [], candidateCount: 0 }
   try {
     const folder = preloadedFolder ?? await modelPhotoFolderStore.read()
@@ -37,7 +39,9 @@ export async function loadModelPhotos(modelName: string, preloadedFolder?: Model
     const files = folder.photos.map(({ file, path }) => ({ file, name: file.name, webkitRelativePath: path }))
     const { candidates, folderFileCount, ambiguous, privateFiles } = photosForModelFolder(files, modelName)
     if (ambiguous) return { ...empty, libraryError: `Several folders match ${modelName}. Choose a folder with one subfolder per model.` }
-    if (!candidates.length) {
+    const marked = acceptFrontView ? photosForModelFolder(files, modelName, true).candidates : []
+    const ordered = [...new Set([...shuffleItems(marked), ...shuffleItems(candidates)])]
+    if (!ordered.length) {
       return {
         ...empty,
         libraryError: folderFileCount
@@ -54,15 +58,16 @@ export async function loadModelPhotos(modelName: string, preloadedFolder?: Model
 
     const prepared: PreparedPhoto[] = []
     let unreadable = 0
-    const maxNeeded = maxPhotosPerTemplate * 2
-    for (const { file } of shuffleItems(candidates)) {
-      if (prepared.length >= maxNeeded) break
+    for (const { file, webkitRelativePath } of ordered) {
+      if (prepared.length >= limit) break
+      if (acceptFrontView && /(?:^|[\\/ _-])(?:back|rear|backside)(?:$|[\\/ _-])/i.test(webkitRelativePath)) continue
       try {
         const hash = await digest(file)
         if (seenDigests.has(hash)) continue
         const blob = await toJpegBlob(file)
         if (!blob) continue
         seenDigests.add(hash)
+        if (acceptFrontView && !await acceptFrontView(blob)) continue
         prepared.push({ name: file.name, blob, fingerprints: [hash] })
       } catch {
         unreadable++

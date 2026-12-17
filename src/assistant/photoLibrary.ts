@@ -26,7 +26,9 @@ function fromLocation(tokens: readonly string[]) {
   return index >= 0 ? tokens.slice(index + 1).join(' ') : ''
 }
 
-export function photosForModelFolder<T extends { name: string; webkitRelativePath: string }>(files: readonly T[], modelName: string) {
+export function photosForModelFolder<T extends { name: string; webkitRelativePath: string }>(
+  files: readonly T[], modelName: string, frontFacingOnly = false,
+) {
   const modelTokens = words(modelName)
   const fullName = modelTokens.join(' ')
   const shortName = words(modelName.split(/\s+from\s+/i)[0] ?? modelName).join(' ')
@@ -66,7 +68,12 @@ export function photosForModelFolder<T extends { name: string; webkitRelativePat
   const matching = [...folders.values()].filter(folder => folder.rank === highest)
   const folderFiles = matching.length === 1 ? matching[0]!.files : []
   const candidates = folderFiles
-    .filter(file => isSequentialImageName(file.name))
+    .filter(file => {
+      if (!frontFacingOnly) return isSequentialImageName(file.name)
+      const folders = file.webkitRelativePath.split('/').slice(0, -1)
+      const taggedFolder = folders.some(part => words(part).join(' ') === 'front facing')
+      return (taggedFolder && isSequentialImageName(file.name)) || /^\d+[-_ ]front[-_ ]facing\.[^.]+$/i.test(file.name)
+    })
     .sort((a, b) => sequentialNumber(a.name) - sequentialNumber(b.name) || a.name.localeCompare(b.name))
   return {
     candidates,

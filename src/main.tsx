@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Activity as ActivityIcon, ArrowRight, ArrowUpRight, CalendarClock, ChevronRight, ContactRound, Globe, LayoutDashboard, Plus, ScanLine, Settings2, ShieldCheck, Workflow as WorkflowIcon, X } from 'lucide-react'
+import { Activity as ActivityIcon, ArrowRight, ArrowUpRight, BookOpen, CalendarClock, ChevronRight, ContactRound, Globe, LayoutDashboard, Plus, ScanLine, Settings2, ShieldCheck, Workflow as WorkflowIcon, X } from 'lucide-react'
 import { Empty, Heading, StatusBadge } from './components'
 import { clearAllExtensionStorage, demoWebsites, errorMessage, storageResetEpoch, store, type Activity } from './data'
 import { Websites } from './Masters'
@@ -8,6 +8,7 @@ import { Profiles } from './Profiles'
 import { mediaStore, type Media } from './media'
 import { seedCastingProfiles } from './casting'
 import { Workflow, type Run } from './Workflow'
+import { UtopiaGuide } from './UtopiaGuide'
 import { AssistantChat, RouterSettings } from './assistant/Chat'
 import { PostScheduler } from './assistant/PostScheduler'
 import { ModelSchedulePreview, ScheduleList } from './assistant/Scheduler'
@@ -19,8 +20,15 @@ const navigation = [
   ['Workflow Configuration', WorkflowIcon], ['Activity History', ActivityIcon],
 ] as const
 type WorkspaceSection = 'Schedules'
-type Section = typeof navigation[number][0] | 'AI Assistant' | 'Settings' | WorkspaceSection
+type Section = typeof navigation[number][0] | 'AI Assistant' | 'Settings' | 'Utopia Guide' | WorkspaceSection
 type Records = Awaited<ReturnType<typeof store.read>>
+
+const sectionHashes = { 'AI Assistant': '#assistant', 'Utopia Guide': '#utopia-guide' } as const
+
+function sectionFromHash(hash: string) {
+  if (hash === sectionHashes['AI Assistant']) return 'AI Assistant'
+  if (hash === sectionHashes['Utopia Guide']) return 'Utopia Guide'
+}
 
 function History({ entries, compact = false, activeId, notify }: {
   entries: Activity[]; compact?: boolean; activeId?: string; notify?: (message: string, error?: boolean) => void
@@ -50,7 +58,7 @@ function History({ entries, compact = false, activeId, notify }: {
 }
 
 function App() {
-  const [section, setSection] = useState<Section>(() => location.hash === '#assistant' ? 'AI Assistant' : 'Schedules')
+  const [section, setSection] = useState<Section>(() => sectionFromHash(location.hash) ?? 'Schedules')
   const [visitedWorkspaces, setVisitedWorkspaces] = useState(() => new Set<Section>([section]))
   function openWorkspace(next: WorkspaceSection) {
     setVisitedWorkspaces(previous => previous.has(next) ? previous : new Set([...previous, next]))
@@ -62,12 +70,16 @@ function App() {
     if (main.current) main.current.scrollTop = 0
   }, [section])
   useEffect(() => {
-    const showChat = () => { if (location.hash === '#assistant') setSection('AI Assistant') }
-    window.addEventListener('hashchange', showChat)
-    return () => window.removeEventListener('hashchange', showChat)
+    const showSection = () => {
+      const next = sectionFromHash(location.hash)
+      if (next) setSection(next)
+    }
+    window.addEventListener('hashchange', showSection)
+    return () => window.removeEventListener('hashchange', showSection)
   }, [])
   useEffect(() => {
-    history.replaceState(null, '', section === 'AI Assistant' ? '#assistant' : location.pathname)
+    const hash = section === 'AI Assistant' || section === 'Utopia Guide' ? sectionHashes[section] : ''
+    history.replaceState(null, '', location.pathname + location.search + hash)
   }, [section])
   const [records, setRecords] = useState<Records>({ websites: [], templates: [], activity: [] })
   const [media, setMedia] = useState<Media[]>([])
@@ -109,17 +121,20 @@ function App() {
     { label: 'Completed workflows', value: records.activity.filter(entry => entry.status === 'Completed').length, icon: ShieldCheck, tone: 'blue', target: 'Activity History' },
   ] as const
 
-  return <div className={section === 'AI Assistant' ? 'shell chat-shell' : section === 'Schedules' ? 'shell settings-shell schedules-shell' : 'shell settings-shell'}>
+  const showSettingsNav = section !== 'AI Assistant' && section !== 'Schedules' && section !== 'Utopia Guide'
+
+  return <div className={section === 'AI Assistant' ? 'shell chat-shell' : section === 'Schedules' ? 'shell settings-shell workspace-shell schedules-shell' : section === 'Utopia Guide' ? 'shell settings-shell workspace-shell' : 'shell settings-shell'}>
     <aside className="sidebar">
       <button className="brand" onClick={() => setSection('AI Assistant')}><img src="./icons/assistant-48.png" alt="" /><span>Smart Browser<small>Assistant</small></span></button>
       <nav aria-label="Workspace" className="workspace-nav">
-        <button aria-current={section === 'Schedules' ? 'page' : undefined} onClick={() => openWorkspace('Schedules')}><CalendarClock size={17} />Schedules</button>
+        <button aria-current={section === 'Schedules' ? 'page' : undefined} onClick={() => openWorkspace('Schedules')}><CalendarClock size={17} />Templates &amp; Scheduling</button>
+        <button aria-current={section === 'Utopia Guide' ? 'page' : undefined} onClick={() => setSection('Utopia Guide')}><BookOpen size={17} />Utopia Guide</button>
       </nav>
       <div ref={setChatSidebar} className="conversation-sidebar" />
       <nav aria-label="Dashboard sections" className="settings-nav"><button onClick={() => setSection('Settings')}><Settings2 size={18} />Settings</button></nav>
     </aside>
     <div className="main-shell">
-      {section !== 'AI Assistant' && section !== 'Schedules' && <>
+      {showSettingsNav && <>
         <div className="breadcrumb"><strong>Settings</strong></div>
         <nav aria-label="Settings pages" className="settings-tabs">
           <button aria-current={section === 'Settings' ? 'page' : undefined} onClick={() => setSection('Settings')}>General</button>
@@ -148,6 +163,7 @@ function App() {
         {section === 'Profiles' && <Profiles records={records.templates} media={media} refresh={refreshMedia} notify={notify} />}
         <div hidden={section !== 'Workflow Configuration'}><Workflow websites={records.websites} templates={records.templates} media={media} selected={selected} setSelected={setSelected} run={run} setRun={setRun} notify={notify} /></div>
         {section === 'Activity History' && <><Heading title="Activity History" description="Review workflow status, validation issues, and errors." /><History entries={recent} activeId={run?.activity.id} notify={notify} /></>}
+        {section === 'Utopia Guide' && <UtopiaGuide notify={notify} />}
         {visitedWorkspaces.has('Schedules') && <div hidden={section !== 'Schedules'}>
           <div className="schedules-page">
             <ModelSchedulePreview onNotify={notify} />
