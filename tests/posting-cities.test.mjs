@@ -8,7 +8,7 @@ const hooks = registerHooks({
     return nextResolve(context.parentURL === moduleUrl && specifier === './ollama' ? './ollama.ts' : specifier, context)
   },
 })
-const { resolvePickerPostingCities, resolvePostingCities, splitPostingCities } = await import(moduleUrl)
+const { postingCityKey, resolvePickerPostingCities, resolvePostingCities, splitPostingCities } = await import(moduleUrl)
 hooks.deregister()
 
 globalThis.chrome = {
@@ -17,6 +17,49 @@ globalThis.chrome = {
 }
 
 const place = city => ({ city, region: 'Pennsylvania', countryCode: 'US' })
+
+test('routes the combined Poughkeepsie/Fishkills location using the two New York cities', async t => {
+  t.mock.method(globalThis, 'fetch', async input => {
+    const url = new URL(input)
+    if (url.pathname === '/api/chat') return new Response(null, { status: 500 })
+    if (url.pathname === '/v1/search') {
+      const name = url.searchParams.get('name')
+      assert.match(name, /^(Poughkeepsie|Fishkill), New York$/)
+      const [city] = name.split(',')
+      const primary = city === 'Poughkeepsie'
+      return Response.json({ results: [{ name: city, admin1: 'New York', country_code: 'US', feature_code: 'PPL',
+        latitude: primary ? 41.70037 : 41.53565, longitude: primary ? -73.92097 : -73.89903 }] })
+    }
+    assert.match(url.pathname, /-73\.92097,41\.70037;-73\.89903,41\.53565$/)
+    return Response.json({ code: 'Ok', durations: [[1100]], distances: [[19000]] })
+  })
+  const { cities } = await resolvePostingCities('Poughkeepsie/Fishkills', 'America/New_York')
+  assert.deepEqual(cities.map(city => city.city), ['Poughkeepsie', 'Fishkill'])
+  assert.equal(postingCityKey('Poughkeepsie/Fishkills'), postingCityKey('Poughkeepsie'))
+  assert.notEqual(postingCityKey('Poughkeepsie/Fishkills'), postingCityKey('Fishkill'))
+})
+
+test('resolves Tyson Corners to the Virginia center and excludes alternate names from nearby cities', async t => {
+  const virginia = city => ({ city, region: 'Virginia', countryCode: 'US' })
+  t.mock.method(globalThis, 'fetch', async (input) => {
+    const url = new URL(input)
+    if (url.pathname === '/api/chat') return Response.json({ message: { content: JSON.stringify({
+      primary: virginia('Tysons'), nearby: [virginia('Tyson Corners'), virginia('Vienna')],
+    }) } })
+    if (url.pathname === '/v1/search') {
+      const name = url.searchParams.get('name')
+      assert.match(name, /^(Tysons Corner|Vienna), Virginia$/)
+      const tysons = name.startsWith('Tysons')
+      return Response.json({ results: [{ name: name.split(',')[0], admin1: 'Virginia', country_code: 'US', feature_code: 'PPL',
+        latitude: tysons ? 38.91872 : 38.90122, longitude: tysons ? -77.23109 : -77.26526 }] })
+    }
+    assert.match(url.pathname, /-77\.23109,38\.91872;-77\.26526,38\.90122$/)
+    return Response.json({ code: 'Ok', durations: [[600]], distances: [[6000]] })
+  })
+  const { cities } = await resolvePostingCities('Tyson Corners', 'America/New_York')
+  assert.deepEqual(cities.map(city => city.city), ['Tysons Corner', 'Vienna'])
+  assert.equal(postingCityKey('Tysons Corner (Virginia)'), postingCityKey('Tyson Corners'))
+})
 
 test('prefers closer road routes and enforces a one-hour cutoff', async t => {
   const candidates = ['Reading', 'Carlisle', 'Hershey', 'Camp Hill', 'Mechanicsburg', 'Middletown', 'Far by distance', 'No route']

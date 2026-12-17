@@ -18,13 +18,21 @@ const maxCandidates = 25
 const geocoder = 'https://geocoding-api.open-meteo.com/v1/search'
 const router = 'https://router.project-osrm.org/table/v1/driving/'
 const routeBatchSize = 24
+export const tysonsCityNames = ['Tysons Corner', 'Tysons', 'Tyson Corners', 'Tyson Corner', 'Tysons Corners']
 
 function normalized(value: string) {
   return value.normalize('NFKD').replace(/\p{M}/gu, '').trim().toLowerCase()
 }
 
+const poughkeepsieFishkill = /^poughkeepsie\s*\/\s*fishkills?$/i
+
+export function scheduledPrimaryCity(value: string) {
+  return poughkeepsieFishkill.test(value.trim()) ? 'Poughkeepsie' : value
+}
+
 export function postingCityKey(value: string) {
-  return normalized((value.split(',')[0] ?? '').replace(/\s*\([^)]*\)\s*$/, ''))
+  const key = normalized(scheduledPrimaryCity((value.split(',')[0] ?? '').replace(/\s*\([^)]*\)\s*$/, '')))
+  return tysonsCityNames.some(name => normalized(name) === key) ? normalized(tysonsCityNames[0]) : key
 }
 
 function parsePlace(value: unknown): Place | undefined {
@@ -62,13 +70,18 @@ const placeSchema = {
 
 async function lookupPlaces(name: string, city: string, countryCode?: string) {
   const url = new URL(geocoder)
+  if (postingCityKey(city) === normalized(tysonsCityNames[0])) {
+    const qualifier = name.indexOf(',')
+    name = tysonsCityNames[0] + (qualifier < 0 ? ', Virginia' : name.slice(qualifier))
+    countryCode ??= 'US'
+  }
   url.search = new URLSearchParams({ name, language: 'en', count: '25' }).toString()
   if (countryCode) url.searchParams.set('countryCode', countryCode)
   const response = await fetch(url, { credentials: 'omit', signal: AbortSignal.timeout(8000) })
   if (!response.ok) throw new Error('City geocoding returned HTTP ' + response.status + '.')
   const { results } = await response.json() as { results?: GeocodedPlace[] }
   return (results ?? []).filter(result =>
-    typeof result.name === 'string' && normalized(result.name) === postingCityKey(city) &&
+    typeof result.name === 'string' && postingCityKey(result.name) === postingCityKey(city) &&
     typeof result.admin1 === 'string' && /^[A-Z]{2}$/.test(result.country_code) && /^PPL/.test(result.feature_code) &&
     Number.isFinite(result.latitude) && Number.isFinite(result.longitude) &&
     Math.abs(result.latitude) <= 90 && Math.abs(result.longitude) <= 180)
@@ -221,9 +234,12 @@ async function suggestPostingCities(
 
 export async function resolvePostingCities(city: string, timezone: string, exclude: readonly string[] = []):
   Promise<{ cities: PostingCity[]; origin: Coordinates }> {
+  const primaryCity = scheduledPrimaryCity(city)
+  const pairedLocation = primaryCity !== city
+  const query = pairedLocation ? 'Poughkeepsie, New York' : city.replace(/\s+\(([^)]+)\)\s*$/, ', $1')
   const [initialResult, matches] = await Promise.all([
-    suggestPostingCities(city, timezone, exclude).catch(() => undefined),
-    lookupPlaces(city.replace(/\s+\(([^)]+)\)\s*$/, ', $1'), city).catch(() => {
+    suggestPostingCities(primaryCity, timezone, exclude).catch(() => undefined),
+    lookupPlaces(query, primaryCity, pairedLocation ? 'US' : undefined).catch(() => {
       throw new Error('City geocoding is unavailable. Nearby locations could not be verified.')
     }),
   ])
@@ -237,9 +253,11 @@ export async function resolvePostingCities(city: string, timezone: string, exclu
   const samePrimary = (place?: Place) => place && postingCityKey(place.city) === postingCityKey(primary.city) &&
     normalized(place.region) === normalized(primary.region) && place.countryCode === primary.countryCode
   if (result && !samePrimary(proposed)) {
-    result = await suggestPostingCities(city, timezone, exclude, primary).catch(() => undefined)
+    result = await suggestPostingCities(primaryCity, timezone, exclude, primary).catch(() => undefined)
   }
-  const suggestions = samePrimary(parsePlace(result?.primary)) && Array.isArray(result?.nearby) ? result.nearby : []
+  const nearbySuggestions = samePrimary(parsePlace(result?.primary)) && Array.isArray(result?.nearby) ? result.nearby : []
+  const suggestions = pairedLocation
+    ? [{ city: 'Fishkill', region: 'New York', countryCode: 'US' }, ...nearbySuggestions] : nearbySuggestions
   const seen = new Set([primary.city, ...exclude].map(postingCityKey))
   const candidates = suggestions.slice(0, maxCandidates).flatMap(value => {
     const place = parsePlace(value)

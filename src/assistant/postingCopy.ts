@@ -1,5 +1,5 @@
 import { ollamaCompletion } from './ollama'
-import { postingTitle } from './postingTitle'
+import { postingTitle, withoutAgeRestrictionEmoji } from './postingTitle'
 
 type Reference = {
   name: string; city: string; date: string; timezone: string; title: string; body: string; titleIndex?: number
@@ -155,6 +155,7 @@ export function openingSimilarity(_body: string, _reference: Pick<Reference, 'na
 }
 
 export async function writePostingCopy(reference: Reference, _earlierOpenings: readonly string[] = []): Promise<Copy> {
+  reference = { ...reference, body: withoutAgeRestrictionEmoji(reference.body) }
   if (!reference.body || reference.body.length > 12000) throw new Error('The reference body is empty or too long to review.')
   let revision = ''
   let previous: Copy | undefined
@@ -199,7 +200,7 @@ export async function writePostingCopy(reference: Reference, _earlierOpenings: r
       return true
     })
     const booking = fixedBooking?.text ?? generated.booking
-    const composed = [...details, booking].map(text => text.trim()).filter(Boolean).join('\n\n')
+    const composed = [...details, booking].map(withoutAgeRestrictionEmoji).filter(Boolean).join('\n\n')
     const copy: Copy = { title: targetTitle, body: composed || reusable.body, reviewNotes: generated.reviewNotes }
     previous = copy
     const oldFacts = factKeys(reference.body)

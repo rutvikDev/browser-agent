@@ -1,7 +1,7 @@
 import { waitForApprovedPage } from '../navigation'
 import { attachTemplatePhotos, type AttachPhotoResult, type ModelPhotos } from './templatePhotos'
 import { mapTemplateFields, type SavedTemplateField, type TemplateControl, type TemplateWrite } from './templateFieldMapping'
-import { postingCityKey, type PostingCity, type PostingCityOptions } from './postingCities'
+import { postingCityKey, scheduledPrimaryCity, tysonsCityNames, type PostingCity, type PostingCityOptions } from './postingCities'
 import { modelScheduleDate } from './modelSchedule'
 import { openingSimilarity, postingBodyHtml, postingOpeningPattern, readReferenceBody, writePostingCopy } from './postingCopy'
 import { postingTitleName } from './postingTitle'
@@ -23,6 +23,20 @@ export function templatePageStage(value?: string) {
 
 export function savedTemplateUrl(id: number) {
   return origin + '/account/create_your_post/post?template_id=' + id
+}
+
+export async function closeSavedTemplateTab(tabId: number | undefined, savedId: number, justCreated = false) {
+  if (tabId === undefined) return false
+  const tab = await chrome.tabs.get(tabId).catch(() => undefined)
+  if (!tab?.url) return false
+  const url = new URL(tab.pendingUrl || tab.url)
+  if (url.origin !== origin) return false
+  const path = url.pathname.replace(/\/$/, '')
+  const savedPage = /^\/account\/create_your_post(?:\/post)?$/.test(path) &&
+    url.searchParams.get('template_id') === String(savedId)
+  const accountRedirect = justCreated && /^\/account(?:\/|$)/.test(path) && !url.searchParams.has('template_id')
+  if (!savedPage && !accountRedirect && path !== '/account/all_templates' && !templatePageStage(url.href)) return false
+  return chrome.tabs.remove(tabId).then(() => true, () => false)
 }
 
 function templateTitleKey(text: string) {
@@ -181,7 +195,14 @@ function sameTemplatePage(expected: string, actual: string) {
 
 type ExistingTemplate = { title: string; edit?: string; id: number; createdOn?: string }
 type Draft = { title: string; fields: SavedTemplateField[]; locationKey?: string; category?: string }
-type ModelTemplateSource = { tabId: number; name: string; draft: Draft; bodyKey: string; referenceBody: string }
+type ModelTemplateSource = { tabId: number; url: string; name: string; draft: Draft; bodyKey: string; referenceBody: string }
+
+export async function closeTemplateSourceTab(tabId: number, url: string) {
+  const tab = await chrome.tabs.get(tabId).catch(() => undefined)
+  if (tab?.url && sameTemplatePage(url, tab.pendingUrl || tab.url)) {
+    await chrome.tabs.remove(tabId).catch(() => undefined)
+  }
+}
 
 function templateBody<T extends TemplateControl>(controls: T[]) {
   const textareas = controls.filter(control => control.type === 'textarea')
@@ -225,13 +246,17 @@ export function findTemplate(templates: ExistingTemplate[], name: string, city: 
     return value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []
   }
   const model = words(name)
-  const cityWords = words(city).join(' ')
+  const cityWords = words(scheduledPrimaryCity(city)).join(' ')
+  const cityNames = postingCityKey(city) === postingCityKey(tysonsCityNames[0])
+    ? tysonsCityNames.map(alias => words(alias).join(' ')) : [cityWords]
   const contains = (title: string, phrase: string) => (' ' + words(title).join(' ') + ' ').includes(' ' + phrase + ' ')
   const [givenName] = model
   const candidates = givenName ? templates.filter(item => contains(postingTitleName(item.title) ?? item.title, givenName)) : []
   candidates.sort((left, right) => right.id - left.id)
+  const matches = cityWords ? candidates.filter(item => cityNames.some(alias => contains(item.title, alias))) : []
   return {
-    matching: cityWords ? candidates.find(item => contains(item.title, cityWords)) : undefined,
+    matching: matches[0],
+    matches,
     source: candidates.find(item => item.edit),
   }
 }
@@ -245,7 +270,7 @@ type FormResult = { error?: string; draft?: Draft; controls?: TemplateControl[];
 
 // Read the existing edit page and fill only a separate Create template page.
 // This code runs in the page so it can read and update the active rich text editor.
-export async function templateForm(request: FormRequest): Promise<FormResult> {
+export async function templateForm(request: FormRequest, cityAliases: string[] = []): Promise<FormResult> {
   const fail = (error: string) => ({ error })
   if (location.protocol !== 'https:' || location.hostname !== 'skipthegames.com' || !location.pathname.startsWith('/account/')) {
     return fail('Open the signed-in Skipthegames account.')
@@ -471,10 +496,15 @@ export async function templateForm(request: FormRequest): Promise<FormResult> {
     } while (Date.now() < deadline)
   }
   const withoutQualifier = (name: string) => name.replace(/\s*\([^)]*\)\s*$/, '')
+  function sameCity(first: string, second: string) {
+    const a = withoutQualifier(first)
+    const b = withoutQualifier(second)
+    return exact(a, b) || (cityAliases.some(alias => exact(a, alias)) && cityAliases.some(alias => exact(b, alias)))
+  }
   function cityOption(options: HTMLOptionElement[], city: string) {
     const matches = options.filter(option => exact(option.textContent ?? '', city))
     if (matches.length === 1) return matches[0]
-    const qualified = options.filter(option => exact(withoutQualifier(option.textContent ?? ''), withoutQualifier(city)))
+    const qualified = options.filter(option => sameCity(option.textContent ?? '', city))
     return qualified.length === 1 ? qualified[0] : undefined
   }
   function displayedCity(city: string) {
@@ -482,7 +512,7 @@ export async function templateForm(request: FormRequest): Promise<FormResult> {
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const parent = node.parentElement
       if (parent && beforeTitle(parent) && !parent.closest('select, script, style, a, button') &&
-        visible(parent) && exact(withoutQualifier(node.textContent ?? ''), withoutQualifier(city))) return parent
+        visible(parent) && sameCity(node.textContent ?? '', city)) return parent
     }
     return false
   }
@@ -552,7 +582,7 @@ export async function templateForm(request: FormRequest): Promise<FormResult> {
       const labels = picker.options.map(option => option.textContent?.trim() ?? '').filter(Boolean)
       availableCities.push({ region, countryCode: place.countryCode, labels })
       for (const place of places) {
-        const matches = picker.options.some(option => exact(withoutQualifier(option.textContent ?? ''), withoutQualifier(place.city)))
+        const matches = picker.options.some(option => sameCity(option.textContent ?? '', place.city))
         if (cityOption(picker.options, place.city)) supported.push(place.city)
         else if (!matches) unavailableCities.push(place.city)
       }
@@ -604,7 +634,7 @@ export async function loadAccountTemplates(fresh = false) {
     return list.result
   } finally {
     const tab = await chrome.tabs.get(tabId).catch(() => undefined)
-    if (tab?.url === listUrl && !tab.active) await chrome.tabs.remove(tabId).catch(() => undefined)
+    if (tab?.url && sameTemplatePage(listUrl, tab.pendingUrl || tab.url)) await chrome.tabs.remove(tabId).catch(() => undefined)
   }
 }
 
@@ -629,7 +659,7 @@ async function inspect(tabId: number, request: FormRequest) {
   const deadline = Date.now() + 8000
   let error: string | undefined
   do {
-    const [inspection] = await chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', func: templateForm, args: [request] })
+    const [inspection] = await chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', func: templateForm, args: [request, tysonsCityNames] })
     if (inspection?.result && !inspection.result.error) return inspection.result
     error = inspection?.result?.error
     await new Promise(resolve => setTimeout(resolve, 350))
@@ -669,8 +699,11 @@ export async function readModelTemplateSource(templates: ExistingTemplate[], mod
     }
     if (!sourceBody) throw new Error('Could not identify a single reference post body.')
     return { draft, sourceBody }
+  }).catch(async reason => {
+    await closeTemplateSourceTab(tabId, edit)
+    throw reason
   })
-  return { tabId, name, draft, bodyKey: sourceBody.key, referenceBody: readReferenceBody(sourceBody.value) }
+  return { tabId, url: edit, name, draft, bodyKey: sourceBody.key, referenceBody: readReferenceBody(sourceBody.value) }
 }
 
 export function formatPhotoAttachmentStatus(name: string, selection: ModelPhotos, result?: AttachPhotoResult) {
@@ -688,16 +721,18 @@ export async function prepareModelTemplate(source: ModelTemplateSource,
   schedule: { date: string; timezone: string; titleIndex: number; titleCity?: string },
   geography: { cities: PostingCity[]; note?: string },
   openings: { read: () => readonly string[]; reserve: (pattern: string) => void },
-  selection: ModelPhotos = { photos: [], candidateCount: 0 }) {
+  selection: ModelPhotos = { photos: [], candidateCount: 0 },
+  onProgress?: (message: string) => void) {
   const { name, referenceBody, tabId: sourceTab } = source
   const limit = geography.cities.length
   const primary = geography.cities[0]
   if (!primary) throw new Error(geography.note || 'Could not resolve the primary posting city.')
   const city = primary.city.replace(/\s*\([^)]*\)\s*$/, '').trim()
-  const titleCity = (schedule.titleCity ?? city).replace(/\s*\([^)]*\)\s*$/, '').trim()
+  const titleCity = scheduledPrimaryCity((schedule.titleCity ?? city).replace(/\s*\([^)]*\)\s*$/, '').trim())
   let draft = source.draft
   const reference = { name, city: titleCity, date: schedule.date, timezone: schedule.timezone, titleIndex: schedule.titleIndex,
     title: draft.title, body: referenceBody }
+  onProgress?.('Preparing the title and body…')
   let earlierOpenings = openings.read()
   let copy = await writePostingCopy(reference, earlierOpenings)
   let currentOpenings = openings.read()
@@ -709,6 +744,7 @@ export async function prepareModelTemplate(source: ModelTemplateSource,
   const openingPattern = postingOpeningPattern(copy.body, reference)
   openings.reserve(openingPattern)
   if (modelScheduleDate(schedule.timezone) !== schedule.date) throw new Error('The scheduled day changed before the draft was ready.')
+  onProgress?.('Opening the draft and setting posting locations…')
   const draftTab = await openTemplatePage(createUrl, false)
   const { controls, locationKey, selected } = await navigator.locks.request(templateEditorLock, async () => {
     await chrome.tabs.update(draftTab, { active: true })
@@ -741,6 +777,7 @@ export async function prepareModelTemplate(source: ModelTemplateSource,
   if (!draftBody) throw new Error('Could not identify a single destination post body.')
   const otherFields = draft.fields.filter(field => field.key !== source.bodyKey)
   if (!locationKey) throw new Error('Could not identify a single “Your location” field for ' + city + '.')
+  onProgress?.('Filling and checking the template fields…')
   const plan = await mapTemplateFields(otherFields.filter(field => field.key !== draft.locationKey),
     controls.filter(field => field.key !== draftBody.key && field.key !== locationKey))
   plan.writes.push({ key: locationKey, value: city, label: 'Your location' })
@@ -755,6 +792,7 @@ export async function prepareModelTemplate(source: ModelTemplateSource,
     await inspect(draftTab, { mode: 'verifyLocation', title: copy.title, city, cities: geography.cities.map(place => place.city) })
     return res.result
   })
+  if (selection.photos.length) onProgress?.('Uploading model photos…')
   const photoResult = selection.photos.length
     ? await attachTemplatePhotos(draftTab, selection.photos).catch(() => ({ attached: 0, attachFailed: selection.photos.length, skippedNoSlot: 0 }))
     : { attached: 0, attachFailed: 0, skippedNoSlot: 0 }

@@ -167,7 +167,7 @@ function App() {
         {section === 'Utopia Guide' && <UtopiaGuide notify={notify} />}
         {visitedWorkspaces.has('Schedules') && <div hidden={section !== 'Schedules'}>
           <div className="schedules-page">
-            <ModelSchedulePreview onNotify={notify} />
+            <ModelSchedulePreview onNotify={notify} active={section === 'Schedules'} />
             {/* <PostScheduler notify={notify} embedded />
             <ScheduleList defaultToToday onError={message => notify(message, true)} /> */}
           </div>

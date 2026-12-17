@@ -13,6 +13,7 @@ import {
   isPublishPostLabel,
   isTemplateFullyScheduled,
   localDateYmd,
+  scheduleRecordMatchesDate,
   templateRunKey,
   type PostScheduleState,
   type ScheduledRecord,
@@ -731,7 +732,7 @@ async function waitForPublishSubmit(tabId: number, previousUrl: string): Promise
 
 export async function openScheduleBatchForTemplate(
   entry: TemplateScheduleEntry,
-  options: { tabCount?: number; slotsPerTab?: number; focusFirstTab?: boolean; autoPublish?: boolean } = {},
+  options: { tabCount?: number; slotsPerTab?: number; focusFirstTab?: boolean; autoPublish?: boolean; onProgress?: (message: string) => void } = {},
 ): Promise<{
   tabs: ScheduleTabOutcome[]
   totalSlots: number
@@ -744,6 +745,7 @@ export async function openScheduleBatchForTemplate(
   const focusFirstTab = options.focusFirstTab ?? true
   const autoPublish = options.autoPublish ?? true
   const batches = buildPostingTimeBatches(tabCount, slotsPerTab)
+  let finishedBatches = 0
 
   const runBatch = async (times: string[], index: number): Promise<ScheduleTabOutcome> => {
     const opened = await openSchedulePageInNewTab(entry, focusFirstTab && index === 0)
@@ -751,6 +753,8 @@ export async function openScheduleBatchForTemplate(
     if (pipeline.published) {
       await waitForPublishSubmit(opened.tabId, opened.url)
     }
+    finishedBatches++
+    options.onProgress?.(`Reviewed scheduling batch ${finishedBatches} of ${batches.length}.`)
     return {
       tabId: opened.tabId,
       url: opened.url,
@@ -866,16 +870,18 @@ const SCAN_TEMPLATES_LOCK = 'skipthegames-all-templates-scan'
 const inFlightScheduleRuns = new Map<string, Promise<ScheduleSavedTemplateResult>>()
 
 async function resolveScheduleEntry(
-  target: { savedId?: number; title: string; date?: string },
+  target: { savedId?: number; title: string; date?: string; requireSavedId?: boolean },
   cachedScan?: ScanTemplatesResult,
 ): Promise<{ entry: TemplateScheduleEntry; scan: ScanTemplatesResult; state: PostScheduleState }> {
-  const fromCached = cachedScan ? findScheduleEntryForSavedTemplate(cachedScan.entries, target) : undefined
+  const findEntry = (entries: TemplateScheduleEntry[]) => target.requireSavedId && target.savedId !== undefined
+    ? entries.find(entry => entry.id === target.savedId) : findScheduleEntryForSavedTemplate(entries, target)
+  const fromCached = cachedScan ? findEntry(cachedScan.entries) : undefined
   if (fromCached) {
     return { entry: fromCached, scan: cachedScan!, state: await readPostScheduleState() }
   }
   const resolveLocked = async () => {
     let state = await readPostScheduleState()
-    const fromState = findScheduleEntryForSavedTemplate(state.entries, target)
+    const fromState = findEntry(state.entries)
     if (fromState && state.scannedAt) {
       return {
         entry: fromState,
@@ -890,7 +896,7 @@ async function resolveScheduleEntry(
       scannedAt: scan.scannedAt,
       scanTabId: scan.tabId,
     }))
-    const entry = findScheduleEntryForSavedTemplate(scan.entries, target)
+    const entry = findEntry(scan.entries)
     if (!entry) {
       throw new Error(`Could not find saved template "${target.title}" on Skipthegames all_templates to schedule.`)
     }
@@ -903,15 +909,18 @@ async function resolveScheduleEntry(
 }
 
 export async function scheduleSavedTemplate(
-  target: { savedId?: number; title: string; date?: string },
+  target: { savedId?: number; title: string; date?: string; timezone?: string; requireSavedId?: boolean },
   options: {
     cachedScan?: ScanTemplatesResult
     tabCount?: number
     slotsPerTab?: number
     focusFirstTab?: boolean
     autoPublish?: boolean
+    onProgress?: (message: string) => void
+    closePublishedTabs?: boolean
   } = {},
 ): Promise<ScheduleSavedTemplateResult> {
+  options.onProgress?.('Finding the saved template in the account…')
   const { entry, scan, state } = await resolveScheduleEntry(target, options.cachedScan)
   if (!entry.hasScheduleControl) {
     throw new Error(`No schedule control was found for "${entry.title}" on Skipthegames all_templates.`)
@@ -919,7 +928,8 @@ export async function scheduleSavedTemplate(
 
   const runKey = templateRunKey(entry)
   const existingRecord = state.scheduledRecords?.[runKey]
-  if (isTemplateFullyScheduled(existingRecord)) {
+  if (existingRecord && isTemplateFullyScheduled(existingRecord) &&
+    (!target.date || scheduleRecordMatchesDate(existingRecord, target.date, target.timezone))) {
     return { entry, scan, state, skippedAlreadyScheduled: true }
   }
 
@@ -927,15 +937,18 @@ export async function scheduleSavedTemplate(
   if (pending) return pending
 
   const work = (async (): Promise<ScheduleSavedTemplateResult> => {
+    options.onProgress?.('Opening schedule forms and filling posting times…')
     const outcome = await openScheduleBatchForTemplate(entry, {
       tabCount: options.tabCount ?? DEFAULT_SCHEDULE_TABS,
       slotsPerTab: options.slotsPerTab ?? MAX_SCHEDULE_SLOTS,
       focusFirstTab: options.focusFirstTab ?? false,
       autoPublish: options.autoPublish ?? true,
+      onProgress: options.onProgress,
     })
-    const primaryTabId = outcome.tabs[0]?.tabId
+    const primaryTabId = outcome.tabs.find(tab => !options.closePublishedTabs || !tab.published)?.tabId
     const nextRecord: ScheduledRecord = {
       scheduledAt: new Date().toISOString(),
+      date: target.date,
       tabs: outcome.tabs.length,
       slots: outcome.totalSlots,
       published: outcome.totalPublished,
@@ -951,6 +964,15 @@ export async function scheduleSavedTemplate(
         [runKey]: nextRecord,
       },
     }))
+
+    if (options.closePublishedTabs) {
+      await Promise.all(outcome.tabs.filter(tab => tab.published).map(async ({ tabId }) => {
+        const tab = await chrome.tabs.get(tabId).catch(() => undefined)
+        if (tab?.url && new URL(tab.pendingUrl || tab.url).origin === SKIPTHEGAMES_ORIGIN) {
+          await chrome.tabs.remove(tabId).catch(() => undefined)
+        }
+      }))
+    }
 
     return { entry, scan, state: nextState, outcome, skippedAlreadyScheduled: false }
   })().finally(() => {

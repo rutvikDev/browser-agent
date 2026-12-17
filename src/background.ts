@@ -8,6 +8,7 @@ import { chatCredentials, confirmsWorkflow, draftReference, initialChat, isCrede
 import { readSchedules, schedulePrefix, type Schedule } from './assistant/schedules'
 import { registerModelScheduleAlarm } from './assistant/modelScheduleAlarm'
 import { registerUtopiaSchedule } from './assistant/utopiaSchedule'
+import { registerTemplateDailySchedule } from './assistant/templateDailySchedule'
 import { suggestMessage } from './assistant/suggestions'
 import { generateConversationTitle } from './assistant/conversationTitles'
 import { readWebsite } from './assistant/websiteQuestion'
@@ -19,6 +20,7 @@ chrome.action.onClicked.addListener(() => {
 })
 registerModelScheduleAlarm()
 registerUtopiaSchedule()
+registerTemplateDailySchedule()
 let state: ChatState
 let initializing: Promise<void> | undefined
 let active: AbortController | undefined

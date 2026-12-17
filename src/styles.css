@@ -207,12 +207,10 @@
 .schedule-model-count { flex: none; border-radius: 20px; padding: 4px 10px; background: var(--schedule-accent-soft); color: var(--schedule-accent); font-size: .76rem; font-weight: 650; }
 .schedule-table { overflow-x: auto; }
 .schedule-table table { width: 100%; table-layout: fixed; }
-.schedule-table-with-progress { min-width: 700px; }
-.schedule-table-with-progress thead th:is(:nth-child(-n+2), :last-child) { width: 16%; }
-.schedule-models .schedule-table table:not(.post-schedule-table) { table-layout: auto; }
-.schedule-models .schedule-table table:not(.post-schedule-table) tbody > tr > :is(th, td) { padding-block: 8px; vertical-align: middle; }
-.schedule-models .schedule-table table:not(.post-schedule-table) tbody th,
-.schedule-models .schedule-table-location { white-space: nowrap; }
+.model-results-table { container-type: inline-size; overflow: visible; }
+.schedule-table-with-progress thead th:nth-child(-n+2) { width: 17%; }
+.schedule-table-with-progress thead th:last-child { width: 18%; }
+.model-results-table tbody > tr > :is(th, td) { padding-block: 8px; vertical-align: middle; }
 .schedule-table :is(th, td) { padding: 12px 20px; text-align: left; vertical-align: top; overflow-wrap: anywhere; border-color: var(--schedule-line); }
 .schedules-shell .schedule-models .schedule-table thead th { background: var(--schedule-soft); color: var(--schedule-muted); font-size: .76rem; font-weight: 650; }
 .schedules-shell .schedule-models .schedule-table tbody th { background: transparent; color: var(--schedule-text); font-size: .89rem; font-weight: 650; }
@@ -245,7 +243,8 @@
 .schedule-template-action > button { justify-self: start; }
 .schedule-row-action { margin-top: 8px; }
 .schedule-row-action:only-child { margin-top: 0; }
-.schedule-template-result-actions { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 10px; }
+.schedule-template-result-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; }
+.schedule-template-result-actions > * { min-width: 0; max-width: 100%; }
 .schedule-template-result > * + * { margin-top: 6px; }
 .schedule-template-result-actions > button { text-align: left; }
 .schedules-page .schedule-result-error { margin-top: 5px; font-size: .875rem; line-height: 1.5; }
@@ -260,6 +259,14 @@
 .schedule-copy-columns section { min-width: 0; padding: 12px; border: 1px solid var(--schedule-line); border-radius: 8px; }
 .schedule-copy-columns h4 { margin: 0 0 6px; font-size: .85rem; }
 .schedule-copy-columns p { margin-top: 8px; overflow-wrap: anywhere; white-space: pre-wrap; }
+@container (max-width: 640px) {
+  .model-results-table :is(table, tbody) { display: block; }
+  .model-results-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .model-results-table tbody > tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: 10px 12px; border-block-start: 1px solid var(--schedule-line); }
+  .model-results-table tbody > tr > :is(th, td) { display: block; padding: 5px 6px; border: 0; }
+  .model-results-table tbody td[data-label="Progress"] { grid-column: 1 / -1; }
+  .model-results-table tbody td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 3px; font-size: .75rem; font-weight: 650; }
+}
 @media (max-width: 790px) {
   .schedules-shell .conversation-sidebar { flex: none; }
   .schedules-shell .conversation-new { align-self: start; min-height: 34px; padding: 5px 8px; }

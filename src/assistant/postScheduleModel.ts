@@ -9,6 +9,7 @@ export const DEFAULT_SCHEDULE_INTERVAL_MINUTES = 15
 
 export type ScheduledRecord = {
   scheduledAt: string
+  date?: string
   tabs: number
   slots: number
   published: number
@@ -114,6 +115,14 @@ export function templateRunKey(entry: Pick<TemplateScheduleEntry, 'id' | 'title'
 
 export function isTemplateFullyScheduled(record?: ScheduledRecord): boolean {
   return Boolean(record && record.published > 0 && record.published === record.tabs)
+}
+
+export function scheduleRecordMatchesDate(record: ScheduledRecord, date: string, timezone?: string) {
+  if (record.date) return record.date === date
+  const scheduledAt = new Date(record.scheduledAt)
+  return Number.isFinite(scheduledAt.getTime()) && new Intl.DateTimeFormat('sv-SE', {
+    dateStyle: 'short', timeZone: timezone,
+  }).format(scheduledAt) === date
 }
 
 export function findScheduleEntryForSavedTemplate(

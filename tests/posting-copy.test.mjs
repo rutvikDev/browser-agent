@@ -24,6 +24,13 @@ const reference = {
   title: 'Ari visiting Harrisburg today!',
 }
 
+test('strips the age restriction emoji from the template title and preserved body', async () => {
+  const copy = await writePostingCopy({ ...reference, name: 'Ari 🔞', body: '🔞\uFE0F\n\n$125 for 45 minutes.' })
+  assert.match(copy.title, /Ari in Reading/)
+  assert.doesNotMatch(copy.title, /🔞/u)
+  assert.equal(copy.body, '$125 for 45 minutes.')
+})
+
 function mockOpening(t, opening) {
   return t.mock.method(globalThis, 'fetch', async (_url, request) => {
     const payload = JSON.parse(request.body)

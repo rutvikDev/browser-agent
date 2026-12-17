@@ -23,7 +23,13 @@ function titleFits(value: string) {
   return value.length <= 100 && !/[<>*\r\n]/.test(value)
 }
 
-export function postingTitle({ name, city, titleIndex = 0 }: { name: string; city: string; titleIndex?: number }) {
+export function withoutAgeRestrictionEmoji(value: string) {
+  return value.replace(/🔞[\uFE0E\uFE0F]?/gu, '').trim()
+}
+
+export function postingTitle({ name: model, city: location, titleIndex = 0 }: { name: string; city: string; titleIndex?: number }) {
+  const name = withoutAgeRestrictionEmoji(model)
+  const city = withoutAgeRestrictionEmoji(location)
   const start = titleIndex % titlePatterns.length
   const ordered = [...titlePatterns.slice(start), ...titlePatterns.slice(0, start)]
   const title = ordered.map(pattern => formattedTitle(pattern, name, city)).find(titleFits)
@@ -41,8 +47,10 @@ function normalized(value: string) {
   return value.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase()
 }
 
-export function validPostingTitle(value: unknown, name: string, city: string): value is string {
+export function validPostingTitle(value: unknown, model: string, location: string): value is string {
   if (typeof value !== 'string' || !titleFits(value)) return false
+  const name = withoutAgeRestrictionEmoji(model)
+  const city = withoutAgeRestrictionEmoji(location)
   if (titlePatterns.some(pattern => value === formattedTitle(pattern, name, city))) return true
   const motif = '(?:❤️‍🔥|❤️|❤|🔥|😍|💋|💖|😘|🥰)'
   const match = new RegExp('^(?:' + motif + ' *){1,4}(.+?!{1,2}) *(?:' + motif + ' *){1,4}$', 'u').exec(value)
