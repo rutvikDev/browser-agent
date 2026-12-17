@@ -177,7 +177,7 @@
 .settings-shell .main-shell { --settings-inset: max(28px, calc((100% - 1200px) / 2)); display: grid; grid-template-rows: auto auto minmax(0, 1fr); }
 .settings-shell .settings-tabs { margin: 14px var(--settings-inset) 0; }
 .settings-shell main { width: 100%; max-width: none; margin: 0; padding-inline: var(--settings-inset); overflow: auto; overscroll-behavior: contain; }
-.schedules-shell .main-shell { grid-template-rows: minmax(0, 1fr); }
+.workspace-shell .main-shell { grid-template-rows: minmax(0, 1fr); }
 .schedules-shell main { background: #eef3f5; }
 .schedules-page {
   --schedule-surface: #fff;

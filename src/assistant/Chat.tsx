@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowUp, CalendarClock, Check, Clipboard, ExternalLink, History, MessageSquarePlus, Plus, Settings2, Trash2, X } from 'lucide-react'
+import { ArrowUp, CalendarClock, Check, Clipboard, ExternalLink, History, Plus, Settings2, Trash2, X } from 'lucide-react'
 import { errorMessage, hostPermission, store, websiteAddressInText, websiteUrl, type Template, type Website } from '../data'
 import { suggestMessage } from './suggestions'
 import { ScheduleForm, ScheduleList } from './Scheduler'
@@ -384,9 +384,9 @@ export function AssistantChat({ openSettings, openChat, sidebar, showSidebarHist
   ])
   return <>
     {sidebar && createPortal(<>
-      <button className="conversation-new" disabled={!ready || busy || sending} onClick={() => void switchChat()}>
+      {/* <button className="conversation-new" disabled={!ready || busy || sending} onClick={() => void switchChat()}>
         <Plus size={17} aria-hidden="true" />New chat
-      </button>
+      </button> */}
       {showSidebarHistory && <>
         <h2 className="conversation-heading">Conversations</h2>
         <div className="conversation-list">{historyRows}</div>
@@ -399,7 +399,7 @@ export function AssistantChat({ openSettings, openChat, sidebar, showSidebarHist
           <button className="button secondary small" aria-label="Add website or profile" aria-expanded={panel === 'add'} onClick={() => setPanel(panel === 'add' ? undefined : 'add')}><Plus size={14} />Add</button>
           <button className="button secondary small" aria-expanded={panel === 'history'} onClick={() => setPanel(panel === 'history' ? undefined : 'history')}><History size={14} />Chat history</button>
           <button className="button secondary small" aria-expanded={panel === 'schedules'} onClick={() => setPanel(panel === 'schedules' ? undefined : 'schedules')}><CalendarClock size={14} />Schedules</button>
-          <button className="button secondary small" disabled={!ready || busy || sending} onClick={() => void switchChat()}><MessageSquarePlus size={14} />New chat</button>
+          {/* <button className="button secondary small" disabled={!ready || busy || sending} onClick={() => void switchChat()}>New chat</button> */}
           <button className="button secondary small" onClick={openSettings}><Settings2 size={14} />{connected ? 'Settings' : connectLabel}</button>
         </div>
       </div>}
