@@ -12,7 +12,7 @@ const hooks = registerHooks({
   },
 })
 const { modelScheduleDate } = await import('../src/assistant/modelSchedule.ts')
-const { createTemplateProofread, prepareModelTemplate } = await import('../src/assistant/skipTheGames.ts')
+const { availablePostingCities, createTemplateProofread, prepareModelTemplate } = await import('../src/assistant/skipTheGames.ts')
 hooks.deregister()
 
 const browser = await chromium.launch({ channel: 'chromium' })
@@ -20,6 +20,8 @@ try {
   const page = await browser.newPage()
   const contentType = 'text/html; charset=utf-8'
   const proofread = '/account/create_your_post/proofread?cache_id=1'
+  const cityChoices = { 'New York': ['Fishkill', 'Carmel Hamlet', 'Newburgh', 'Beacon'], Connecticut: ['Danbury'] }
+  const cities = Object.entries(cityChoices).flatMap(([region, names]) => names.map(city => ({ city, region, countryCode: 'US' })))
   let submitted
   await page.route('https://skipthegames.com/**', async route => {
     if (route.request().method() === 'POST') {
@@ -31,7 +33,28 @@ try {
       ` })
     }
     return route.fulfill({ contentType, body: `
-      <section id="posting-cities"><strong>Fishkill</strong></section>
+      <section id="posting-cities">
+        <div><strong>Fishkill</strong><a href="#" onclick="openPicker(this.parentElement); return false">change city</a></div>
+        <a href="#" onclick="const row = document.createElement('div'); this.before(row); openPicker(row); return false">add city</a>
+      </section>
+      <script>
+        function openPicker(row) {
+          const choices = ${JSON.stringify(cityChoices)}
+          const regions = Object.keys(choices).map(name => '<option>' + name + '</option>').join('')
+          row.innerHTML = '<select><option value="">Choose state</option>' + regions + '</select><select hidden></select>'
+          const [state, city] = row.querySelectorAll('select')
+          state.onchange = () => {
+            city.hidden = false
+            city.innerHTML = '<option value="">Choose city</option>' + choices[state.value].map(name => '<option>' + name + '</option>').join('')
+          }
+          city.onchange = () => {
+            row.replaceChildren(Object.assign(document.createElement('strong'), { textContent: city.value }))
+            if (document.querySelectorAll('#posting-cities strong').length === 5) {
+              document.querySelector('#posting-cities > a').hidden = true
+            }
+          }
+        }
+      </script>
       <form action="${proofread}" method="post">
         <input name="title" placeholder="Make it descriptive" required>
         <div><div><span>Your location</span><small>Required</small></div>
@@ -50,6 +73,7 @@ try {
       },
       get: async () => ({ url: page.url(), status: 'complete' }),
       update: async () => {},
+      remove: async () => {},
     },
     scripting: {
       executeScript: async ({ func, args = [] }) => [{ result: await page.evaluate(
@@ -58,21 +82,26 @@ try {
     },
   }
 
+  const unavailable = { city: 'Poughkeepsie', region: 'New York', countryCode: 'US' }
+  assert.deepEqual(await availablePostingCities([unavailable, ...cities]), { cities, unavailable: [unavailable] })
+
   const timezone = 'America/New_York'
   const result = await prepareModelTemplate({
     tabId: 2, name: 'Kate', referenceBody: '$125 for 45 minutes.', bodyKey: 'body',
     draft: { title: 'Kate in Albany', fields: [] },
   }, { date: modelScheduleDate(timezone), timezone, titleIndex: 3, titleCity: 'Poughkeepsie/Fishkills' }, {
-    cities: [{ city: 'Fishkill', region: 'New York', countryCode: 'US' }],
+    cities,
   }, { read: () => [], reserve: () => {} })
 
   const title = '🥵🥵Smoking Hot Kate in Poughkeepsie !!🥵🥵'
   assert.equal(await page.locator('[name=title]').inputValue(), title)
   const location = page.locator('[name=post_location]')
   assert.equal(await location.inputValue(), 'Poughkeepsie')
-  assert.equal(await page.locator('#posting-cities').innerText(), 'Fishkill')
+  assert.deepEqual(await page.locator('#posting-cities strong').allTextContents(), cities.map(place => place.city))
 
   const postingCities = result.cities.filter(place => place.added).map(place => place.city)
+  await assert.rejects(() => createTemplateProofread(result.tabId, result.copy.title, result.copy.titleCity, postingCities.slice(0, 4)),
+    /exactly 5 distinct posting cities/)
   const openProofread = () => createTemplateProofread(result.tabId, result.copy.title, result.copy.titleCity, postingCities)
   await location.fill('Fishkill')
   await assert.rejects(openProofread, /“Your location” field must match the title city \(Poughkeepsie\)/)

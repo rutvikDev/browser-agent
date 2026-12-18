@@ -1,0 +1,2235 @@
+{
+  "albany": {
+    "cities": [
+      {
+        "city": "Halfmoon",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Clifton Park",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Guilderland",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Latham",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Troy",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Albany",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Hudson Valley",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Schenectady",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Saratoga",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Westchester",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Norwalk",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Fairfield",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Stamford",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Bridgeport",
+        "region": "Connecticut",
+        "countryCode": "US"
+      }
+    ]
+  },
+  "astoria": {
+    "cities": [
+      {
+        "city": "Queens Village",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Queens",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "New York City",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Long Island",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Manhattan",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Flushing Queens",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Bronx",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Weehawken",
+        "region": "New Jersey",
+        "countryCode": "US"
+      },
+      {
+        "city": "Union City",
+        "region": "New Jersey",
+        "countryCode": "US"
+      },
+      {
+        "city": "Palisades Park",
+        "region": "New Jersey",
+        "countryCode": "US"
+      },
+      {
+        "city": "Cliffside Park",
+        "region": "New Jersey",
+        "countryCode": "US"
+      },
+      {
+        "city": "West New York",
+        "region": "New Jersey",
+        "countryCode": "US"
+      },
+      {
+        "city": "Secaucus",
+        "region": "New Jersey",
+        "countryCode": "US"
+      },
+      {
+        "city": "Hoboken",
+        "region": "New Jersey",
+        "countryCode": "US"
+      }
+    ]
+  },
+  "baltimore": {
+    "cities": [
+      {
+        "city": "Baltimore",
+        "region": "Maryland",
+        "countryCode": "US"
+      },
+      {
+        "city": "Towson",
+        "region": "Maryland",
+        "countryCode": "US"
+      },
+      {
+        "city": "Ellicott City",
+        "region": "Maryland",
+        "countryCode": "US"
+      },
+      {
+        "city": "Dundalk",
+        "region": "Maryland",
+        "countryCode": "US"
+      },
+      {
+        "city": "White Marsh",
+        "region": "Maryland",
+        "countryCode": "US"
+      },
+      {
+        "city": "Catonsville",
+        "region": "Maryland",
+        "countryCode": "US"
+      },
+      {
+        "city": "Ferndale",
+        "region": "Maryland",
+        "countryCode": "US"
+      },
+      {
+        "city": "Linthicum Heights",
+        "region": "Maryland",
+        "countryCode": "US"
+      },
+      {
+        "city": "Glen Burnie",
+        "region": "Maryland",
+        "countryCode": "US"
+      },
+      {
+        "city": "Hanover",
+        "region": "Maryland",
+        "countryCode": "US"
+      },
+      {
+        "city": "Columbia",
+        "region": "Maryland",
+        "countryCode": "US"
+      },
+      {
+        "city": "Pasadena",
+        "region": "Maryland",
+        "countryCode": "US"
+      },
+      {
+        "city": "Annapolis",
+        "region": "Maryland",
+        "countryCode": "US"
+      },
+      {
+        "city": "Aberdeen",
+        "region": "Maryland",
+        "countryCode": "US"
+      }
+    ]
+  },
+  "charlotte": {
+    "cities": [
+      {
+        "city": "Charlotte",
+        "region": "North Carolina",
+        "countryCode": "US"
+      },
+      {
+        "city": "Matthews",
+        "region": "North Carolina",
+        "countryCode": "US"
+      },
+      {
+        "city": "Gastonia",
+        "region": "North Carolina",
+        "countryCode": "US"
+      },
+      {
+        "city": "Concord",
+        "region": "North Carolina",
+        "countryCode": "US"
+      },
+      {
+        "city": "Cornelius",
+        "region": "North Carolina",
+        "countryCode": "US"
+      },
+      {
+        "city": "Mint Hill",
+        "region": "North Carolina",
+        "countryCode": "US"
+      },
+      {
+        "city": "Huntersville",
+        "region": "North Carolina",
+        "countryCode": "US"
+      },
+      {
+        "city": "Mount Holly",
+        "region": "North Carolina",
+        "countryCode": "US"
+      },
+      {
+        "city": "Indian Trail",
+        "region": "North Carolina",
+        "countryCode": "US"
+      },
+      {
+        "city": "Harrisburg",
+        "region": "North Carolina",
+        "countryCode": "US"
+      },
+      {
+        "city": "Fort Mill",
+        "region": "South Carolina",
+        "countryCode": "US"
+      },
+      {
+        "city": "Davidson",
+        "region": "North Carolina",
+        "countryCode": "US"
+      },
+      {
+        "city": "Monroe",
+        "region": "North Carolina",
+        "countryCode": "US"
+      },
+      {
+        "city": "Kannapolis",
+        "region": "North Carolina",
+        "countryCode": "US"
+      }
+    ]
+  },
+  "dallas": {
+    "cities": [
+      {
+        "city": "Dallas",
+        "region": "Texas",
+        "countryCode": "US"
+      },
+      {
+        "city": "Frisco",
+        "region": "Texas",
+        "countryCode": "US"
+      },
+      {
+        "city": "Grapevine",
+        "region": "Texas",
+        "countryCode": "US"
+      },
+      {
+        "city": "Mesquite",
+        "region": "Texas",
+        "countryCode": "US"
+      },
+      {
+        "city": "McKinney",
+        "region": "Texas",
+        "countryCode": "US"
+      },
+      {
+        "city": "Irving",
+        "region": "Texas",
+        "countryCode": "US"
+      },
+      {
+        "city": "Richardson",
+        "region": "Texas",
+        "countryCode": "US"
+      },
+      {
+        "city": "Grand Prairie",
+        "region": "Texas",
+        "countryCode": "US"
+      },
+      {
+        "city": "Farmers Branch",
+        "region": "Texas",
+        "countryCode": "US"
+      },
+      {
+        "city": "Addison",
+        "region": "Texas",
+        "countryCode": "US"
+      },
+      {
+        "city": "Cedar Hill",
+        "region": "Texas",
+        "countryCode": "US"
+      },
+      {
+        "city": "DeSoto",
+        "region": "Texas",
+        "countryCode": "US"
+      },
+      {
+        "city": "Carrolton",
+        "region": "Texas",
+        "countryCode": "US"
+      },
+      {
+        "city": "Lancaster",
+        "region": "Texas",
+        "countryCode": "US"
+      }
+    ]
+  },
+  "danbury": {
+    "cities": [
+      {
+        "city": "Newtown",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "New Milford",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Ridgefield",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Danbury",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "New Fairfield",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Brookfield",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Milford",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "East Windsor",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Bridgeport",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Bethel",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Norwalk",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Southbury",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Carmel Hamlet",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Wilton",
+        "region": "Connecticut",
+        "countryCode": "US"
+      }
+    ]
+  },
+  "edison": {
+    "cities": [
+      {
+        "city": "Somerville",
+        "region": "New Jersey",
+        "countryCode": "US"
+      },
+      {
+        "city": "Edison",
+        "region": "New Jersey",
+        "countryCode": "US"
+      },
+      {
+        "city": "Perth Amboy",
+        "region": "New Jersey",
+        "countryCode": "US"
+      },
+      {
+        "city": "East Windsor",
+        "region": "New Jersey",
+        "countryCode": "US"
+      },
+      {
+        "city": "North Plainfield",
+        "region": "New Jersey",
+        "countryCode": "US"
+      },
+      {
+        "city": "New Brunswick",
+        "region": "New Jersey",
+        "countryCode": "US"
+      },
+      {
+        "city": "Woodbridge Township",
+        "region": "New Jersey",
+        "countryCode": "US"
+      },
+      {
+        "city": "Rahway",
+        "region": "New Jersey",
+        "countryCode": "US"
+      },
+      {
+        "city": "East Brunswick",
+        "region": "New Jersey",
+        "countryCode": "US"
+      },
+      {
+        "city": "Linden",
+        "region": "New Jersey",
+        "countryCode": "US"
+      },
+      {
+        "city": "Sayreville",
+        "region": "New Jersey",
+        "countryCode": "US"
+      },
+      {
+        "city": "Cranford",
+        "region": "New Jersey",
+        "countryCode": "US"
+      },
+      {
+        "city": "Roselle",
+        "region": "New Jersey",
+        "countryCode": "US"
+      },
+      {
+        "city": "Kearny",
+        "region": "New Jersey",
+        "countryCode": "US"
+      }
+    ]
+  },
+  "elmsford": {
+    "cities": [
+      {
+        "city": "Westchester",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "White Plains",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Yonkers",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "New Rochelle",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Greenwich",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Ossining",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Mt Vernon",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Nanuet",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Spring Valley",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Monsey",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "New City",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Haverstraw",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Bronx",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Stamford",
+        "region": "Connecticut",
+        "countryCode": "US"
+      }
+    ]
+  },
+  "fishkill": {
+    "cities": [
+      {
+        "city": "Newburgh",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Westchester",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Poughkeepsie",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "New York City",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "East Fishkill",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Peekskill",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Cornwall",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Beacon",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Carmel Hamlet",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Cortlandt",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Kiryas Joel",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Rhinebeck",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Danbury",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "New Fairfield",
+        "region": "Connecticut",
+        "countryCode": "US"
+      }
+    ]
+  },
+  "greenwich": {
+    "cities": [
+      {
+        "city": "Stamford",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Norwalk",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Yonkers",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "New Rochelle",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Westchester",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Greenwich",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "White Plains",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Mt Vernon",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Westport",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Wilton",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Ossining",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Bronx",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Fairfield",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Nanuet",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Spring Valley",
+        "region": "New York",
+        "countryCode": "US"
+      }
+    ]
+  },
+  "harrisburg": {
+    "cities": [
+      {
+        "city": "Harrisburg",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "New Cumberland",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "Hershey",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "Carlisle",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "York",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "Lebanon",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "West Chester",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "Lancaster",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "Philadelphia",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "King of Prussia",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      }
+    ]
+  },
+  "hartford": {
+    "cities": [
+      {
+        "city": "Hartford",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "West Hartford",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Wethersfield",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Newington",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Glastonbury",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Bloomfield",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Simsbury",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Windsor",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Manchester",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Farmington",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Avon",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "New Britain",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Wallingford",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Cheshire",
+        "region": "Connecticut",
+        "countryCode": "US"
+      }
+    ]
+  },
+  "houston": {
+    "cities": [
+      {
+        "city": "Houston",
+        "region": "Texas",
+        "countryCode": "US"
+      },
+      {
+        "city": "Friendswood",
+        "region": "Texas",
+        "countryCode": "US"
+      },
+      {
+        "city": "Missouri City",
+        "region": "Texas",
+        "countryCode": "US"
+      },
+      {
+        "city": "Pearland",
+        "region": "Texas",
+        "countryCode": "US"
+      },
+      {
+        "city": "Sugar Land",
+        "region": "Texas",
+        "countryCode": "US"
+      },
+      {
+        "city": "Galena Park",
+        "region": "Texas",
+        "countryCode": "US"
+      },
+      {
+        "city": "Bellaire",
+        "region": "Texas",
+        "countryCode": "US"
+      },
+      {
+        "city": "South Houston",
+        "region": "Texas",
+        "countryCode": "US"
+      },
+      {
+        "city": "Aldine",
+        "region": "Texas",
+        "countryCode": "US"
+      },
+      {
+        "city": "Cloverleaf",
+        "region": "Texas",
+        "countryCode": "US"
+      },
+      {
+        "city": "Pasadena",
+        "region": "Texas",
+        "countryCode": "US"
+      },
+      {
+        "city": "Channelview",
+        "region": "Texas",
+        "countryCode": "US"
+      },
+      {
+        "city": "Humble",
+        "region": "Texas",
+        "countryCode": "US"
+      },
+      {
+        "city": "Stafford",
+        "region": "Texas",
+        "countryCode": "US"
+      }
+    ]
+  },
+  "king of prussia": {
+    "cities": [
+      {
+        "city": "King of Prussia",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "Drexel Hill",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "Easton",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "Norristown",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "Philadelphia",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "Phoenixville",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "West Norriton",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "Camden County",
+        "region": "New Jersey",
+        "countryCode": "US"
+      },
+      {
+        "city": "Plum",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "Pottstown",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "West Chester",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "Chambersburg",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "Lebanon",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "Perkasie",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      }
+    ]
+  },
+  "lancaster": {
+    "cities": [
+      {
+        "city": "Lancaster",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "Reading",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "Harrisburg",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "York",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "Ephrata",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "Carlisle",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "Lebanon",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "Hershey",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "New Cumberland",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "West Chester",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      }
+    ]
+  },
+  "midtown": {
+    "cities": [
+      {
+        "city": "Westchester",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Brooklyn",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Manhattan",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Valley Stream",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Yonkers",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "New York City",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Staten Island",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Queens",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Hudson Valley",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Weehawken",
+        "region": "New Jersey",
+        "countryCode": "US"
+      },
+      {
+        "city": "Union City",
+        "region": "New Jersey",
+        "countryCode": "US"
+      },
+      {
+        "city": "West New York",
+        "region": "New Jersey",
+        "countryCode": "US"
+      },
+      {
+        "city": "Secaucus",
+        "region": "New Jersey",
+        "countryCode": "US"
+      },
+      {
+        "city": "Hoboken",
+        "region": "New Jersey",
+        "countryCode": "US"
+      }
+    ]
+  },
+  "midtown east": {
+    "cities": [
+      {
+        "city": "Westchester",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "New York City",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Manhattan",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Brooklyn",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Queens",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Stamford",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Staten Island",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Weehawken",
+        "region": "New Jersey",
+        "countryCode": "US"
+      },
+      {
+        "city": "Union City",
+        "region": "New Jersey",
+        "countryCode": "US"
+      },
+      {
+        "city": "West New York",
+        "region": "New Jersey",
+        "countryCode": "US"
+      },
+      {
+        "city": "Secaucus",
+        "region": "New Jersey",
+        "countryCode": "US"
+      },
+      {
+        "city": "Hoboken",
+        "region": "New Jersey",
+        "countryCode": "US"
+      },
+      {
+        "city": "North Bergen",
+        "region": "New Jersey",
+        "countryCode": "US"
+      },
+      {
+        "city": "Jersey City",
+        "region": "New Jersey",
+        "countryCode": "US"
+      }
+    ]
+  },
+  "new haven": {
+    "cities": [
+      {
+        "city": "Wallingford",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "New Haven",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Hamden",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Milford",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "West Haven",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Derby",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Cheshire",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Guildford",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Bridgeport",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Naugatuck",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Fairfield",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Southbury",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "New Britain",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Newington",
+        "region": "Connecticut",
+        "countryCode": "US"
+      }
+    ]
+  },
+  "new orleans": {
+    "cities": [
+      {
+        "city": "New Orleans",
+        "region": "Louisiana",
+        "countryCode": "US"
+      },
+      {
+        "city": "Slidell",
+        "region": "Louisiana",
+        "countryCode": "US"
+      },
+      {
+        "city": "Laplace",
+        "region": "Louisiana",
+        "countryCode": "US"
+      },
+      {
+        "city": "Gretna",
+        "region": "Louisiana",
+        "countryCode": "US"
+      },
+      {
+        "city": "Kenner",
+        "region": "Louisiana",
+        "countryCode": "US"
+      },
+      {
+        "city": "Metairie",
+        "region": "Louisiana",
+        "countryCode": "US"
+      },
+      {
+        "city": "Terrytown",
+        "region": "Louisiana",
+        "countryCode": "US"
+      },
+      {
+        "city": "Harvey",
+        "region": "Louisiana",
+        "countryCode": "US"
+      },
+      {
+        "city": "Marrero",
+        "region": "Louisiana",
+        "countryCode": "US"
+      },
+      {
+        "city": "Chalmette",
+        "region": "Louisiana",
+        "countryCode": "US"
+      },
+      {
+        "city": "Estelle",
+        "region": "Louisiana",
+        "countryCode": "US"
+      },
+      {
+        "city": "Mandiville-LA",
+        "region": "Louisiana",
+        "countryCode": "US"
+      },
+      {
+        "city": "Reserve",
+        "region": "Louisiana",
+        "countryCode": "US"
+      },
+      {
+        "city": "Covington-LA",
+        "region": "Louisiana",
+        "countryCode": "US"
+      }
+    ]
+  },
+  "pittsburgh": {
+    "cities": [
+      {
+        "city": "Pittsburgh",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "Greensburg",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "Plum",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "McKeesport",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "Murrysville",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "Meadville",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "Baldwin",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "Bethel Park",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "Monroeville",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "Steubenville",
+        "region": "Ohio",
+        "countryCode": "US"
+      }
+    ]
+  },
+  "poughkeepsie": {
+    "cities": [
+      {
+        "city": "Carmel Hamlet",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Newburgh",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Beacon",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Poughkeepsie",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Rhinebeck",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "East Fishkill",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Hudson Valley",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Peekskill",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Cornwall",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Westchester",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Manhattan",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Brooklyn",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Valley Stream",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "New York City",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Stamford",
+        "region": "Connecticut",
+        "countryCode": "US"
+      }
+    ]
+  },
+  "reading": {
+    "cities": [
+      {
+        "city": "Reading",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "Ephrata",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "Pottstown",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "Lancaster",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "Phoenixville",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "Lebanon",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "West Chester",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "Allentown",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "King of Prussia",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "Pottsville",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "West Norriton",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      }
+    ]
+  },
+  "rye": {
+    "cities": [
+      {
+        "city": "Hartford",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Manhattan",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Yonkers",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Westchester",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Stamford",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Southington",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "New York City",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Danbury",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Bridgeport",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Greenwich",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "White Plains",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "New Rochelle",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Mt Vernon",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Norwalk",
+        "region": "Connecticut",
+        "countryCode": "US"
+      }
+    ]
+  },
+  "schenectady": {
+    "cities": [
+      {
+        "city": "Schenectady",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Corning",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Niskayuna",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Rotterdam",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Guilderland",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Clifton Park",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Latham",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Halfmoon",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Troy",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Albany",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Saratoga",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Gloversville",
+        "region": "New York",
+        "countryCode": "US"
+      }
+    ]
+  },
+  "secaucus": {
+    "cities": [
+      {
+        "city": "Secaucus",
+        "region": "New Jersey",
+        "countryCode": "US"
+      },
+      {
+        "city": "Hoboken",
+        "region": "New Jersey",
+        "countryCode": "US"
+      },
+      {
+        "city": "Clifton",
+        "region": "New Jersey",
+        "countryCode": "US"
+      },
+      {
+        "city": "West New York",
+        "region": "New Jersey",
+        "countryCode": "US"
+      },
+      {
+        "city": "Jersey City",
+        "region": "New Jersey",
+        "countryCode": "US"
+      },
+      {
+        "city": "Union City",
+        "region": "New Jersey",
+        "countryCode": "US"
+      },
+      {
+        "city": "Weehawken",
+        "region": "New Jersey",
+        "countryCode": "US"
+      },
+      {
+        "city": "North Bergen",
+        "region": "New Jersey",
+        "countryCode": "US"
+      },
+      {
+        "city": "Rutherford",
+        "region": "New Jersey",
+        "countryCode": "US"
+      },
+      {
+        "city": "East Rutherford",
+        "region": "New Jersey",
+        "countryCode": "US"
+      },
+      {
+        "city": "Cliffside Park",
+        "region": "New Jersey",
+        "countryCode": "US"
+      },
+      {
+        "city": "Palisades Park",
+        "region": "New Jersey",
+        "countryCode": "US"
+      },
+      {
+        "city": "Kearny",
+        "region": "New Jersey",
+        "countryCode": "US"
+      },
+      {
+        "city": "Bronx",
+        "region": "New York",
+        "countryCode": "US"
+      }
+    ]
+  },
+  "stamford": {
+    "cities": [
+      {
+        "city": "Greenwich",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Norwalk",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Westport",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Westchester",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "New York City",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Danbury",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Stamford",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Bridgeport",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Fairfield",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Yonkers",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Bethel",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "New Milford",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "White Plains",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Wilton",
+        "region": "Connecticut",
+        "countryCode": "US"
+      }
+    ]
+  },
+  "tampa": {
+    "cities": [
+      {
+        "city": "Tampa",
+        "region": "Florida",
+        "countryCode": "US"
+      },
+      {
+        "city": "St. Petersburg",
+        "region": "Florida",
+        "countryCode": "US"
+      },
+      {
+        "city": "Brandon",
+        "region": "Florida",
+        "countryCode": "US"
+      },
+      {
+        "city": "Plant City",
+        "region": "Florida",
+        "countryCode": "US"
+      },
+      {
+        "city": "Wesley Chapel",
+        "region": "Florida",
+        "countryCode": "US"
+      },
+      {
+        "city": "Pinellas Park",
+        "region": "Florida",
+        "countryCode": "US"
+      },
+      {
+        "city": "Lutz",
+        "region": "Florida",
+        "countryCode": "US"
+      },
+      {
+        "city": "Land O Lakes",
+        "region": "Florida",
+        "countryCode": "US"
+      },
+      {
+        "city": "Gibsonton",
+        "region": "Florida",
+        "countryCode": "US"
+      },
+      {
+        "city": "Riverview",
+        "region": "Florida",
+        "countryCode": "US"
+      },
+      {
+        "city": "Town N Country",
+        "region": "Florida",
+        "countryCode": "US"
+      },
+      {
+        "city": "Bloomingdale",
+        "region": "Florida",
+        "countryCode": "US"
+      },
+      {
+        "city": "Safety Harbor",
+        "region": "Florida",
+        "countryCode": "US"
+      },
+      {
+        "city": "Clearwater",
+        "region": "Florida",
+        "countryCode": "US"
+      }
+    ]
+  },
+  "tarrytown": {
+    "cities": [
+      {
+        "city": "Valley Stream",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Westchester",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Yonkers",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "New Rochelle",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Stamford",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "New York City",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Hudson Valley",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Danbury",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Brooklyn",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Manhattan",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Staten Island",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "White Plains",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Ossining",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Nanuet",
+        "region": "New York",
+        "countryCode": "US"
+      }
+    ]
+  },
+  "tysons corner": {
+    "cities": [
+      {
+        "city": "Tysons Corner",
+        "region": "Virginia",
+        "countryCode": "US"
+      },
+      {
+        "city": "Baltimore",
+        "region": "Maryland",
+        "countryCode": "US"
+      },
+      {
+        "city": "Washington DC",
+        "region": "District of Columbia",
+        "countryCode": "US"
+      },
+      {
+        "city": "Vienna",
+        "region": "Virginia",
+        "countryCode": "US"
+      },
+      {
+        "city": "McLean",
+        "region": "Virginia",
+        "countryCode": "US"
+      },
+      {
+        "city": "Idylwood",
+        "region": "Virginia",
+        "countryCode": "US"
+      },
+      {
+        "city": "Wolf Trap",
+        "region": "Virginia",
+        "countryCode": "US"
+      },
+      {
+        "city": "Merrifield",
+        "region": "Virginia",
+        "countryCode": "US"
+      },
+      {
+        "city": "Fairfax",
+        "region": "Virginia",
+        "countryCode": "US"
+      },
+      {
+        "city": "West Falls Church",
+        "region": "Virginia",
+        "countryCode": "US"
+      },
+      {
+        "city": "Oakton",
+        "region": "Virginia",
+        "countryCode": "US"
+      },
+      {
+        "city": "Annandale",
+        "region": "Virginia",
+        "countryCode": "US"
+      },
+      {
+        "city": "Reston",
+        "region": "Virginia",
+        "countryCode": "US"
+      },
+      {
+        "city": "Great Falls",
+        "region": "Virginia",
+        "countryCode": "US"
+      }
+    ]
+  },
+  "white plains": {
+    "cities": [
+      {
+        "city": "Stamford",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Manhattan",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "New York City",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Yonkers",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Westchester",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "White Plains",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Greenwich",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "New Rochelle",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Mt Vernon",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Ossining",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Nanuet",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Spring Valley",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Monsey",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "New City",
+        "region": "New York",
+        "countryCode": "US"
+      },
+      {
+        "city": "Haverstraw",
+        "region": "New York",
+        "countryCode": "US"
+      }
+    ]
+  },
+  "york": {
+    "cities": [
+      {
+        "city": "York",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "Harrisburg",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "Lancaster",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "Lebanon",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "Hanover",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "New Cumberland",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "Hershey",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "Carlisle",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "Ephrata",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "Towson",
+        "region": "Maryland",
+        "countryCode": "US"
+      }
+    ]
+  },
+  "other": {
+    "cities": [
+      {
+        "city": "Tampa",
+        "region": "Florida",
+        "countryCode": "US"
+      },
+      {
+        "city": "Boca Raton",
+        "region": "Florida",
+        "countryCode": "US"
+      },
+      {
+        "city": "Danbury",
+        "region": "Connecticut",
+        "countryCode": "US"
+      },
+      {
+        "city": "Pittsburgh",
+        "region": "Pennsylvania",
+        "countryCode": "US"
+      },
+      {
+        "city": "Stamford",
+        "region": "Connecticut",
+        "countryCode": "US"
+      }
+    ]
+  }
+}

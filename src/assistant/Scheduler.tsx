@@ -1,3 +1,5 @@
+/// <reference types="vite/client" />
+
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Calendar, CalendarDays, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock3, Layers, MapPin } from 'lucide-react'
 import { clearAllExtensionStorage, errorMessage, hostPermission, storageResetEpoch } from '../data'
@@ -19,10 +21,8 @@ import { photosForTemplate } from './photoLibrary'
 import { attachTemplatePhotos, loadModelPhotos } from './templatePhotos'
 import { ModelPhotoPicker } from './ModelPhotoPicker'
 import { recordTemplateDailyStatus, saveTemplateDailySchedule, takeTemplateDailyRun, templateDailyKey, templateDailyStatusKey, type TemplateDailySchedule, type TemplateDailyStatus } from './templateDailySchedule'
-import {
-  comparePostingCities, formatDriveEstimate, isPreferredPostingCity, maxCitiesPerTemplate, postingCityKey, resolvePickerPostingCities,
-  resolvePostingCities, splitPostingCities, targetNearbyPostingCities, type PostingCity,
-} from './postingCities'
+import { citiesPerTemplate, formatDriveEstimate, planTemplatePostingCities, postingCityKey, type PostingCity } from './postingCities'
+import { parsePostingCityCatalog } from './postingCityCatalog'
 import {
   defaultModelScheduleUrl, defaultModelScheduleZone, fetchModelSchedule, modelScheduleDate, modelScheduleResultKey, modelScheduleSettingsKey,
   modelsForDate, modelScheduleTimes,
@@ -387,13 +387,20 @@ export function ModelSchedulePreview({ onNotify, active = true }: { onNotify?: (
       setTemplateRuns(previous => [...previous.filter(run => !keys.has(run.key)), ...kept.values()]
         .sort((left, right) => (order.get(left.key) ?? 0) - (order.get(right.key) ?? 0)))
       const savedIds = new Set([...allSavedIds, ...[...saves.values()].flatMap(save => save.savedId === undefined ? [] : [save.savedId])])
-      const cityPlans = new Map<string, ReturnType<typeof resolvePostingCities>>()
+      const [cityMappings, cityList, coordinates] = await Promise.all([
+        import('../../JSON/cities-by-location-template.json?raw'),
+        import('../../JSON/skipthegames-cities.json?raw'),
+        import('../../JSON/skipthegames-city-coordinates.json?raw'),
+      ])
+      const catalog = parsePostingCityCatalog(cityMappings.default, cityList.default, coordinates.default)
+      const cityPlans = new Map<string, ReturnType<typeof planTemplatePostingCities>>()
       const earlierOpenings = new Map([...kept.values()].flatMap(run => run.openingPattern ? [[run.key, run.openingPattern] as const] : []))
-      function planCities(city: string, exclude: string[]) {
-        const key = JSON.stringify([city, exclude])
+      function planCities(city: string, exclude: string[], needed: number, category?: string) {
+        const key = JSON.stringify([city, exclude, needed, category])
         const saved = cityPlans.get(key)
         if (saved) return saved
-        const plan = resolvePostingCities(city, timeZone, exclude).catch(reason => {
+        const plan = planTemplatePostingCities(city, timeZone, catalog, exclude, needed,
+          cities => availablePostingCities(cities, category)).catch(reason => {
           cityPlans.delete(key)
           throw reason
         })
@@ -500,32 +507,18 @@ export function ModelSchedulePreview({ onNotify, active = true }: { onNotify?: (
           if (secondSavedCities.some(city => postingCityKey(city) === scheduledKey)) {
             throw new Error(`Template 2 already uses ${job.city}. That city belongs on Template 1.`)
           }
-          const exclude = [...new Set([...job.model.locations, ...firstSavedCities, ...secondSavedCities].map(postingCityKey))]
-            .filter(city => city !== scheduledKey)
+          const otherCalendarCities = job.model.locations.map(postingCityKey).filter(city => city !== scheduledKey)
+          const exclude = new Set([...otherCalendarCities, ...firstSavedCities.map(postingCityKey), ...secondSavedCities.map(postingCityKey)])
+          if (existingFirst) exclude.add(scheduledKey)
+          const needed = existingFirst || existingSecond ? citiesPerTemplate : 2 * citiesPerTemplate
           setStages([job.firstKey], 'Finding posting cities & reading source…')
-          reportProgress([job.firstKey], `Finding posting cities near ${job.city} and reading the source template…`)
-          const plan = await Promise.all([planCities(job.city, exclude), readSource()]).then(async ([{ cities, origin }, reference]) => {
-            setStages([job.firstKey], 'Checking Skipthegames posting cities…')
-            const available = await availablePostingCities(cities, reference.draft.category)
-            const [scheduled, ...nearby] = available.cities
-            if (!scheduled) throw new Error('Skipthegames did not offer the scheduled posting city.')
-            let extra = ''
-            if (nearby.filter(isPreferredPostingCity).length < targetNearbyPostingCities) {
-              setStages([job.firstKey], 'Verifying extra nearby cities…')
-              const alternatives = await resolvePickerPostingCities(scheduled, origin, available.groups,
-                [...exclude, ...cities.map(city => city.city)]).catch(reason => {
-                extra = ' ' + errorMessage(reason)
-                return []
-              })
-              nearby.push(...alternatives)
-              nearby.sort(comparePostingCities)
-            }
-            return { cities: [scheduled, ...nearby], unavailable: available.unavailable, note: extra.trim() || undefined }
-          }).catch(reason => ({ cities: [], unavailable: [], note: errorMessage(reason) }))
-          if (!plan.cities.length) throw new Error(plan.note ?? 'No posting locations were found.')
+          reportProgress([job.firstKey], `Finding posting cities for ${job.city} and reading the source template…`)
+          const reference = await readSource()
+          setStages([job.firstKey], 'Checking Skipthegames posting cities…')
+          const plan = await planCities(job.city, [...exclude].sort(), needed, reference.draft.category)
           setStages([job.firstKey], undefined)
-          const { first, second } = splitPostingCities(plan.cities, firstSavedCities, secondSavedCities)
-          if (!existingSecond && !second.length) throw new Error(plan.note ?? 'No separate nearby city qualified for Template 2.')
+          const first = existingFirst ? [] : plan.cities.slice(0, citiesPerTemplate)
+          const second = existingSecond ? [] : plan.cities.slice(first.length)
           const secondCity = second[0]?.city
           if (!existingFirst && !existingSecond && secondCity) {
             const plannedFirst = photosForTemplate(photoCatalog.photos, 1)
@@ -539,8 +532,7 @@ export function ModelSchedulePreview({ onNotify, active = true }: { onNotify?: (
           const primary = existingFirst ?? await prepare({ ...entry, key: job.firstKey, number: 1 }, { ...plan, cities: first }, plan.unavailable)
           if (existingSecond) return
           if (!primary || !secondCity) {
-            update({ ...entry, key: job.secondKey, number: 2, error: true, message: primary
-              ? plan.note ?? 'No separate nearby city was verified for Template 2.' : 'Skipped because Template 1 failed. Retry template preparation.' })
+            update({ ...entry, key: job.secondKey, number: 2, error: true, message: 'Skipped because Template 1 failed. Retry template preparation.' })
             return
           }
           await prepare({ ...entry, key: job.secondKey, city: secondCity, number: 2 }, { ...plan, cities: second }, existingFirst ? plan.unavailable : undefined)
@@ -638,9 +630,8 @@ export function ModelSchedulePreview({ onNotify, active = true }: { onNotify?: (
             if (new Set(assignedCities).size !== assignedCities.length) throw new Error('Each posting city must be assigned to one template.')
             for (const run of drafts) {
               const assigned = selectedPostingCities(run).map(postingCityKey)
-              if (assigned.includes(scheduled) !== (run.number === 1) || !assigned.length || assigned.length > maxCitiesPerTemplate) {
-                throw new Error(`Template ${run.number} needs up to ${maxCitiesPerTemplate} distinct posting cities. ${job.city} belongs on Template 1.`)
-              }
+              if (assigned.length !== citiesPerTemplate) throw new Error(`Template ${run.number} needs exactly ${citiesPerTemplate} distinct posting cities.`)
+              if (run.number === 2 && assigned.includes(scheduled)) throw new Error(`${job.city} belongs on Template 1.`)
             }
             const proofreadResults = await Promise.all(drafts.map(async run => {
               try {

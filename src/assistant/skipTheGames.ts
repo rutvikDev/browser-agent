@@ -1,7 +1,7 @@
 import { waitForApprovedPage } from '../navigation'
 import { attachTemplatePhotos, type AttachPhotoResult, type ModelPhotos } from './templatePhotos'
 import { mapTemplateFields, type SavedTemplateField, type TemplateControl, type TemplateWrite } from './templateFieldMapping'
-import { postingCityKey, scheduledPrimaryCity, tysonsCityNames, type PostingCity, type PostingCityOptions } from './postingCities'
+import { citiesPerTemplate, postingCityKey, scheduledPrimaryCity, tysonsCityNames, type PostingCity } from './postingCities'
 import { modelScheduleDate } from './modelSchedule'
 import { openingSimilarity, postingBodyHtml, postingOpeningPattern, readReferenceBody, writePostingCopy } from './postingCopy'
 import { postingTitleName, withoutAgeRestrictionEmoji } from './postingTitle'
@@ -160,6 +160,9 @@ async function runTemplateAction(tabId: number, title: string, stage: 'draft' | 
 }
 
 export async function createTemplateProofread(tabId: number, title: string, titleCity: string, cities: string[]) {
+  if (cities.length !== citiesPerTemplate || new Set(cities.map(postingCityKey)).size !== citiesPerTemplate) {
+    throw new Error('The draft needs exactly ' + citiesPerTemplate + ' distinct posting cities.')
+  }
   const tab = await chrome.tabs.get(tabId)
   if (templatePageStage(tab.url) === 'draft') {
     await inspect(tabId, { mode: 'verifyLocation', title, titleCity, cities })
@@ -266,7 +269,7 @@ type FormRequest = { mode: 'read' } | { mode: 'inspect' } |
   { mode: 'location' | 'availableLocations'; category?: string; cities: PostingCity[] } |
   { mode: 'fill'; fields: TemplateWrite[]; category?: string; title: string; body: { key: string; text: string; html: string } }
 type FormResult = { error?: string; draft?: Draft; controls?: TemplateControl[]; locationKey?: string; needsReview?: string[];
-  postingCities?: string[]; availableCities?: PostingCityOptions[]; unavailableCities?: string[] }
+  postingCities?: string[]; availableCities?: PostingCity[]; unavailableCities?: PostingCity[] }
 
 // Read the existing edit page and fill only a separate Create template page.
 // This code runs in the page so it can read and update the active rich text editor.
@@ -566,28 +569,22 @@ export async function templateForm(request: FormRequest, cityAliases: string[] =
     return true
   }
   if (request.mode === 'availableLocations') {
-    if (!regionOption(primary.region)) (links('change city')[0] ?? links('add city').at(-1))?.click()
-    if (!await waitFor(() => regionOption(primary.region), 5000)) return fail('Could not open the posting-city picker for ' + primary.region + '.')
     const regions = [...new Set(request.cities.map(place => place.region))]
-    const supported: string[] = []
-    const unavailableCities: string[] = []
-    const availableCities: PostingCityOptions[] = []
+    const requestedRegion = () => regions.find(region => regionOption(region))
+    if (!requestedRegion()) (links('change city')[0] ?? links('add city').at(-1))?.click()
+    await waitFor(requestedRegion, 5000)
+    const supported = new Set<PostingCity>()
     for (const region of regions) {
+      if (!regionOption(region)) continue
       const places = request.cities.filter(place => place.region === region)
-      const place = places[0]
-      if (!place || !openNearbyPicker(place)) continue
-      const picker = await cityPicker(place)
+      const picker = await cityPicker(places[0])
       if (!picker) continue
-      const labels = picker.options.map(option => option.textContent?.trim() ?? '').filter(Boolean)
-      availableCities.push({ region, countryCode: place.countryCode, labels })
-      for (const place of places) {
-        const matches = picker.options.some(option => sameCity(option.textContent ?? '', place.city))
-        if (cityOption(picker.options, place.city)) supported.push(place.city)
-        else if (!matches) unavailableCities.push(place.city)
-      }
+      for (const place of places) if (cityOption(picker.options, place.city)) supported.add(place)
     }
-    if (!supported.some(city => exact(city, primary.city))) return fail('Skipthegames did not offer ' + primary.city + ' in its posting-city picker.')
-    return { postingCities: supported, availableCities, unavailableCities }
+    return {
+      availableCities: request.cities.filter(place => supported.has(place)),
+      unavailableCities: request.cities.filter(place => !supported.has(place)),
+    }
   }
   if (!displayedCity(primary.city)) {
     links('change city')[0]?.click()
@@ -644,10 +641,7 @@ export async function availablePostingCities(cities: PostingCity[], category?: s
       await chrome.tabs.update(tabId, { active: true })
       return inspect(tabId, { mode: 'availableLocations', category, cities })
     })
-    const supported = new Set(result.postingCities?.map(postingCityKey))
-    const unavailable = new Set(result.unavailableCities?.map(postingCityKey))
-    return { cities: cities.filter(city => supported.has(postingCityKey(city.city))), groups: result.availableCities ?? [],
-      unavailable: cities.filter(city => unavailable.has(postingCityKey(city.city))) }
+    return { cities: result.availableCities ?? [], unavailable: result.unavailableCities ?? [] }
   } finally {
     // This tab is only used to inspect the new-template picker.
     await chrome.tabs.remove(tabId).catch(() => undefined)
@@ -726,6 +720,9 @@ export async function prepareModelTemplate(source: ModelTemplateSource,
   const limit = geography.cities.length
   const primary = geography.cities[0]
   if (!primary) throw new Error(geography.note || 'Could not resolve the primary posting city.')
+  if (limit !== citiesPerTemplate || new Set(geography.cities.map(place => postingCityKey(place.city))).size !== citiesPerTemplate) {
+    throw new Error('Each template needs exactly ' + citiesPerTemplate + ' distinct posting cities.')
+  }
   const city = primary.city.replace(/\s*\([^)]*\)\s*$/, '').trim()
   const titleCity = scheduledPrimaryCity(withoutAgeRestrictionEmoji(schedule.titleCity ?? city).replace(/\s*\([^)]*\)\s*$/, '').trim())
   let draft = source.draft

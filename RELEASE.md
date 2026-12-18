@@ -21,7 +21,7 @@ The default workspace brings together daily schedule syncing, automated template
 - **Model Schedule Sync & Template Preparation**
   - Connects to a configurable schedule API (with customizable URL, timezone defaulting to `America/New_York`, and optional Bearer token authentication) and checks automatically every day at `06:00` in the configured timezone.
   - Prepares Skipthegames templates from reference posts by rewriting ad copy while preserving exact rates, durations, contact details, links, and booking instructions, and cycling through 13 title styles.
-  - Assigns up to 3 nearby posting cities per template using driving-time and road-distance checks (60-minute maximum drive cutoff, prioritizing cities within 40 minutes / 40 km).
+  - Assigns five distinct posting cities per new template, using the location mapping first. Ollama identifies the state for an unmapped calendar location in one request. The extension finds any additional cities in that state in the JSON catalog, checks the posting picker, and applies the 60-minute drive limit. It prioritizes drives within 40 minutes and 40 km.
   - Selects sequential numbered model photos from a linked local folder while automatically excluding private ID and verification files.
 
 - **Bulk Post Scheduler**

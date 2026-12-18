@@ -1,0 +1,4486 @@
+{
+  "metadata": {
+    "input_file": "skipthegames-cities(1).csv",
+    "input_location_count": 3330,
+    "main_location_count": 31,
+    "nearby_locations_per_main_location": 10,
+    "total_routes": 310,
+    "excluded_locations": [
+      "other"
+    ],
+    "routing_source": "Mapbox driving routes via route calculation service",
+    "calculated_on": "2026-12-18",
+    "units": {
+      "distance_km": "kilometers",
+      "driving_time_minutes": "minutes"
+    },
+    "method": "Direct one-way road routes from each main location to each geographically shortlisted destination. All destination city/state pairs exactly match the provided CSV. The 10 closest among the shortlisted, successfully routed candidates are sorted by driving distance. The entire global CSV was not exhaustively routed against each origin.",
+    "limitations": "Estimated city/town reference-point routes; not door-to-door distances. Driving time may vary by traffic, road conditions, and departure time. Some origins are not exact entries in the input CSV, but their destinations are. NYC boroughs/neighborhoods and census-designated places are included where the CSV lists them. Astoria, Oregon has sparse nearby CSV entries, so its results extend beyond 100 km.",
+    "origin_mapping": {
+      "Albany": "Albany, New York",
+      "Astoria": "Astoria, Oregon (confirmed)",
+      "Harrisburg": "Harrisburg, Pennsylvania",
+      "Lancaster": "Lancaster, Pennsylvania",
+      "New Haven": "New Haven, Connecticut",
+      "Midtown": "Midtown Manhattan, New York City",
+      "Midtown East": "Midtown East, Manhattan, New York City",
+      "York": "York, Pennsylvania"
+    },
+    "routing_name_overrides": {
+      "Saratoga, New York": "Saratoga Springs, New York",
+      "Carrolton, Texas": "Carrollton, Texas",
+      "Guildford, Connecticut": "Guilford, Connecticut",
+      "Mt Vernon, New York": "Mount Vernon, New York",
+      "Town N Country, Florida": "Town 'n' Country, Florida",
+      "Flushing Queens, New York": "Flushing, Queens, New York City"
+    }
+  },
+  "locations": [
+    {
+      "main_location": "Albany",
+      "main_state": "New York",
+      "main_state_code": "NY",
+      "main_address": "Albany, New York, USA",
+      "origin_coordinates": {
+        "latitude": 42.649866,
+        "longitude": -73.752739
+      },
+      "nearby_locations": [
+        {
+          "rank": 1,
+          "city": "Latham",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 12.5,
+          "driving_time_minutes": 12,
+          "destination_coordinates": {
+            "latitude": 42.744484,
+            "longitude": -73.761712
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 2,
+          "city": "Troy",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 14,
+          "driving_time_minutes": 12,
+          "destination_coordinates": {
+            "latitude": 42.731153,
+            "longitude": -73.68903
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 3,
+          "city": "Guilderland",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 20.1,
+          "driving_time_minutes": 16,
+          "destination_coordinates": {
+            "latitude": 42.704314,
+            "longitude": -73.911659
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 4,
+          "city": "Halfmoon",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 27.5,
+          "driving_time_minutes": 22,
+          "destination_coordinates": {
+            "latitude": 42.804017,
+            "longitude": -73.754072
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 5,
+          "city": "Rotterdam",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 29,
+          "driving_time_minutes": 23,
+          "destination_coordinates": {
+            "latitude": 42.785193,
+            "longitude": -73.974013
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 6,
+          "city": "Clifton Park",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 30.2,
+          "driving_time_minutes": 21,
+          "destination_coordinates": {
+            "latitude": 42.862978,
+            "longitude": -73.780993
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 7,
+          "city": "Schenectady",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 31,
+          "driving_time_minutes": 22,
+          "destination_coordinates": {
+            "latitude": 42.813498,
+            "longitude": -73.939265
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 8,
+          "city": "Niskayuna",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 31.5,
+          "driving_time_minutes": 23,
+          "destination_coordinates": {
+            "latitude": 42.815562,
+            "longitude": -73.892535
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 9,
+          "city": "Saratoga",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 55.5,
+          "driving_time_minutes": 35,
+          "destination_coordinates": {
+            "latitude": 43.07079,
+            "longitude": -73.7408
+          },
+          "csv_match": true,
+          "routing_name": "Saratoga Springs, New York"
+        },
+        {
+          "rank": 10,
+          "city": "Pittsfield",
+          "state": "Massachusetts",
+          "state_code": "MA",
+          "distance_km": 62.4,
+          "driving_time_minutes": 50,
+          "destination_coordinates": {
+            "latitude": 42.448847,
+            "longitude": -73.253758
+          },
+          "csv_match": true
+        }
+      ],
+      "origin_in_csv": true
+    },
+    {
+      "main_location": "Astoria",
+      "main_state": "Oregon",
+      "main_state_code": "OR",
+      "main_address": "Astoria, Oregon, USA",
+      "origin_coordinates": {
+        "latitude": 46.18905,
+        "longitude": -123.832736
+      },
+      "nearby_locations": [
+        {
+          "rank": 1,
+          "city": "Longview",
+          "state": "Washington",
+          "state_code": "WA",
+          "distance_km": 81,
+          "driving_time_minutes": 64,
+          "destination_coordinates": {
+            "latitude": 46.138168,
+            "longitude": -122.938167
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 2,
+          "city": "Ridgefield",
+          "state": "Washington",
+          "state_code": "WA",
+          "distance_km": 122.9,
+          "driving_time_minutes": 90,
+          "destination_coordinates": {
+            "latitude": 45.8113589,
+            "longitude": -122.7050707
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 3,
+          "city": "Aberdeen",
+          "state": "Washington",
+          "state_code": "WA",
+          "distance_km": 123.8,
+          "driving_time_minutes": 105,
+          "destination_coordinates": {
+            "latitude": 46.9752624,
+            "longitude": -123.8104259
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 4,
+          "city": "Forest Grove",
+          "state": "Oregon",
+          "state_code": "OR",
+          "distance_km": 127.1,
+          "driving_time_minutes": 100,
+          "destination_coordinates": {
+            "latitude": 45.519662,
+            "longitude": -123.112096
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 5,
+          "city": "Hillsboro",
+          "state": "Oregon",
+          "state_code": "OR",
+          "distance_km": 132.8,
+          "driving_time_minutes": 101,
+          "destination_coordinates": {
+            "latitude": 45.522668,
+            "longitude": -122.989767
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 6,
+          "city": "Salmon Creek",
+          "state": "Washington",
+          "state_code": "WA",
+          "distance_km": 134,
+          "driving_time_minutes": 97,
+          "destination_coordinates": {
+            "latitude": 45.705,
+            "longitude": -122.65306
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 7,
+          "city": "Battle Ground",
+          "state": "Washington",
+          "state_code": "WA",
+          "distance_km": 135.8,
+          "driving_time_minutes": 99,
+          "destination_coordinates": {
+            "latitude": 45.780859,
+            "longitude": -122.537346
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 8,
+          "city": "Cedar Mill",
+          "state": "Oregon",
+          "state_code": "OR",
+          "distance_km": 141.5,
+          "driving_time_minutes": 104,
+          "destination_coordinates": {
+            "latitude": 45.525005,
+            "longitude": -122.81101
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 9,
+          "city": "Aloha",
+          "state": "Oregon",
+          "state_code": "OR",
+          "distance_km": 141.5,
+          "driving_time_minutes": 107,
+          "destination_coordinates": {
+            "latitude": 45.494076,
+            "longitude": -122.869573
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 10,
+          "city": "Vancouver",
+          "state": "Washington",
+          "state_code": "WA",
+          "distance_km": 143.8,
+          "driving_time_minutes": 103,
+          "destination_coordinates": {
+            "latitude": 45.625655,
+            "longitude": -122.67549983333333
+          },
+          "csv_match": true
+        }
+      ],
+      "origin_in_csv": true
+    },
+    {
+      "main_location": "Baltimore",
+      "main_state": "Maryland",
+      "main_state_code": "MD",
+      "main_address": "Baltimore, Maryland, USA",
+      "origin_coordinates": {
+        "latitude": 39.289643,
+        "longitude": -76.612299
+      },
+      "nearby_locations": [
+        {
+          "rank": 1,
+          "city": "Dundalk",
+          "state": "Maryland",
+          "state_code": "MD",
+          "distance_km": 14.1,
+          "driving_time_minutes": 19,
+          "destination_coordinates": {
+            "latitude": 39.256338,
+            "longitude": -76.523205
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 2,
+          "city": "Catonsville",
+          "state": "Maryland",
+          "state_code": "MD",
+          "distance_km": 14.3,
+          "driving_time_minutes": 13,
+          "destination_coordinates": {
+            "latitude": 39.271505,
+            "longitude": -76.733923
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 3,
+          "city": "Hanover",
+          "state": "Maryland",
+          "state_code": "MD",
+          "distance_km": 18.9,
+          "driving_time_minutes": 17,
+          "destination_coordinates": {
+            "latitude": 39.192695,
+            "longitude": -76.724304
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 4,
+          "city": "Ferndale",
+          "state": "Maryland",
+          "state_code": "MD",
+          "distance_km": 19.6,
+          "driving_time_minutes": 15,
+          "destination_coordinates": {
+            "latitude": 39.180855,
+            "longitude": -76.63901
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 5,
+          "city": "Ellicott City",
+          "state": "Maryland",
+          "state_code": "MD",
+          "distance_km": 20.3,
+          "driving_time_minutes": 20,
+          "destination_coordinates": {
+            "latitude": 39.267508,
+            "longitude": -76.798011
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 6,
+          "city": "Linthicum Heights",
+          "state": "Maryland",
+          "state_code": "MD",
+          "distance_km": 20.4,
+          "driving_time_minutes": 17,
+          "destination_coordinates": {
+            "latitude": 39.180388,
+            "longitude": -76.668428
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 7,
+          "city": "Glen Burnie",
+          "state": "Maryland",
+          "state_code": "MD",
+          "distance_km": 21.4,
+          "driving_time_minutes": 18,
+          "destination_coordinates": {
+            "latitude": 39.162963,
+            "longitude": -76.622738
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 8,
+          "city": "White Marsh",
+          "state": "Maryland",
+          "state_code": "MD",
+          "distance_km": 21.7,
+          "driving_time_minutes": 24,
+          "destination_coordinates": {
+            "latitude": 39.381732,
+            "longitude": -76.456312
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 9,
+          "city": "Towson",
+          "state": "Maryland",
+          "state_code": "MD",
+          "distance_km": 22.5,
+          "driving_time_minutes": 19,
+          "destination_coordinates": {
+            "latitude": 39.400761,
+            "longitude": -76.605221
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 10,
+          "city": "Pasadena",
+          "state": "Maryland",
+          "state_code": "MD",
+          "distance_km": 29,
+          "driving_time_minutes": 27,
+          "destination_coordinates": {
+            "latitude": 39.135842,
+            "longitude": -76.549861
+          },
+          "csv_match": true
+        }
+      ],
+      "origin_in_csv": true
+    },
+    {
+      "main_location": "Charlotte",
+      "main_state": "North Carolina",
+      "main_state_code": "NC",
+      "main_address": "Charlotte, North Carolina, USA",
+      "origin_coordinates": {
+        "latitude": 35.227207,
+        "longitude": -80.84309
+      },
+      "nearby_locations": [
+        {
+          "rank": 1,
+          "city": "Matthews",
+          "state": "North Carolina",
+          "state_code": "NC",
+          "distance_km": 19.7,
+          "driving_time_minutes": 18,
+          "destination_coordinates": {
+            "latitude": 35.115958,
+            "longitude": -80.722415
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 2,
+          "city": "Mint Hill",
+          "state": "North Carolina",
+          "state_code": "NC",
+          "distance_km": 20.1,
+          "driving_time_minutes": 21,
+          "destination_coordinates": {
+            "latitude": 35.173527,
+            "longitude": -80.657038
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 3,
+          "city": "Huntersville",
+          "state": "North Carolina",
+          "state_code": "NC",
+          "distance_km": 23,
+          "driving_time_minutes": 17,
+          "destination_coordinates": {
+            "latitude": 35.410811,
+            "longitude": -80.842953
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 4,
+          "city": "Harrisburg",
+          "state": "North Carolina",
+          "state_code": "NC",
+          "distance_km": 25.1,
+          "driving_time_minutes": 24,
+          "destination_coordinates": {
+            "latitude": 35.32224,
+            "longitude": -80.64843
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 5,
+          "city": "Indian Trail",
+          "state": "North Carolina",
+          "state_code": "NC",
+          "distance_km": 25.8,
+          "driving_time_minutes": 22,
+          "destination_coordinates": {
+            "latitude": 35.077488,
+            "longitude": -80.66815
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 6,
+          "city": "Mount Holly",
+          "state": "North Carolina",
+          "state_code": "NC",
+          "distance_km": 26.4,
+          "driving_time_minutes": 22,
+          "destination_coordinates": {
+            "latitude": 35.297795,
+            "longitude": -81.016127
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 7,
+          "city": "Fort Mill",
+          "state": "South Carolina",
+          "state_code": "SC",
+          "distance_km": 30.4,
+          "driving_time_minutes": 23,
+          "destination_coordinates": {
+            "latitude": 35.00836,
+            "longitude": -80.943121
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 8,
+          "city": "Cornelius",
+          "state": "North Carolina",
+          "state_code": "NC",
+          "distance_km": 31.8,
+          "driving_time_minutes": 23,
+          "destination_coordinates": {
+            "latitude": 35.481585,
+            "longitude": -80.857913
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 9,
+          "city": "Lake Wylie",
+          "state": "South Carolina",
+          "state_code": "SC",
+          "distance_km": 34.4,
+          "driving_time_minutes": 33,
+          "destination_coordinates": {
+            "latitude": 35.09533459,
+            "longitude": -81.05062923
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 10,
+          "city": "Davidson",
+          "state": "North Carolina",
+          "state_code": "NC",
+          "distance_km": 34.7,
+          "driving_time_minutes": 24,
+          "destination_coordinates": {
+            "latitude": 35.499255,
+            "longitude": -80.848477
+          },
+          "csv_match": true
+        }
+      ],
+      "origin_in_csv": true
+    },
+    {
+      "main_location": "Dallas",
+      "main_state": "Texas",
+      "main_state_code": "TX",
+      "main_address": "Dallas, Texas, USA",
+      "origin_coordinates": {
+        "latitude": 32.781339,
+        "longitude": -96.799759
+      },
+      "nearby_locations": [
+        {
+          "rank": 1,
+          "city": "Irving",
+          "state": "Texas",
+          "state_code": "TX",
+          "distance_km": 18.8,
+          "driving_time_minutes": 15,
+          "destination_coordinates": {
+            "latitude": 32.82938,
+            "longitude": -96.944127
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 2,
+          "city": "Richardson",
+          "state": "Texas",
+          "state_code": "TX",
+          "distance_km": 21.7,
+          "driving_time_minutes": 16,
+          "destination_coordinates": {
+            "latitude": 32.948362,
+            "longitude": -96.729796
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 3,
+          "city": "Grand Prairie",
+          "state": "Texas",
+          "state_code": "TX",
+          "distance_km": 21.8,
+          "driving_time_minutes": 18,
+          "destination_coordinates": {
+            "latitude": 32.745417,
+            "longitude": -97.005116
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 4,
+          "city": "Farmers Branch",
+          "state": "Texas",
+          "state_code": "TX",
+          "distance_km": 22.1,
+          "driving_time_minutes": 17,
+          "destination_coordinates": {
+            "latitude": 32.926618,
+            "longitude": -96.896038
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 5,
+          "city": "Addison",
+          "state": "Texas",
+          "state_code": "TX",
+          "distance_km": 22.7,
+          "driving_time_minutes": 18,
+          "destination_coordinates": {
+            "latitude": 32.961478,
+            "longitude": -96.829861
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 6,
+          "city": "Lancaster",
+          "state": "Texas",
+          "state_code": "TX",
+          "distance_km": 25.7,
+          "driving_time_minutes": 22,
+          "destination_coordinates": {
+            "latitude": 32.592201,
+            "longitude": -96.756651
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 7,
+          "city": "DeSoto",
+          "state": "Texas",
+          "state_code": "TX",
+          "distance_km": 26.6,
+          "driving_time_minutes": 20,
+          "destination_coordinates": {
+            "latitude": 32.589861,
+            "longitude": -96.856955
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 8,
+          "city": "Carrolton",
+          "state": "Texas",
+          "state_code": "TX",
+          "distance_km": 27.2,
+          "driving_time_minutes": 20,
+          "destination_coordinates": {
+            "latitude": 32.953751,
+            "longitude": -96.890335
+          },
+          "csv_match": true,
+          "routing_name": "Carrollton, Texas"
+        },
+        {
+          "rank": 9,
+          "city": "Cedar Hill",
+          "state": "Texas",
+          "state_code": "TX",
+          "distance_km": 27.9,
+          "driving_time_minutes": 19,
+          "destination_coordinates": {
+            "latitude": 32.589826,
+            "longitude": -96.95422
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 10,
+          "city": "Plano",
+          "state": "Texas",
+          "state_code": "TX",
+          "distance_km": 30.5,
+          "driving_time_minutes": 22,
+          "destination_coordinates": {
+            "latitude": 33.019677,
+            "longitude": -96.699236
+          },
+          "csv_match": true
+        }
+      ],
+      "origin_in_csv": true
+    },
+    {
+      "main_location": "Danbury",
+      "main_state": "Connecticut",
+      "main_state_code": "CT",
+      "main_address": "Danbury, Connecticut, USA",
+      "origin_coordinates": {
+        "latitude": 41.393712,
+        "longitude": -73.451483
+      },
+      "nearby_locations": [
+        {
+          "rank": 1,
+          "city": "Bethel",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 5,
+          "driving_time_minutes": 8,
+          "destination_coordinates": {
+            "latitude": 41.371122,
+            "longitude": -73.41428
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 2,
+          "city": "New Fairfield",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 9.4,
+          "driving_time_minutes": 12,
+          "destination_coordinates": {
+            "latitude": 41.46613,
+            "longitude": -73.485648
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 3,
+          "city": "Brookfield",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 13.3,
+          "driving_time_minutes": 11,
+          "destination_coordinates": {
+            "latitude": 41.482433,
+            "longitude": -73.409571
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 4,
+          "city": "Newtown",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 16,
+          "driving_time_minutes": 13,
+          "destination_coordinates": {
+            "latitude": 41.413548,
+            "longitude": -73.30888
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 5,
+          "city": "Ridgefield",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 17.3,
+          "driving_time_minutes": 16,
+          "destination_coordinates": {
+            "latitude": 41.280339,
+            "longitude": -73.498355
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 6,
+          "city": "New Milford",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 24.6,
+          "driving_time_minutes": 21,
+          "destination_coordinates": {
+            "latitude": 41.576887,
+            "longitude": -73.410756
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 7,
+          "city": "Carmel Hamlet",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 25.4,
+          "driving_time_minutes": 21,
+          "destination_coordinates": {
+            "latitude": 41.427031,
+            "longitude": -73.679038
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 8,
+          "city": "Wilton",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 27.7,
+          "driving_time_minutes": 26,
+          "destination_coordinates": {
+            "latitude": 41.194406,
+            "longitude": -73.432406
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 9,
+          "city": "Southbury",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 28.7,
+          "driving_time_minutes": 20,
+          "destination_coordinates": {
+            "latitude": 41.480717,
+            "longitude": -73.213428
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 10,
+          "city": "Fairfield",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 35.5,
+          "driving_time_minutes": 39,
+          "destination_coordinates": {
+            "latitude": 41.1761951,
+            "longitude": -73.2731524
+          },
+          "csv_match": true
+        }
+      ],
+      "origin_in_csv": true
+    },
+    {
+      "main_location": "Edison",
+      "main_state": "New Jersey",
+      "main_state_code": "NJ",
+      "main_address": "Edison, New Jersey, USA",
+      "origin_coordinates": {
+        "latitude": 40.542416,
+        "longitude": -74.398424
+      },
+      "nearby_locations": [
+        {
+          "rank": 1,
+          "city": "New Brunswick",
+          "state": "New Jersey",
+          "state_code": "NJ",
+          "distance_km": 8.5,
+          "driving_time_minutes": 13,
+          "destination_coordinates": {
+            "latitude": 40.494764,
+            "longitude": -74.446706
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 2,
+          "city": "North Plainfield",
+          "state": "New Jersey",
+          "state_code": "NJ",
+          "distance_km": 12.6,
+          "driving_time_minutes": 18,
+          "destination_coordinates": {
+            "latitude": 40.630207,
+            "longitude": -74.427719
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 3,
+          "city": "Perth Amboy",
+          "state": "New Jersey",
+          "state_code": "NJ",
+          "distance_km": 13.9,
+          "driving_time_minutes": 14,
+          "destination_coordinates": {
+            "latitude": 40.519634,
+            "longitude": -74.274101
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 4,
+          "city": "Rahway",
+          "state": "New Jersey",
+          "state_code": "NJ",
+          "distance_km": 14.2,
+          "driving_time_minutes": 18,
+          "destination_coordinates": {
+            "latitude": 40.607059,
+            "longitude": -74.275562
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 5,
+          "city": "Woodbridge Township",
+          "state": "New Jersey",
+          "state_code": "NJ",
+          "distance_km": 15.7,
+          "driving_time_minutes": 14,
+          "destination_coordinates": {
+            "latitude": 40.554693,
+            "longitude": -74.27792
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 6,
+          "city": "East Brunswick",
+          "state": "New Jersey",
+          "state_code": "NJ",
+          "distance_km": 16.1,
+          "driving_time_minutes": 18,
+          "destination_coordinates": {
+            "latitude": 40.427415,
+            "longitude": -74.416967
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 7,
+          "city": "Sayreville",
+          "state": "New Jersey",
+          "state_code": "NJ",
+          "distance_km": 20.3,
+          "driving_time_minutes": 19,
+          "destination_coordinates": {
+            "latitude": 40.459245,
+            "longitude": -74.360753
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 8,
+          "city": "Linden",
+          "state": "New Jersey",
+          "state_code": "NJ",
+          "distance_km": 20.3,
+          "driving_time_minutes": 21,
+          "destination_coordinates": {
+            "latitude": 40.622262,
+            "longitude": -74.244483
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 9,
+          "city": "Cranford",
+          "state": "New Jersey",
+          "state_code": "NJ",
+          "distance_km": 20.6,
+          "driving_time_minutes": 19,
+          "destination_coordinates": {
+            "latitude": 40.655862,
+            "longitude": -74.303447
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 10,
+          "city": "Roselle",
+          "state": "New Jersey",
+          "state_code": "NJ",
+          "distance_km": 21.4,
+          "driving_time_minutes": 21,
+          "destination_coordinates": {
+            "latitude": 40.65762,
+            "longitude": -74.263022
+          },
+          "csv_match": true
+        }
+      ],
+      "origin_in_csv": true
+    },
+    {
+      "main_location": "Elmsford",
+      "main_state": "New York",
+      "main_state_code": "NY",
+      "main_address": "Elmsford, New York, USA",
+      "origin_coordinates": {
+        "latitude": 41.05496,
+        "longitude": -73.819901
+      },
+      "nearby_locations": [
+        {
+          "rank": 1,
+          "city": "White Plains",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 8.7,
+          "driving_time_minutes": 8,
+          "destination_coordinates": {
+            "latitude": 41.031401,
+            "longitude": -73.766228
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 2,
+          "city": "Ossining",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 17.5,
+          "driving_time_minutes": 16,
+          "destination_coordinates": {
+            "latitude": 41.162744,
+            "longitude": -73.861615
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 3,
+          "city": "Yonkers",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 17.5,
+          "driving_time_minutes": 15,
+          "destination_coordinates": {
+            "latitude": 40.933559,
+            "longitude": -73.898141
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 4,
+          "city": "Mt Vernon",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 19.3,
+          "driving_time_minutes": 15,
+          "destination_coordinates": {
+            "latitude": 40.911729,
+            "longitude": -73.837105
+          },
+          "csv_match": true,
+          "routing_name": "Mount Vernon, New York"
+        },
+        {
+          "rank": 5,
+          "city": "Nanuet",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 21.9,
+          "driving_time_minutes": 17,
+          "destination_coordinates": {
+            "latitude": 41.091041,
+            "longitude": -74.012946
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 6,
+          "city": "Spring Valley",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 22.7,
+          "driving_time_minutes": 17,
+          "destination_coordinates": {
+            "latitude": 41.114251,
+            "longitude": -74.044467
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 7,
+          "city": "Greenwich",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 23.7,
+          "driving_time_minutes": 19,
+          "destination_coordinates": {
+            "latitude": 41.02989,
+            "longitude": -73.626612
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 8,
+          "city": "New City",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 24.5,
+          "driving_time_minutes": 18,
+          "destination_coordinates": {
+            "latitude": 41.148136,
+            "longitude": -73.98935
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 9,
+          "city": "Monsey",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 24.7,
+          "driving_time_minutes": 20,
+          "destination_coordinates": {
+            "latitude": 41.111234,
+            "longitude": -74.069079
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 10,
+          "city": "New Rochelle",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 25.6,
+          "driving_time_minutes": 21,
+          "destination_coordinates": {
+            "latitude": 40.909592,
+            "longitude": -73.780491
+          },
+          "csv_match": true
+        }
+      ],
+      "origin_in_csv": false
+    },
+    {
+      "main_location": "Fishkill",
+      "main_state": "New York",
+      "main_state_code": "NY",
+      "main_address": "Fishkill, New York, USA",
+      "origin_coordinates": {
+        "latitude": 41.53517,
+        "longitude": -73.903144
+      },
+      "nearby_locations": [
+        {
+          "rank": 1,
+          "city": "Beacon",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 7,
+          "driving_time_minutes": 8,
+          "destination_coordinates": {
+            "latitude": 41.504816,
+            "longitude": -73.969583
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 2,
+          "city": "East Fishkill",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 10.1,
+          "driving_time_minutes": 11,
+          "destination_coordinates": {
+            "latitude": 41.553456,
+            "longitude": -73.795653
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 3,
+          "city": "Newburgh",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 15.2,
+          "driving_time_minutes": 15,
+          "destination_coordinates": {
+            "latitude": 41.499991,
+            "longitude": -74.010701
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 4,
+          "city": "Poughkeepsie",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 20.7,
+          "driving_time_minutes": 20,
+          "destination_coordinates": {
+            "latitude": 41.704156,
+            "longitude": -73.928848
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 5,
+          "city": "Cornwall",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 23.7,
+          "driving_time_minutes": 25,
+          "destination_coordinates": {
+            "latitude": 41.434431,
+            "longitude": -74.035783
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 6,
+          "city": "Peekskill",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 30.2,
+          "driving_time_minutes": 27,
+          "destination_coordinates": {
+            "latitude": 41.291761,
+            "longitude": -73.919751
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 7,
+          "city": "Carmel Hamlet",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 33.9,
+          "driving_time_minutes": 26,
+          "destination_coordinates": {
+            "latitude": 41.427031,
+            "longitude": -73.679038
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 8,
+          "city": "Cortlandt",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 39.3,
+          "driving_time_minutes": 32,
+          "destination_coordinates": {
+            "latitude": 41.242916,
+            "longitude": -73.90714
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 9,
+          "city": "New Fairfield",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 46.1,
+          "driving_time_minutes": 37,
+          "destination_coordinates": {
+            "latitude": 41.46613,
+            "longitude": -73.485648
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 10,
+          "city": "Rhinebeck",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 46.2,
+          "driving_time_minutes": 41,
+          "destination_coordinates": {
+            "latitude": 41.926912,
+            "longitude": -73.912606
+          },
+          "csv_match": true
+        }
+      ],
+      "origin_in_csv": false
+    },
+    {
+      "main_location": "Greenwich",
+      "main_state": "Connecticut",
+      "main_state_code": "CT",
+      "main_address": "Greenwich, Connecticut, USA",
+      "origin_coordinates": {
+        "latitude": 41.02989,
+        "longitude": -73.626612
+      },
+      "nearby_locations": [
+        {
+          "rank": 1,
+          "city": "Stamford",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 10.3,
+          "driving_time_minutes": 12,
+          "destination_coordinates": {
+            "latitude": 41.053182,
+            "longitude": -73.540839
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 2,
+          "city": "White Plains",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 17,
+          "driving_time_minutes": 15,
+          "destination_coordinates": {
+            "latitude": 41.031401,
+            "longitude": -73.766228
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 3,
+          "city": "New Rochelle",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 20.9,
+          "driving_time_minutes": 18,
+          "destination_coordinates": {
+            "latitude": 40.909592,
+            "longitude": -73.780491
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 4,
+          "city": "Norwalk",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 24.4,
+          "driving_time_minutes": 19,
+          "destination_coordinates": {
+            "latitude": 41.117693,
+            "longitude": -73.408257
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 5,
+          "city": "Westport",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 29.2,
+          "driving_time_minutes": 23,
+          "destination_coordinates": {
+            "latitude": 41.141341,
+            "longitude": -73.361451
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 6,
+          "city": "Mt Vernon",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 29.7,
+          "driving_time_minutes": 25,
+          "destination_coordinates": {
+            "latitude": 40.911729,
+            "longitude": -73.837105
+          },
+          "csv_match": true,
+          "routing_name": "Mount Vernon, New York"
+        },
+        {
+          "rank": 7,
+          "city": "Wilton",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 33.6,
+          "driving_time_minutes": 27,
+          "destination_coordinates": {
+            "latitude": 41.194406,
+            "longitude": -73.432406
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 8,
+          "city": "Yonkers",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 34.7,
+          "driving_time_minutes": 28,
+          "destination_coordinates": {
+            "latitude": 40.933559,
+            "longitude": -73.898141
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 9,
+          "city": "Ossining",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 38.1,
+          "driving_time_minutes": 30,
+          "destination_coordinates": {
+            "latitude": 41.162744,
+            "longitude": -73.861615
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 10,
+          "city": "Bronx",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 39.1,
+          "driving_time_minutes": 32,
+          "destination_coordinates": {
+            "latitude": 40.847,
+            "longitude": -73.8972
+          },
+          "csv_match": true
+        }
+      ],
+      "origin_in_csv": true
+    },
+    {
+      "main_location": "Harrisburg",
+      "main_state": "Pennsylvania",
+      "main_state_code": "PA",
+      "main_address": "Harrisburg, Pennsylvania, USA",
+      "origin_coordinates": {
+        "latitude": 40.259614,
+        "longitude": -76.881871
+      },
+      "nearby_locations": [
+        {
+          "rank": 1,
+          "city": "New Cumberland",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 6.1,
+          "driving_time_minutes": 8,
+          "destination_coordinates": {
+            "latitude": 40.226495,
+            "longitude": -76.864288
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 2,
+          "city": "Hershey",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 22,
+          "driving_time_minutes": 19,
+          "destination_coordinates": {
+            "latitude": 40.284939,
+            "longitude": -76.65201
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 3,
+          "city": "Carlisle",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 35.6,
+          "driving_time_minutes": 26,
+          "destination_coordinates": {
+            "latitude": 40.201472,
+            "longitude": -77.189118
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 4,
+          "city": "York",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 39,
+          "driving_time_minutes": 29,
+          "destination_coordinates": {
+            "latitude": 39.962462,
+            "longitude": -76.727707
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 5,
+          "city": "Lebanon",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 54.1,
+          "driving_time_minutes": 43,
+          "destination_coordinates": {
+            "latitude": 40.339286,
+            "longitude": -76.424505
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 6,
+          "city": "Lancaster",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 62.3,
+          "driving_time_minutes": 44,
+          "destination_coordinates": {
+            "latitude": 40.039544,
+            "longitude": -76.305975
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 7,
+          "city": "Hanover",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 63.4,
+          "driving_time_minutes": 52,
+          "destination_coordinates": {
+            "latitude": 39.800477,
+            "longitude": -76.983268
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 8,
+          "city": "Mifflin",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 74.5,
+          "driving_time_minutes": 50,
+          "destination_coordinates": {
+            "latitude": 40.56972,
+            "longitude": -77.404676
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 9,
+          "city": "Ephrata",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 80.3,
+          "driving_time_minutes": 52,
+          "destination_coordinates": {
+            "latitude": 40.177221,
+            "longitude": -76.175389
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 10,
+          "city": "Chambersburg",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 88.4,
+          "driving_time_minutes": 56,
+          "destination_coordinates": {
+            "latitude": 39.937417,
+            "longitude": -77.661222
+          },
+          "csv_match": true
+        }
+      ],
+      "origin_in_csv": true
+    },
+    {
+      "main_location": "Hartford",
+      "main_state": "Connecticut",
+      "main_state_code": "CT",
+      "main_address": "Hartford, Connecticut, USA",
+      "origin_coordinates": {
+        "latitude": 41.763816,
+        "longitude": -72.675888
+      },
+      "nearby_locations": [
+        {
+          "rank": 1,
+          "city": "Wethersfield",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 7.9,
+          "driving_time_minutes": 7,
+          "destination_coordinates": {
+            "latitude": 41.714271,
+            "longitude": -72.652677
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 2,
+          "city": "West Hartford",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 8.2,
+          "driving_time_minutes": 9,
+          "destination_coordinates": {
+            "latitude": 41.759455,
+            "longitude": -72.742283
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 3,
+          "city": "Glastonbury",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 10.4,
+          "driving_time_minutes": 9,
+          "destination_coordinates": {
+            "latitude": 41.712471,
+            "longitude": -72.608676
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 4,
+          "city": "Newington",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 11.8,
+          "driving_time_minutes": 9,
+          "destination_coordinates": {
+            "latitude": 41.696263,
+            "longitude": -72.722993
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 5,
+          "city": "Windsor",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 12.9,
+          "driving_time_minutes": 10,
+          "destination_coordinates": {
+            "latitude": 41.850236,
+            "longitude": -72.644245
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 6,
+          "city": "Manchester",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 15.8,
+          "driving_time_minutes": 13,
+          "destination_coordinates": {
+            "latitude": 41.775884,
+            "longitude": -72.52152
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 7,
+          "city": "Avon",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 16,
+          "driving_time_minutes": 22,
+          "destination_coordinates": {
+            "latitude": 41.810852,
+            "longitude": -72.834457
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 8,
+          "city": "Bloomfield",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 16.1,
+          "driving_time_minutes": 14,
+          "destination_coordinates": {
+            "latitude": 41.830968,
+            "longitude": -72.737443
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 9,
+          "city": "Farmington",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 16.3,
+          "driving_time_minutes": 13,
+          "destination_coordinates": {
+            "latitude": 41.719942,
+            "longitude": -72.831739
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 10,
+          "city": "New Britain",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 19.2,
+          "driving_time_minutes": 15,
+          "destination_coordinates": {
+            "latitude": 41.66567,
+            "longitude": -72.78151
+          },
+          "csv_match": true
+        }
+      ],
+      "origin_in_csv": true
+    },
+    {
+      "main_location": "Houston",
+      "main_state": "Texas",
+      "main_state_code": "TX",
+      "main_address": "Houston, Texas, USA",
+      "origin_coordinates": {
+        "latitude": 29.760496,
+        "longitude": -95.363433
+      },
+      "nearby_locations": [
+        {
+          "rank": 1,
+          "city": "Galena Park",
+          "state": "Texas",
+          "state_code": "TX",
+          "distance_km": 15.9,
+          "driving_time_minutes": 16,
+          "destination_coordinates": {
+            "latitude": 29.7438373,
+            "longitude": -95.23741467
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 2,
+          "city": "Bellaire",
+          "state": "Texas",
+          "state_code": "TX",
+          "distance_km": 19.9,
+          "driving_time_minutes": 15,
+          "destination_coordinates": {
+            "latitude": 29.704409,
+            "longitude": -95.467917
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 3,
+          "city": "South Houston",
+          "state": "Texas",
+          "state_code": "TX",
+          "distance_km": 20,
+          "driving_time_minutes": 18,
+          "destination_coordinates": {
+            "latitude": 29.663872,
+            "longitude": -95.236359
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 4,
+          "city": "Cloverleaf",
+          "state": "Texas",
+          "state_code": "TX",
+          "distance_km": 20.5,
+          "driving_time_minutes": 18,
+          "destination_coordinates": {
+            "latitude": 29.778505,
+            "longitude": -95.17175
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 5,
+          "city": "Aldine",
+          "state": "Texas",
+          "state_code": "TX",
+          "distance_km": 21.9,
+          "driving_time_minutes": 14,
+          "destination_coordinates": {
+            "latitude": 29.93244,
+            "longitude": -95.379524
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 6,
+          "city": "Pasadena",
+          "state": "Texas",
+          "state_code": "TX",
+          "distance_km": 23.2,
+          "driving_time_minutes": 20,
+          "destination_coordinates": {
+            "latitude": 29.690755,
+            "longitude": -95.219689
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 7,
+          "city": "Channelview",
+          "state": "Texas",
+          "state_code": "TX",
+          "distance_km": 25.5,
+          "driving_time_minutes": 19,
+          "destination_coordinates": {
+            "latitude": 29.776708,
+            "longitude": -95.114206
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 8,
+          "city": "Missouri City",
+          "state": "Texas",
+          "state_code": "TX",
+          "distance_km": 29.4,
+          "driving_time_minutes": 24,
+          "destination_coordinates": {
+            "latitude": 29.617956,
+            "longitude": -95.537188
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 9,
+          "city": "Humble",
+          "state": "Texas",
+          "state_code": "TX",
+          "distance_km": 30.3,
+          "driving_time_minutes": 21,
+          "destination_coordinates": {
+            "latitude": 30.000643,
+            "longitude": -95.26747
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 10,
+          "city": "Stafford",
+          "state": "Texas",
+          "state_code": "TX",
+          "distance_km": 31.9,
+          "driving_time_minutes": 26,
+          "destination_coordinates": {
+            "latitude": 29.61763,
+            "longitude": -95.563677
+          },
+          "csv_match": true
+        }
+      ],
+      "origin_in_csv": true
+    },
+    {
+      "main_location": "King of Prussia",
+      "main_state": "Pennsylvania",
+      "main_state_code": "PA",
+      "main_address": "King of Prussia, Pennsylvania, USA",
+      "origin_coordinates": {
+        "latitude": 40.091074,
+        "longitude": -75.384474
+      },
+      "nearby_locations": [
+        {
+          "rank": 1,
+          "city": "Norristown",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 5.5,
+          "driving_time_minutes": 8,
+          "destination_coordinates": {
+            "latitude": 40.116103,
+            "longitude": -75.343674
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 2,
+          "city": "West Norriton",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 8.1,
+          "driving_time_minutes": 11,
+          "destination_coordinates": {
+            "latitude": 40.132046,
+            "longitude": -75.37728
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 3,
+          "city": "Phoenixville",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 16.8,
+          "driving_time_minutes": 17,
+          "destination_coordinates": {
+            "latitude": 40.133956,
+            "longitude": -75.516174
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 4,
+          "city": "Lansdale",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 24.1,
+          "driving_time_minutes": 31,
+          "destination_coordinates": {
+            "latitude": 40.242562,
+            "longitude": -75.285413
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 5,
+          "city": "Drexel Hill",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 27.6,
+          "driving_time_minutes": 26,
+          "destination_coordinates": {
+            "latitude": 39.946523,
+            "longitude": -75.292535
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 6,
+          "city": "West Chester",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 29.5,
+          "driving_time_minutes": 22,
+          "destination_coordinates": {
+            "latitude": 39.959726,
+            "longitude": -75.604467
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 7,
+          "city": "Springfield",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 30.5,
+          "driving_time_minutes": 22,
+          "destination_coordinates": {
+            "latitude": 39.930605,
+            "longitude": -75.320602
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 8,
+          "city": "Darby",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 31.2,
+          "driving_time_minutes": 31,
+          "destination_coordinates": {
+            "latitude": 39.917756,
+            "longitude": -75.255593
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 9,
+          "city": "Horsham",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 32.5,
+          "driving_time_minutes": 23,
+          "destination_coordinates": {
+            "latitude": 40.180582,
+            "longitude": -75.133385
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 10,
+          "city": "Upper Dublin",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 33.8,
+          "driving_time_minutes": 25,
+          "destination_coordinates": {
+            "latitude": 40.148594,
+            "longitude": -75.138504
+          },
+          "csv_match": true
+        }
+      ],
+      "origin_in_csv": true
+    },
+    {
+      "main_location": "Lancaster",
+      "main_state": "Pennsylvania",
+      "main_state_code": "PA",
+      "main_address": "Lancaster, Pennsylvania, USA",
+      "origin_coordinates": {
+        "latitude": 40.039544,
+        "longitude": -76.305975
+      },
+      "nearby_locations": [
+        {
+          "rank": 1,
+          "city": "Ephrata",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 24.2,
+          "driving_time_minutes": 22,
+          "destination_coordinates": {
+            "latitude": 40.177221,
+            "longitude": -76.175389
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 2,
+          "city": "Lebanon",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 38.9,
+          "driving_time_minutes": 45,
+          "destination_coordinates": {
+            "latitude": 40.339286,
+            "longitude": -76.424505
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 3,
+          "city": "York",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 41.2,
+          "driving_time_minutes": 36,
+          "destination_coordinates": {
+            "latitude": 39.962462,
+            "longitude": -76.727707
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 4,
+          "city": "Hershey",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 45.1,
+          "driving_time_minutes": 35,
+          "destination_coordinates": {
+            "latitude": 40.284939,
+            "longitude": -76.65201
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 5,
+          "city": "Reading",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 53.9,
+          "driving_time_minutes": 39,
+          "destination_coordinates": {
+            "latitude": 40.335285,
+            "longitude": -75.9259
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 6,
+          "city": "Harrisburg",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 60.8,
+          "driving_time_minutes": 42,
+          "destination_coordinates": {
+            "latitude": 40.259614,
+            "longitude": -76.881871
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 7,
+          "city": "New Cumberland",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 64.1,
+          "driving_time_minutes": 46,
+          "destination_coordinates": {
+            "latitude": 40.226495,
+            "longitude": -76.864288
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 8,
+          "city": "West Chester",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 70.2,
+          "driving_time_minutes": 60,
+          "destination_coordinates": {
+            "latitude": 39.959726,
+            "longitude": -75.604467
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 9,
+          "city": "Hanover",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 72.6,
+          "driving_time_minutes": 64,
+          "destination_coordinates": {
+            "latitude": 39.800477,
+            "longitude": -76.983268
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 10,
+          "city": "Elkton",
+          "state": "Maryland",
+          "state_code": "MD",
+          "distance_km": 72.8,
+          "driving_time_minutes": 67,
+          "destination_coordinates": {
+            "latitude": 39.607783,
+            "longitude": -75.829794
+          },
+          "csv_match": true
+        }
+      ],
+      "origin_in_csv": true
+    },
+    {
+      "main_location": "Midtown",
+      "main_state": "New York",
+      "main_state_code": "NY",
+      "main_address": "Midtown Manhattan, New York City, New York, USA",
+      "origin_coordinates": {
+        "latitude": 40.750845,
+        "longitude": -73.987219
+      },
+      "nearby_locations": [
+        {
+          "rank": 1,
+          "city": "Weehawken",
+          "state": "New Jersey",
+          "state_code": "NJ",
+          "distance_km": 5.7,
+          "driving_time_minutes": 10,
+          "destination_coordinates": {
+            "latitude": 40.767937,
+            "longitude": -74.022452
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 2,
+          "city": "Union City",
+          "state": "New Jersey",
+          "state_code": "NJ",
+          "distance_km": 7.2,
+          "driving_time_minutes": 12,
+          "destination_coordinates": {
+            "latitude": 40.775244,
+            "longitude": -74.02682
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 3,
+          "city": "Hoboken",
+          "state": "New Jersey",
+          "state_code": "NJ",
+          "distance_km": 7.7,
+          "driving_time_minutes": 15,
+          "destination_coordinates": {
+            "latitude": 40.736924,
+            "longitude": -74.031057
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 4,
+          "city": "West New York",
+          "state": "New Jersey",
+          "state_code": "NJ",
+          "distance_km": 8.4,
+          "driving_time_minutes": 16,
+          "destination_coordinates": {
+            "latitude": 40.788925,
+            "longitude": -74.016299
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 5,
+          "city": "Secaucus",
+          "state": "New Jersey",
+          "state_code": "NJ",
+          "distance_km": 9.6,
+          "driving_time_minutes": 13,
+          "destination_coordinates": {
+            "latitude": 40.790339,
+            "longitude": -74.057463
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 6,
+          "city": "Jersey City",
+          "state": "New Jersey",
+          "state_code": "NJ",
+          "distance_km": 10.7,
+          "driving_time_minutes": 22,
+          "destination_coordinates": {
+            "latitude": 40.72157,
+            "longitude": -74.047455
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 7,
+          "city": "North Bergen",
+          "state": "New Jersey",
+          "state_code": "NJ",
+          "distance_km": 11.8,
+          "driving_time_minutes": 19,
+          "destination_coordinates": {
+            "latitude": 40.801519,
+            "longitude": -74.006796
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 8,
+          "city": "Cliffside Park",
+          "state": "New Jersey",
+          "state_code": "NJ",
+          "distance_km": 13,
+          "driving_time_minutes": 23,
+          "destination_coordinates": {
+            "latitude": 40.826505,
+            "longitude": -73.987274
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 9,
+          "city": "Flushing Queens",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 17.4,
+          "driving_time_minutes": 19,
+          "destination_coordinates": {
+            "latitude": 40.76080953,
+            "longitude": -73.83563576
+          },
+          "csv_match": true,
+          "routing_name": "Flushing, Queens, New York City"
+        },
+        {
+          "rank": 10,
+          "city": "Bronx",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 17.9,
+          "driving_time_minutes": 22,
+          "destination_coordinates": {
+            "latitude": 40.847,
+            "longitude": -73.8972
+          },
+          "csv_match": true
+        }
+      ],
+      "origin_in_csv": false
+    },
+    {
+      "main_location": "Midtown East",
+      "main_state": "New York",
+      "main_state_code": "NY",
+      "main_address": "Midtown East, Manhattan, New York City, New York, USA",
+      "origin_coordinates": {
+        "latitude": 40.75973,
+        "longitude": -73.97423
+      },
+      "nearby_locations": [
+        {
+          "rank": 1,
+          "city": "Weehawken",
+          "state": "New Jersey",
+          "state_code": "NJ",
+          "distance_km": 7.4,
+          "driving_time_minutes": 14,
+          "destination_coordinates": {
+            "latitude": 40.767937,
+            "longitude": -74.022452
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 2,
+          "city": "Union City",
+          "state": "New Jersey",
+          "state_code": "NJ",
+          "distance_km": 9.3,
+          "driving_time_minutes": 17,
+          "destination_coordinates": {
+            "latitude": 40.775244,
+            "longitude": -74.02682
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 3,
+          "city": "Hoboken",
+          "state": "New Jersey",
+          "state_code": "NJ",
+          "distance_km": 9.3,
+          "driving_time_minutes": 21,
+          "destination_coordinates": {
+            "latitude": 40.736924,
+            "longitude": -74.031057
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 4,
+          "city": "West New York",
+          "state": "New Jersey",
+          "state_code": "NJ",
+          "distance_km": 10,
+          "driving_time_minutes": 22,
+          "destination_coordinates": {
+            "latitude": 40.788925,
+            "longitude": -74.016299
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 5,
+          "city": "Jersey City",
+          "state": "New Jersey",
+          "state_code": "NJ",
+          "distance_km": 10.1,
+          "driving_time_minutes": 25,
+          "destination_coordinates": {
+            "latitude": 40.72157,
+            "longitude": -74.047455
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 6,
+          "city": "Secaucus",
+          "state": "New Jersey",
+          "state_code": "NJ",
+          "distance_km": 11.2,
+          "driving_time_minutes": 19,
+          "destination_coordinates": {
+            "latitude": 40.790339,
+            "longitude": -74.057463
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 7,
+          "city": "North Bergen",
+          "state": "New Jersey",
+          "state_code": "NJ",
+          "distance_km": 12.9,
+          "driving_time_minutes": 25,
+          "destination_coordinates": {
+            "latitude": 40.801519,
+            "longitude": -74.006796
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 8,
+          "city": "Bronx",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 15.8,
+          "driving_time_minutes": 20,
+          "destination_coordinates": {
+            "latitude": 40.847,
+            "longitude": -73.8972
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 9,
+          "city": "Flushing Queens",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 17.8,
+          "driving_time_minutes": 22,
+          "destination_coordinates": {
+            "latitude": 40.76080953,
+            "longitude": -73.83563576
+          },
+          "csv_match": true,
+          "routing_name": "Flushing, Queens, New York City"
+        },
+        {
+          "rank": 10,
+          "city": "Palisades Park",
+          "state": "New Jersey",
+          "state_code": "NJ",
+          "distance_km": 19.3,
+          "driving_time_minutes": 22,
+          "destination_coordinates": {
+            "latitude": 40.846948,
+            "longitude": -73.998559
+          },
+          "csv_match": true
+        }
+      ],
+      "origin_in_csv": false
+    },
+    {
+      "main_location": "New Haven",
+      "main_state": "Connecticut",
+      "main_state_code": "CT",
+      "main_address": "New Haven, Connecticut, USA",
+      "origin_coordinates": {
+        "latitude": 41.306065,
+        "longitude": -72.925772
+      },
+      "nearby_locations": [
+        {
+          "rank": 1,
+          "city": "West Haven",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 6.7,
+          "driving_time_minutes": 10,
+          "destination_coordinates": {
+            "latitude": 41.272352,
+            "longitude": -72.949801
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 2,
+          "city": "Hamden",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 15.8,
+          "driving_time_minutes": 12,
+          "destination_coordinates": {
+            "latitude": 41.395773,
+            "longitude": -72.896841
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 3,
+          "city": "Derby",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 16.1,
+          "driving_time_minutes": 20,
+          "destination_coordinates": {
+            "latitude": 41.31987,
+            "longitude": -73.090186
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 4,
+          "city": "Milford",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 17.8,
+          "driving_time_minutes": 15,
+          "destination_coordinates": {
+            "latitude": 41.222399,
+            "longitude": -73.056719
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 5,
+          "city": "Wallingford",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 22.8,
+          "driving_time_minutes": 19,
+          "destination_coordinates": {
+            "latitude": 41.454371,
+            "longitude": -72.818231
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 6,
+          "city": "Guildford",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 23,
+          "driving_time_minutes": 18,
+          "destination_coordinates": {
+            "latitude": 41.281626,
+            "longitude": -72.681353
+          },
+          "csv_match": true,
+          "routing_name": "Guilford, Connecticut"
+        },
+        {
+          "rank": 7,
+          "city": "Cheshire",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 26.1,
+          "driving_time_minutes": 22,
+          "destination_coordinates": {
+            "latitude": 41.497487,
+            "longitude": -72.902198
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 8,
+          "city": "Naugatuck",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 29.8,
+          "driving_time_minutes": 34,
+          "destination_coordinates": {
+            "latitude": 41.491109,
+            "longitude": -73.056526
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 9,
+          "city": "Bridgeport",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 32.8,
+          "driving_time_minutes": 23,
+          "destination_coordinates": {
+            "latitude": 41.178832,
+            "longitude": -73.191411
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 10,
+          "city": "Southbury",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 34,
+          "driving_time_minutes": 40,
+          "destination_coordinates": {
+            "latitude": 41.480717,
+            "longitude": -73.213428
+          },
+          "csv_match": true
+        }
+      ],
+      "origin_in_csv": true
+    },
+    {
+      "main_location": "New Orleans",
+      "main_state": "Louisiana",
+      "main_state_code": "LA",
+      "main_address": "New Orleans, Louisiana, USA",
+      "origin_coordinates": {
+        "latitude": 29.975962,
+        "longitude": -90.078202
+      },
+      "nearby_locations": [
+        {
+          "rank": 1,
+          "city": "Metairie",
+          "state": "Louisiana",
+          "state_code": "LA",
+          "distance_km": 11.9,
+          "driving_time_minutes": 12,
+          "destination_coordinates": {
+            "latitude": 29.989295,
+            "longitude": -90.150398
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 2,
+          "city": "Chalmette",
+          "state": "Louisiana",
+          "state_code": "LA",
+          "distance_km": 12.5,
+          "driving_time_minutes": 17,
+          "destination_coordinates": {
+            "latitude": 29.942497,
+            "longitude": -89.963695
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 3,
+          "city": "Terrytown",
+          "state": "Louisiana",
+          "state_code": "LA",
+          "distance_km": 13.4,
+          "driving_time_minutes": 12,
+          "destination_coordinates": {
+            "latitude": 29.911155,
+            "longitude": -90.036407
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 4,
+          "city": "Gretna",
+          "state": "Louisiana",
+          "state_code": "LA",
+          "distance_km": 15,
+          "driving_time_minutes": 15,
+          "destination_coordinates": {
+            "latitude": 29.917064,
+            "longitude": -90.066044
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 5,
+          "city": "Harvey",
+          "state": "Louisiana",
+          "state_code": "LA",
+          "distance_km": 15.8,
+          "driving_time_minutes": 14,
+          "destination_coordinates": {
+            "latitude": 29.903223,
+            "longitude": -90.077568
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 6,
+          "city": "Marrero",
+          "state": "Louisiana",
+          "state_code": "LA",
+          "distance_km": 18.2,
+          "driving_time_minutes": 15,
+          "destination_coordinates": {
+            "latitude": 29.898971,
+            "longitude": -90.10054
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 7,
+          "city": "Kenner",
+          "state": "Louisiana",
+          "state_code": "LA",
+          "distance_km": 20.9,
+          "driving_time_minutes": 17,
+          "destination_coordinates": {
+            "latitude": 29.990312,
+            "longitude": -90.241844
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 8,
+          "city": "Estelle",
+          "state": "Louisiana",
+          "state_code": "LA",
+          "distance_km": 23.8,
+          "driving_time_minutes": 23,
+          "destination_coordinates": {
+            "latitude": 29.84561,
+            "longitude": -90.1082
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 9,
+          "city": "Laplace",
+          "state": "Louisiana",
+          "state_code": "LA",
+          "distance_km": 46.4,
+          "driving_time_minutes": 32,
+          "destination_coordinates": {
+            "latitude": 30.072102,
+            "longitude": -90.485398
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 10,
+          "city": "Slidell",
+          "state": "Louisiana",
+          "state_code": "LA",
+          "distance_km": 48.8,
+          "driving_time_minutes": 32,
+          "destination_coordinates": {
+            "latitude": 30.2752,
+            "longitude": -89.780473
+          },
+          "csv_match": true
+        }
+      ],
+      "origin_in_csv": true
+    },
+    {
+      "main_location": "Pittsburgh",
+      "main_state": "Pennsylvania",
+      "main_state_code": "PA",
+      "main_address": "Pittsburgh, Pennsylvania, USA",
+      "origin_coordinates": {
+        "latitude": 40.439375,
+        "longitude": -79.996754
+      },
+      "nearby_locations": [
+        {
+          "rank": 1,
+          "city": "Baldwin",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 13.1,
+          "driving_time_minutes": 17,
+          "destination_coordinates": {
+            "latitude": 40.33819,
+            "longitude": -79.979095
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 2,
+          "city": "Bethel Park",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 16.2,
+          "driving_time_minutes": 21,
+          "destination_coordinates": {
+            "latitude": 40.32743998,
+            "longitude": -80.03941843
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 3,
+          "city": "McKeesport",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 21.8,
+          "driving_time_minutes": 24,
+          "destination_coordinates": {
+            "latitude": 40.351548,
+            "longitude": -79.865093
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 4,
+          "city": "Monroeville",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 22.1,
+          "driving_time_minutes": 20,
+          "destination_coordinates": {
+            "latitude": 40.42121,
+            "longitude": -79.7882
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 5,
+          "city": "Murrysville",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 28.6,
+          "driving_time_minutes": 22,
+          "destination_coordinates": {
+            "latitude": 40.428376,
+            "longitude": -79.697795
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 6,
+          "city": "Plum",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 31,
+          "driving_time_minutes": 27,
+          "destination_coordinates": {
+            "latitude": 40.50012,
+            "longitude": -79.749478
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 7,
+          "city": "Greensburg",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 52,
+          "driving_time_minutes": 42,
+          "destination_coordinates": {
+            "latitude": 40.302449,
+            "longitude": -79.544255
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 8,
+          "city": "Steubenville",
+          "state": "Ohio",
+          "state_code": "OH",
+          "distance_km": 62.1,
+          "driving_time_minutes": 41,
+          "destination_coordinates": {
+            "latitude": 40.360003,
+            "longitude": -80.615103
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 9,
+          "city": "Uniontown",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 72.7,
+          "driving_time_minutes": 64,
+          "destination_coordinates": {
+            "latitude": 39.901075,
+            "longitude": -79.726934
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 10,
+          "city": "New Castle",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 85.7,
+          "driving_time_minutes": 58,
+          "destination_coordinates": {
+            "latitude": 41.002395,
+            "longitude": -80.347269
+          },
+          "csv_match": true
+        }
+      ],
+      "origin_in_csv": true
+    },
+    {
+      "main_location": "Poughkeepsie",
+      "main_state": "New York",
+      "main_state_code": "NY",
+      "main_address": "Poughkeepsie, New York, USA",
+      "origin_coordinates": {
+        "latitude": 41.704156,
+        "longitude": -73.928848
+      },
+      "nearby_locations": [
+        {
+          "rank": 1,
+          "city": "Rhinebeck",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 27.1,
+          "driving_time_minutes": 24,
+          "destination_coordinates": {
+            "latitude": 41.926912,
+            "longitude": -73.912606
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 2,
+          "city": "Beacon",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 27.3,
+          "driving_time_minutes": 26,
+          "destination_coordinates": {
+            "latitude": 41.504816,
+            "longitude": -73.969583
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 3,
+          "city": "East Fishkill",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 27.9,
+          "driving_time_minutes": 24,
+          "destination_coordinates": {
+            "latitude": 41.553456,
+            "longitude": -73.795653
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 4,
+          "city": "Newburgh",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 29.3,
+          "driving_time_minutes": 29,
+          "destination_coordinates": {
+            "latitude": 41.499991,
+            "longitude": -74.010701
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 5,
+          "city": "Cornwall",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 37.3,
+          "driving_time_minutes": 39,
+          "destination_coordinates": {
+            "latitude": 41.434431,
+            "longitude": -74.035783
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 6,
+          "city": "Carmel Hamlet",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 50.3,
+          "driving_time_minutes": 40,
+          "destination_coordinates": {
+            "latitude": 41.427031,
+            "longitude": -73.679038
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 7,
+          "city": "Peekskill",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 50.7,
+          "driving_time_minutes": 44,
+          "destination_coordinates": {
+            "latitude": 41.291761,
+            "longitude": -73.919751
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 8,
+          "city": "New Fairfield",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 55.4,
+          "driving_time_minutes": 47,
+          "destination_coordinates": {
+            "latitude": 41.46613,
+            "longitude": -73.485648
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 9,
+          "city": "Kiryas Joel",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 55.5,
+          "driving_time_minutes": 54,
+          "destination_coordinates": {
+            "latitude": 41.342995,
+            "longitude": -74.168846
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 10,
+          "city": "New Milford",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 56,
+          "driving_time_minutes": 53,
+          "destination_coordinates": {
+            "latitude": 41.576887,
+            "longitude": -73.410756
+          },
+          "csv_match": true
+        }
+      ],
+      "origin_in_csv": true
+    },
+    {
+      "main_location": "Reading",
+      "main_state": "Pennsylvania",
+      "main_state_code": "PA",
+      "main_address": "Reading, Pennsylvania, USA",
+      "origin_coordinates": {
+        "latitude": 40.335285,
+        "longitude": -75.9259
+      },
+      "nearby_locations": [
+        {
+          "rank": 1,
+          "city": "Pottstown",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 29.9,
+          "driving_time_minutes": 27,
+          "destination_coordinates": {
+            "latitude": 40.245672,
+            "longitude": -75.650423
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 2,
+          "city": "Ephrata",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 35.2,
+          "driving_time_minutes": 25,
+          "destination_coordinates": {
+            "latitude": 40.177221,
+            "longitude": -76.175389
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 3,
+          "city": "Lebanon",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 48,
+          "driving_time_minutes": 49,
+          "destination_coordinates": {
+            "latitude": 40.339286,
+            "longitude": -76.424505
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 4,
+          "city": "Phoenixville",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 48.4,
+          "driving_time_minutes": 42,
+          "destination_coordinates": {
+            "latitude": 40.133956,
+            "longitude": -75.516174
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 5,
+          "city": "Lancaster",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 54.8,
+          "driving_time_minutes": 39,
+          "destination_coordinates": {
+            "latitude": 40.039544,
+            "longitude": -76.305975
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 6,
+          "city": "Pottsville",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 58.4,
+          "driving_time_minutes": 50,
+          "destination_coordinates": {
+            "latitude": 40.685797,
+            "longitude": -76.195663
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 7,
+          "city": "Quakertown",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 60.3,
+          "driving_time_minutes": 65,
+          "destination_coordinates": {
+            "latitude": 40.441363,
+            "longitude": -75.335435
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 8,
+          "city": "West Norriton",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 60.8,
+          "driving_time_minutes": 46,
+          "destination_coordinates": {
+            "latitude": 40.132046,
+            "longitude": -75.37728
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 9,
+          "city": "Allentown",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 62.6,
+          "driving_time_minutes": 51,
+          "destination_coordinates": {
+            "latitude": 40.602245,
+            "longitude": -75.471776
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 10,
+          "city": "West Chester",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 62.8,
+          "driving_time_minutes": 47,
+          "destination_coordinates": {
+            "latitude": 39.959726,
+            "longitude": -75.604467
+          },
+          "csv_match": true
+        }
+      ],
+      "origin_in_csv": true
+    },
+    {
+      "main_location": "Rye",
+      "main_state": "New York",
+      "main_state_code": "NY",
+      "main_address": "Rye, New York, USA",
+      "origin_coordinates": {
+        "latitude": 40.983467,
+        "longitude": -73.684786
+      },
+      "nearby_locations": [
+        {
+          "rank": 1,
+          "city": "Greenwich",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 8.8,
+          "driving_time_minutes": 11,
+          "destination_coordinates": {
+            "latitude": 41.02989,
+            "longitude": -73.626612
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 2,
+          "city": "White Plains",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 11.5,
+          "driving_time_minutes": 11,
+          "destination_coordinates": {
+            "latitude": 41.031401,
+            "longitude": -73.766228
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 3,
+          "city": "New Rochelle",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 15.4,
+          "driving_time_minutes": 14,
+          "destination_coordinates": {
+            "latitude": 40.909592,
+            "longitude": -73.780491
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 4,
+          "city": "Stamford",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 16,
+          "driving_time_minutes": 15,
+          "destination_coordinates": {
+            "latitude": 41.053182,
+            "longitude": -73.540839
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 5,
+          "city": "Mt Vernon",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 20.8,
+          "driving_time_minutes": 21,
+          "destination_coordinates": {
+            "latitude": 40.911729,
+            "longitude": -73.837105
+          },
+          "csv_match": true,
+          "routing_name": "Mount Vernon, New York"
+        },
+        {
+          "rank": 6,
+          "city": "Yonkers",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 25.8,
+          "driving_time_minutes": 24,
+          "destination_coordinates": {
+            "latitude": 40.933559,
+            "longitude": -73.898141
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 7,
+          "city": "Norwalk",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 30.1,
+          "driving_time_minutes": 22,
+          "destination_coordinates": {
+            "latitude": 41.117693,
+            "longitude": -73.408257
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 8,
+          "city": "Ossining",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 32.7,
+          "driving_time_minutes": 25,
+          "destination_coordinates": {
+            "latitude": 41.162744,
+            "longitude": -73.861615
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 9,
+          "city": "Bronx",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 33.6,
+          "driving_time_minutes": 28,
+          "destination_coordinates": {
+            "latitude": 40.847,
+            "longitude": -73.8972
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 10,
+          "city": "Westport",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 34.9,
+          "driving_time_minutes": 27,
+          "destination_coordinates": {
+            "latitude": 41.141341,
+            "longitude": -73.361451
+          },
+          "csv_match": true
+        }
+      ],
+      "origin_in_csv": false
+    },
+    {
+      "main_location": "Schenectady",
+      "main_state": "New York",
+      "main_state_code": "NY",
+      "main_address": "Schenectady, New York, USA",
+      "origin_coordinates": {
+        "latitude": 42.813498,
+        "longitude": -73.939265
+      },
+      "nearby_locations": [
+        {
+          "rank": 1,
+          "city": "Niskayuna",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 4.4,
+          "driving_time_minutes": 7,
+          "destination_coordinates": {
+            "latitude": 42.815562,
+            "longitude": -73.892535
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 2,
+          "city": "Rotterdam",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 4.7,
+          "driving_time_minutes": 9,
+          "destination_coordinates": {
+            "latitude": 42.785193,
+            "longitude": -73.974013
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 3,
+          "city": "Guilderland",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 15.9,
+          "driving_time_minutes": 15,
+          "destination_coordinates": {
+            "latitude": 42.704314,
+            "longitude": -73.911659
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 4,
+          "city": "Latham",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 17.5,
+          "driving_time_minutes": 21,
+          "destination_coordinates": {
+            "latitude": 42.744484,
+            "longitude": -73.761712
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 5,
+          "city": "Clifton Park",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 17.7,
+          "driving_time_minutes": 19,
+          "destination_coordinates": {
+            "latitude": 42.862978,
+            "longitude": -73.780993
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 6,
+          "city": "Halfmoon",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 24.1,
+          "driving_time_minutes": 27,
+          "destination_coordinates": {
+            "latitude": 42.804017,
+            "longitude": -73.754072
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 7,
+          "city": "Troy",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 25.3,
+          "driving_time_minutes": 26,
+          "destination_coordinates": {
+            "latitude": 42.731153,
+            "longitude": -73.68903
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 8,
+          "city": "Albany",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 30.9,
+          "driving_time_minutes": 23,
+          "destination_coordinates": {
+            "latitude": 42.649866,
+            "longitude": -73.752739
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 9,
+          "city": "Saratoga",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 38.8,
+          "driving_time_minutes": 34,
+          "destination_coordinates": {
+            "latitude": 43.07079,
+            "longitude": -73.7408
+          },
+          "csv_match": true,
+          "routing_name": "Saratoga Springs, New York"
+        },
+        {
+          "rank": 10,
+          "city": "Gloversville",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 49.5,
+          "driving_time_minutes": 42,
+          "destination_coordinates": {
+            "latitude": 43.050565,
+            "longitude": -74.345599
+          },
+          "csv_match": true
+        }
+      ],
+      "origin_in_csv": true
+    },
+    {
+      "main_location": "Secaucus",
+      "main_state": "New Jersey",
+      "main_state_code": "NJ",
+      "main_address": "Secaucus, New Jersey, USA",
+      "origin_coordinates": {
+        "latitude": 40.790339,
+        "longitude": -74.057463
+      },
+      "nearby_locations": [
+        {
+          "rank": 1,
+          "city": "Union City",
+          "state": "New Jersey",
+          "state_code": "NJ",
+          "distance_km": 4.4,
+          "driving_time_minutes": 6,
+          "destination_coordinates": {
+            "latitude": 40.775244,
+            "longitude": -74.02682
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 2,
+          "city": "Weehawken",
+          "state": "New Jersey",
+          "state_code": "NJ",
+          "distance_km": 4.7,
+          "driving_time_minutes": 5,
+          "destination_coordinates": {
+            "latitude": 40.767937,
+            "longitude": -74.022452
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 3,
+          "city": "West New York",
+          "state": "New Jersey",
+          "state_code": "NJ",
+          "distance_km": 5.5,
+          "driving_time_minutes": 12,
+          "destination_coordinates": {
+            "latitude": 40.788925,
+            "longitude": -74.016299
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 4,
+          "city": "North Bergen",
+          "state": "New Jersey",
+          "state_code": "NJ",
+          "distance_km": 6.6,
+          "driving_time_minutes": 12,
+          "destination_coordinates": {
+            "latitude": 40.801519,
+            "longitude": -74.006796
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 5,
+          "city": "Rutherford",
+          "state": "New Jersey",
+          "state_code": "NJ",
+          "distance_km": 8,
+          "driving_time_minutes": 8,
+          "destination_coordinates": {
+            "latitude": 40.82698,
+            "longitude": -74.105167
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 6,
+          "city": "Hoboken",
+          "state": "New Jersey",
+          "state_code": "NJ",
+          "distance_km": 8.6,
+          "driving_time_minutes": 15,
+          "destination_coordinates": {
+            "latitude": 40.736924,
+            "longitude": -74.031057
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 7,
+          "city": "East Rutherford",
+          "state": "New Jersey",
+          "state_code": "NJ",
+          "distance_km": 9.2,
+          "driving_time_minutes": 9,
+          "destination_coordinates": {
+            "latitude": 40.83381,
+            "longitude": -74.097522
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 8,
+          "city": "Jersey City",
+          "state": "New Jersey",
+          "state_code": "NJ",
+          "distance_km": 10.4,
+          "driving_time_minutes": 15,
+          "destination_coordinates": {
+            "latitude": 40.72157,
+            "longitude": -74.047455
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 9,
+          "city": "Palisades Park",
+          "state": "New Jersey",
+          "state_code": "NJ",
+          "distance_km": 12.2,
+          "driving_time_minutes": 11,
+          "destination_coordinates": {
+            "latitude": 40.846948,
+            "longitude": -73.998559
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 10,
+          "city": "Kearny",
+          "state": "New Jersey",
+          "state_code": "NJ",
+          "distance_km": 12.6,
+          "driving_time_minutes": 13,
+          "destination_coordinates": {
+            "latitude": 40.764783,
+            "longitude": -74.148186
+          },
+          "csv_match": true
+        }
+      ],
+      "origin_in_csv": true
+    },
+    {
+      "main_location": "Stamford",
+      "main_state": "Connecticut",
+      "main_state_code": "CT",
+      "main_address": "Stamford, Connecticut, USA",
+      "origin_coordinates": {
+        "latitude": 41.053182,
+        "longitude": -73.540839
+      },
+      "nearby_locations": [
+        {
+          "rank": 1,
+          "city": "Greenwich",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 8.6,
+          "driving_time_minutes": 11,
+          "destination_coordinates": {
+            "latitude": 41.02989,
+            "longitude": -73.626612
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 2,
+          "city": "Norwalk",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 15.4,
+          "driving_time_minutes": 13,
+          "destination_coordinates": {
+            "latitude": 41.117693,
+            "longitude": -73.408257
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 3,
+          "city": "Westport",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 20.2,
+          "driving_time_minutes": 17,
+          "destination_coordinates": {
+            "latitude": 41.141341,
+            "longitude": -73.361451
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 4,
+          "city": "White Plains",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 24.6,
+          "driving_time_minutes": 19,
+          "destination_coordinates": {
+            "latitude": 41.031401,
+            "longitude": -73.766228
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 5,
+          "city": "Wilton",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 24.6,
+          "driving_time_minutes": 20,
+          "destination_coordinates": {
+            "latitude": 41.194406,
+            "longitude": -73.432406
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 6,
+          "city": "New Rochelle",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 28.5,
+          "driving_time_minutes": 22,
+          "destination_coordinates": {
+            "latitude": 40.909592,
+            "longitude": -73.780491
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 7,
+          "city": "Fairfield",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 31.7,
+          "driving_time_minutes": 25,
+          "destination_coordinates": {
+            "latitude": 41.1761951,
+            "longitude": -73.2731524
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 8,
+          "city": "Ridgefield",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 36,
+          "driving_time_minutes": 33,
+          "destination_coordinates": {
+            "latitude": 41.280339,
+            "longitude": -73.498355
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 9,
+          "city": "Bridgeport",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 36.6,
+          "driving_time_minutes": 25,
+          "destination_coordinates": {
+            "latitude": 41.178832,
+            "longitude": -73.191411
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 10,
+          "city": "Mt Vernon",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 37.3,
+          "driving_time_minutes": 29,
+          "destination_coordinates": {
+            "latitude": 40.911729,
+            "longitude": -73.837105
+          },
+          "csv_match": true,
+          "routing_name": "Mount Vernon, New York"
+        }
+      ],
+      "origin_in_csv": true
+    },
+    {
+      "main_location": "Tampa",
+      "main_state": "Florida",
+      "main_state_code": "FL",
+      "main_address": "Tampa, Florida, USA",
+      "origin_coordinates": {
+        "latitude": 27.947974,
+        "longitude": -82.457098
+      },
+      "nearby_locations": [
+        {
+          "rank": 1,
+          "city": "Gibsonton",
+          "state": "Florida",
+          "state_code": "FL",
+          "distance_km": 17.5,
+          "driving_time_minutes": 16,
+          "destination_coordinates": {
+            "latitude": 27.852454,
+            "longitude": -82.382159
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 2,
+          "city": "Town N Country",
+          "state": "Florida",
+          "state_code": "FL",
+          "distance_km": 19.1,
+          "driving_time_minutes": 17,
+          "destination_coordinates": {
+            "latitude": 28.009438,
+            "longitude": -82.57832
+          },
+          "csv_match": true,
+          "routing_name": "Town 'n' Country, Florida"
+        },
+        {
+          "rank": 3,
+          "city": "Riverview",
+          "state": "Florida",
+          "state_code": "FL",
+          "distance_km": 19.8,
+          "driving_time_minutes": 18,
+          "destination_coordinates": {
+            "latitude": 27.870799,
+            "longitude": -82.32675
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 4,
+          "city": "Brandon",
+          "state": "Florida",
+          "state_code": "FL",
+          "distance_km": 20.2,
+          "driving_time_minutes": 17,
+          "destination_coordinates": {
+            "latitude": 27.937802,
+            "longitude": -82.293905
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 5,
+          "city": "Lutz",
+          "state": "Florida",
+          "state_code": "FL",
+          "distance_km": 22.4,
+          "driving_time_minutes": 18,
+          "destination_coordinates": {
+            "latitude": 28.139578,
+            "longitude": -82.462726
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 6,
+          "city": "Bloomingdale",
+          "state": "Florida",
+          "state_code": "FL",
+          "distance_km": 25.5,
+          "driving_time_minutes": 25,
+          "destination_coordinates": {
+            "latitude": 27.875765,
+            "longitude": -82.26928
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 7,
+          "city": "Pinellas Park",
+          "state": "Florida",
+          "state_code": "FL",
+          "distance_km": 29.9,
+          "driving_time_minutes": 21,
+          "destination_coordinates": {
+            "latitude": 27.839294,
+            "longitude": -82.694091
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 8,
+          "city": "Safety Harbor",
+          "state": "Florida",
+          "state_code": "FL",
+          "distance_km": 31,
+          "driving_time_minutes": 26,
+          "destination_coordinates": {
+            "latitude": 27.990803,
+            "longitude": -82.69019
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 9,
+          "city": "Land O Lakes",
+          "state": "Florida",
+          "state_code": "FL",
+          "distance_km": 31.2,
+          "driving_time_minutes": 26,
+          "destination_coordinates": {
+            "latitude": 28.217162,
+            "longitude": -82.459317
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 10,
+          "city": "Clearwater",
+          "state": "Florida",
+          "state_code": "FL",
+          "distance_km": 36.4,
+          "driving_time_minutes": 30,
+          "destination_coordinates": {
+            "latitude": 27.962345,
+            "longitude": -82.801662
+          },
+          "csv_match": true
+        }
+      ],
+      "origin_in_csv": true
+    },
+    {
+      "main_location": "Tarrytown",
+      "main_state": "New York",
+      "main_state_code": "NY",
+      "main_address": "Tarrytown, New York, USA",
+      "origin_coordinates": {
+        "latitude": 41.076286,
+        "longitude": -73.858342
+      },
+      "nearby_locations": [
+        {
+          "rank": 1,
+          "city": "Ossining",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 9.9,
+          "driving_time_minutes": 12,
+          "destination_coordinates": {
+            "latitude": 41.162744,
+            "longitude": -73.861615
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 2,
+          "city": "White Plains",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 11.6,
+          "driving_time_minutes": 13,
+          "destination_coordinates": {
+            "latitude": 41.031401,
+            "longitude": -73.766228
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 3,
+          "city": "Nanuet",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 18.6,
+          "driving_time_minutes": 15,
+          "destination_coordinates": {
+            "latitude": 41.091041,
+            "longitude": -74.012946
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 4,
+          "city": "Spring Valley",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 19.4,
+          "driving_time_minutes": 16,
+          "destination_coordinates": {
+            "latitude": 41.114251,
+            "longitude": -74.044467
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 5,
+          "city": "Yonkers",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 20.7,
+          "driving_time_minutes": 20,
+          "destination_coordinates": {
+            "latitude": 40.933559,
+            "longitude": -73.898141
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 6,
+          "city": "Cortlandt",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 21.1,
+          "driving_time_minutes": 22,
+          "destination_coordinates": {
+            "latitude": 41.242916,
+            "longitude": -73.90714
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 7,
+          "city": "New City",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 21.1,
+          "driving_time_minutes": 17,
+          "destination_coordinates": {
+            "latitude": 41.148136,
+            "longitude": -73.98935
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 8,
+          "city": "Monsey",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 21.4,
+          "driving_time_minutes": 19,
+          "destination_coordinates": {
+            "latitude": 41.111234,
+            "longitude": -74.069079
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 9,
+          "city": "Haverstraw",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 23.1,
+          "driving_time_minutes": 22,
+          "destination_coordinates": {
+            "latitude": 41.196597,
+            "longitude": -73.964432
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 10,
+          "city": "Mt Vernon",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 24.7,
+          "driving_time_minutes": 20,
+          "destination_coordinates": {
+            "latitude": 40.911729,
+            "longitude": -73.837105
+          },
+          "csv_match": true,
+          "routing_name": "Mount Vernon, New York"
+        }
+      ],
+      "origin_in_csv": false
+    },
+    {
+      "main_location": "Tysons Corner",
+      "main_state": "Virginia",
+      "main_state_code": "VA",
+      "main_address": "Tysons, Fairfax County, Virginia, USA",
+      "origin_coordinates": {
+        "latitude": 38.916973,
+        "longitude": -77.22899
+      },
+      "nearby_locations": [
+        {
+          "rank": 1,
+          "city": "Idylwood",
+          "state": "Virginia",
+          "state_code": "VA",
+          "distance_km": 3.7,
+          "driving_time_minutes": 5,
+          "destination_coordinates": {
+            "latitude": 38.895077,
+            "longitude": -77.21208
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 2,
+          "city": "Vienna",
+          "state": "Virginia",
+          "state_code": "VA",
+          "distance_km": 4.3,
+          "driving_time_minutes": 6,
+          "destination_coordinates": {
+            "latitude": 38.901569,
+            "longitude": -77.26521
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 3,
+          "city": "Merrifield",
+          "state": "Virginia",
+          "state_code": "VA",
+          "distance_km": 5.2,
+          "driving_time_minutes": 7,
+          "destination_coordinates": {
+            "latitude": 38.874485,
+            "longitude": -77.227104
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 4,
+          "city": "Wolf Trap",
+          "state": "Virginia",
+          "state_code": "VA",
+          "distance_km": 5.3,
+          "driving_time_minutes": 10,
+          "destination_coordinates": {
+            "latitude": 38.9383676,
+            "longitude": -77.26469852
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 5,
+          "city": "McLean",
+          "state": "Virginia",
+          "state_code": "VA",
+          "distance_km": 5.6,
+          "driving_time_minutes": 7,
+          "destination_coordinates": {
+            "latitude": 38.934035,
+            "longitude": -77.177356
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 6,
+          "city": "Oakton",
+          "state": "Virginia",
+          "state_code": "VA",
+          "distance_km": 8.2,
+          "driving_time_minutes": 11,
+          "destination_coordinates": {
+            "latitude": 38.881278,
+            "longitude": -77.300379
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 7,
+          "city": "West Falls Church",
+          "state": "Virginia",
+          "state_code": "VA",
+          "distance_km": 9.1,
+          "driving_time_minutes": 8,
+          "destination_coordinates": {
+            "latitude": 38.866367,
+            "longitude": -77.194954
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 8,
+          "city": "Great Falls",
+          "state": "Virginia",
+          "state_code": "VA",
+          "distance_km": 11,
+          "driving_time_minutes": 14,
+          "destination_coordinates": {
+            "latitude": 38.99872675,
+            "longitude": -77.25387261
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 9,
+          "city": "Annandale",
+          "state": "Virginia",
+          "state_code": "VA",
+          "distance_km": 13,
+          "driving_time_minutes": 12,
+          "destination_coordinates": {
+            "latitude": 38.830602,
+            "longitude": -77.189832
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 10,
+          "city": "Reston",
+          "state": "Virginia",
+          "state_code": "VA",
+          "distance_km": 13.8,
+          "driving_time_minutes": 12,
+          "destination_coordinates": {
+            "latitude": 38.957161,
+            "longitude": -77.358603
+          },
+          "csv_match": true
+        }
+      ],
+      "origin_in_csv": true
+    },
+    {
+      "main_location": "White Plains",
+      "main_state": "New York",
+      "main_state_code": "NY",
+      "main_address": "White Plains, New York, USA",
+      "origin_coordinates": {
+        "latitude": 41.031401,
+        "longitude": -73.766228
+      },
+      "nearby_locations": [
+        {
+          "rank": 1,
+          "city": "New Rochelle",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 15.7,
+          "driving_time_minutes": 19,
+          "destination_coordinates": {
+            "latitude": 40.909592,
+            "longitude": -73.780491
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 2,
+          "city": "Mt Vernon",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 17.2,
+          "driving_time_minutes": 19,
+          "destination_coordinates": {
+            "latitude": 40.911729,
+            "longitude": -73.837105
+          },
+          "csv_match": true,
+          "routing_name": "Mount Vernon, New York"
+        },
+        {
+          "rank": 3,
+          "city": "Greenwich",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 17.6,
+          "driving_time_minutes": 16,
+          "destination_coordinates": {
+            "latitude": 41.02989,
+            "longitude": -73.626612
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 4,
+          "city": "Yonkers",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 20.9,
+          "driving_time_minutes": 21,
+          "destination_coordinates": {
+            "latitude": 40.933559,
+            "longitude": -73.898141
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 5,
+          "city": "Ossining",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 21.4,
+          "driving_time_minutes": 21,
+          "destination_coordinates": {
+            "latitude": 41.162744,
+            "longitude": -73.861615
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 6,
+          "city": "Stamford",
+          "state": "Connecticut",
+          "state_code": "CT",
+          "distance_km": 24.8,
+          "driving_time_minutes": 20,
+          "destination_coordinates": {
+            "latitude": 41.053182,
+            "longitude": -73.540839
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 7,
+          "city": "Bronx",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 26.4,
+          "driving_time_minutes": 27,
+          "destination_coordinates": {
+            "latitude": 40.847,
+            "longitude": -73.8972
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 8,
+          "city": "Nanuet",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 27.2,
+          "driving_time_minutes": 23,
+          "destination_coordinates": {
+            "latitude": 41.091041,
+            "longitude": -74.012946
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 9,
+          "city": "Spring Valley",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 28,
+          "driving_time_minutes": 23,
+          "destination_coordinates": {
+            "latitude": 41.114251,
+            "longitude": -74.044467
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 10,
+          "city": "New City",
+          "state": "New York",
+          "state_code": "NY",
+          "distance_km": 29.8,
+          "driving_time_minutes": 24,
+          "destination_coordinates": {
+            "latitude": 41.148136,
+            "longitude": -73.98935
+          },
+          "csv_match": true
+        }
+      ],
+      "origin_in_csv": true
+    },
+    {
+      "main_location": "York",
+      "main_state": "Pennsylvania",
+      "main_state_code": "PA",
+      "main_address": "York, Pennsylvania, USA",
+      "origin_coordinates": {
+        "latitude": 39.962462,
+        "longitude": -76.727707
+      },
+      "nearby_locations": [
+        {
+          "rank": 1,
+          "city": "Hanover",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 32.4,
+          "driving_time_minutes": 35,
+          "destination_coordinates": {
+            "latitude": 39.800477,
+            "longitude": -76.983268
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 2,
+          "city": "New Cumberland",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 33.9,
+          "driving_time_minutes": 27,
+          "destination_coordinates": {
+            "latitude": 40.226495,
+            "longitude": -76.864288
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 3,
+          "city": "Harrisburg",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 38.6,
+          "driving_time_minutes": 29,
+          "destination_coordinates": {
+            "latitude": 40.259614,
+            "longitude": -76.881871
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 4,
+          "city": "Lancaster",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 41.4,
+          "driving_time_minutes": 36,
+          "destination_coordinates": {
+            "latitude": 40.039544,
+            "longitude": -76.305975
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 5,
+          "city": "Hershey",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 57.4,
+          "driving_time_minutes": 43,
+          "destination_coordinates": {
+            "latitude": 40.284939,
+            "longitude": -76.65201
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 6,
+          "city": "Ephrata",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 61.1,
+          "driving_time_minutes": 45,
+          "destination_coordinates": {
+            "latitude": 40.177221,
+            "longitude": -76.175389
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 7,
+          "city": "Carlisle",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 62.8,
+          "driving_time_minutes": 46,
+          "destination_coordinates": {
+            "latitude": 40.201472,
+            "longitude": -77.189118
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 8,
+          "city": "Towson",
+          "state": "Maryland",
+          "state_code": "MD",
+          "distance_km": 69.6,
+          "driving_time_minutes": 48,
+          "destination_coordinates": {
+            "latitude": 39.400761,
+            "longitude": -76.605221
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 9,
+          "city": "Lebanon",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 84.2,
+          "driving_time_minutes": 62,
+          "destination_coordinates": {
+            "latitude": 40.339286,
+            "longitude": -76.424505
+          },
+          "csv_match": true
+        },
+        {
+          "rank": 10,
+          "city": "Chambersburg",
+          "state": "Pennsylvania",
+          "state_code": "PA",
+          "distance_km": 84.4,
+          "driving_time_minutes": 79,
+          "destination_coordinates": {
+            "latitude": 39.937417,
+            "longitude": -77.661222
+          },
+          "csv_match": true
+        }
+      ],
+      "origin_in_csv": true
+    }
+  ]
+}

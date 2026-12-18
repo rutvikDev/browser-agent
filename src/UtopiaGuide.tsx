@@ -266,6 +266,7 @@ async function openRecentThreads(months: number, schedule: ModelScheduleSettings
     const datedRows = result.rows.map((row) => ({ ...row, date: calendarDate(new Date(row.timestamp)) }));
     for (const row of datedRows) {
       if (/discussion/i.test(row.title)) continue;
+      if (!/belle\s*femme/i.test(row.title)) continue;
       if (row.date < range.from || row.date > range.through || opened.has(row.id)) continue;
       if (new URL(row.latest).origin !== origin) continue;
       opened.add(row.id);
