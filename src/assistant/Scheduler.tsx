@@ -34,7 +34,7 @@ type TemplateRun = { key: string; model: string; city: string; number: 1 | 2; ti
   scheduling?: boolean; scheduleError?: string;
   previousIds?: number[]; photoFingerprints?: string[];
   cities?: (PostingCity & { added: boolean; unavailable?: boolean })[];
-  copy?: { sourceTitle: string; sourceBody: string; title: string; body: string } }
+  copy?: { sourceTitle: string; sourceBody: string; title: string; titleCity: string; body: string } }
 
 const templateSavesKey = 'model-schedule-template-saves'
 const legacyHiddenResultsKey = 'model-schedule-hidden-template-results'
@@ -647,7 +647,7 @@ export function ModelSchedulePreview({ onNotify, active = true }: { onNotify?: (
                 if (run.tabId === undefined || !run.copy) throw new Error('Could not find the prepared draft.')
                 update({ ...run, error: false, message: 'Opening the proofread page on Skipthegames…' })
                 reportTemplateProgress(run, 'Checking the proofread page…')
-                await createTemplateProofread(run.tabId, run.copy.title, run.city, selectedPostingCities(run))
+                await createTemplateProofread(run.tabId, run.copy.title, run.copy.titleCity, selectedPostingCities(run))
                 return run
               } catch (reason) {
                 const failedRun = { ...run, error: true, message: errorMessage(reason) }

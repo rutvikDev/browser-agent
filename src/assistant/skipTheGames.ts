@@ -4,7 +4,7 @@ import { mapTemplateFields, type SavedTemplateField, type TemplateControl, type 
 import { postingCityKey, scheduledPrimaryCity, tysonsCityNames, type PostingCity, type PostingCityOptions } from './postingCities'
 import { modelScheduleDate } from './modelSchedule'
 import { openingSimilarity, postingBodyHtml, postingOpeningPattern, readReferenceBody, writePostingCopy } from './postingCopy'
-import { postingTitleName } from './postingTitle'
+import { postingTitleName, withoutAgeRestrictionEmoji } from './postingTitle'
 
 const origin = 'https://skipthegames.com'
 const listUrl = origin + '/account/all_templates'
@@ -159,10 +159,10 @@ async function runTemplateAction(tabId: number, title: string, stage: 'draft' | 
   throw new TemplateActionRejected(stage === 'draft' ? 'Could not find the Create template button.' : 'Could not find “The template is good—let’s save it” on the proofread page.')
 }
 
-export async function createTemplateProofread(tabId: number, title: string, city: string, cities: string[]) {
+export async function createTemplateProofread(tabId: number, title: string, titleCity: string, cities: string[]) {
   const tab = await chrome.tabs.get(tabId)
   if (templatePageStage(tab.url) === 'draft') {
-    await inspect(tabId, { mode: 'verifyLocation', title, city, cities })
+    await inspect(tabId, { mode: 'verifyLocation', title, titleCity, cities })
     await runTemplateAction(tabId, title, 'draft', true)
     const deadline = Date.now() + 15000
     while (true) {
@@ -262,7 +262,7 @@ export function findTemplate(templates: ExistingTemplate[], name: string, city: 
 }
 
 type FormRequest = { mode: 'read' } | { mode: 'inspect' } |
-  { mode: 'verifyLocation'; title: string; city: string; cities: string[]; category?: never } |
+  { mode: 'verifyLocation'; title: string; titleCity: string; cities: string[]; category?: never } |
   { mode: 'location' | 'availableLocations'; category?: string; cities: PostingCity[] } |
   { mode: 'fill'; fields: TemplateWrite[]; category?: string; title: string; body: { key: string; text: string; html: string } }
 type FormResult = { error?: string; draft?: Draft; controls?: TemplateControl[]; locationKey?: string; needsReview?: string[];
@@ -518,11 +518,10 @@ export async function templateForm(request: FormRequest, cityAliases: string[] =
   }
   if (request.mode === 'verifyLocation') {
     const field = locationKey && controls.get(locationKey)
-    if (title.value !== request.title) return fail('The draft title no longer matches the title prepared for ' + request.city + '.')
-    if (!field || field.matches(':disabled') || read(field).trim().normalize('NFC') !== request.city.normalize('NFC')) {
-      return fail('The “Your location” field must match the title city (' + request.city + ').')
+    if (title.value !== request.title) return fail('The draft title no longer matches the title prepared for ' + request.titleCity + '.')
+    if (!field || field.matches(':disabled') || read(field).trim().normalize('NFC') !== request.titleCity.normalize('NFC')) {
+      return fail('The “Your location” field must match the title city (' + request.titleCity + ').')
     }
-    if (!displayedCity(request.city)) return fail('The title city (' + request.city + ') must be selected as a posting location.')
     const missing = request.cities.filter(city => !displayedCity(city))
     if (missing.length) return fail('These posting cities are missing from the draft: ' + missing.join(', ') + '.')
     return {}
@@ -728,7 +727,7 @@ export async function prepareModelTemplate(source: ModelTemplateSource,
   const primary = geography.cities[0]
   if (!primary) throw new Error(geography.note || 'Could not resolve the primary posting city.')
   const city = primary.city.replace(/\s*\([^)]*\)\s*$/, '').trim()
-  const titleCity = scheduledPrimaryCity((schedule.titleCity ?? city).replace(/\s*\([^)]*\)\s*$/, '').trim())
+  const titleCity = scheduledPrimaryCity(withoutAgeRestrictionEmoji(schedule.titleCity ?? city).replace(/\s*\([^)]*\)\s*$/, '').trim())
   let draft = source.draft
   const reference = { name, city: titleCity, date: schedule.date, timezone: schedule.timezone, titleIndex: schedule.titleIndex,
     title: draft.title, body: referenceBody }
@@ -776,11 +775,11 @@ export async function prepareModelTemplate(source: ModelTemplateSource,
   const draftBody = templateBody(controls)
   if (!draftBody) throw new Error('Could not identify a single destination post body.')
   const otherFields = draft.fields.filter(field => field.key !== source.bodyKey)
-  if (!locationKey) throw new Error('Could not identify a single “Your location” field for ' + city + '.')
+  if (!locationKey) throw new Error('Could not identify a single “Your location” field for ' + titleCity + '.')
   onProgress?.('Filling and checking the template fields…')
   const plan = await mapTemplateFields(otherFields.filter(field => field.key !== draft.locationKey),
     controls.filter(field => field.key !== draftBody.key && field.key !== locationKey))
-  plan.writes.push({ key: locationKey, value: city, label: 'Your location' })
+  plan.writes.push({ key: locationKey, value: titleCity, label: 'Your location' })
   const fill = await navigator.locks.request(templateEditorLock, async () => {
     await chrome.tabs.update(draftTab, { active: true })
     const [res] = await chrome.scripting.executeScript({
@@ -789,7 +788,7 @@ export async function prepareModelTemplate(source: ModelTemplateSource,
         body: { key: draftBody.key, text: copy.body, html: postingBodyHtml(copy.body) } }],
     })
     if (!res?.result || res.result.error) throw new Error(res?.result?.error || 'Could not fill the new template.')
-    await inspect(draftTab, { mode: 'verifyLocation', title: copy.title, city, cities: geography.cities.map(place => place.city) })
+    await inspect(draftTab, { mode: 'verifyLocation', title: copy.title, titleCity, cities: geography.cities.map(place => place.city) })
     return res.result
   })
   if (selection.photos.length) onProgress?.('Uploading model photos…')
@@ -815,7 +814,7 @@ export async function prepareModelTemplate(source: ModelTemplateSource,
     : 'Reviewed the body without adding an extra header.'
   const cities = geography.cities.map(place => ({ ...place, added: true }))
   return { tabId: draftTab, city, cities, photoBadge, photoError, openingPattern,
-    copy: { sourceTitle: draft.title, sourceBody: referenceBody, title: copy.title, body: copy.body },
+    copy: { sourceTitle: draft.title, sourceBody: referenceBody, title: copy.title, titleCity, body: copy.body },
     message: photoError ?? (copyStatus + location + fields + ai +
     (geography.note ? ' ' + geography.note : '') + openingReview + photoStatus) }
 }
