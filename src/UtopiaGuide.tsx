@@ -1,12 +1,14 @@
-import { ChevronDown } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { ChevronDown, RefreshCw } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { defaultModelScheduleUrl, defaultModelScheduleZone, fetchModelSchedule, modelScheduleSettingsKey, modelsForDate, type ModelScheduleFeed, type ModelScheduleSettings } from "./assistant/modelSchedule";
-import { loadModelPhotos } from "./assistant/templatePhotos";
+import { UtopiaModelPhotos } from "./assistant/UtopiaModelPhotos";
+import { loadUtopiaPhotoChoices, utopiaFirstName as firstName, utopiaPhotoModels, utopiaWeek, type UtopiaPhotoChoices, type UtopiaPhotoModel } from "./assistant/utopiaPhotos";
 import { claimUtopiaRun, readUtopiaSchedule, recordUtopiaRun, saveUtopiaSchedule, takeDueUtopiaRun, utopiaRunStatusKey, utopiaScheduleKey, type UtopiaRunStatus, type UtopiaSchedule } from "./assistant/utopiaSchedule";
 import { errorMessage, hostPermission } from "./data";
-import { modelPhotoFolderStore } from "./media";
+import { modelPhotoFolderStore, utopiaModelPhotoStore, type ModelPhotoFolder, type UtopiaModelPhoto } from "./media";
 
 const contributedThreads = "https://utopiaguide.pl/forums/index.php?find-threads/contributed";
+const weekDateFormat = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: "UTC" });
 function replyTemplate(hasLila: boolean) {
   return `
 <p>Good Afternoon, UG Members!<br>
@@ -50,7 +52,7 @@ function calendarDate(date: Date) {
   return `${date.getFullYear()}-${month}-${day}`;
 }
 
-function scheduleMarkup(feed: ModelScheduleFeed, formatName: (name: string) => string) {
+function scheduleMarkup(feed: ModelScheduleFeed, formatName: (name: string) => string, includeLocations = false) {
   const dates = [...new Set(feed.schedules.map((row) => row.date))].sort();
   const format = new Intl.DateTimeFormat("en-US", { month: "long", weekday: "long", timeZone: "UTC" });
   const text = document.createElement("span");
@@ -61,19 +63,17 @@ function scheduleMarkup(feed: ModelScheduleFeed, formatName: (name: string) => s
       const parts = format.formatToParts(new Date(`${date}T00:00:00Z`));
       const month = parts.find((part) => part.type === "month")?.value;
       const weekday = parts.find((part) => part.type === "weekday")?.value;
-      const lines = modelsForDate(feed, date).flatMap((model) =>
-        model.locations.map((location) => {
-          text.textContent = `${formatName(model.name)} - ${location}`;
+      const lines = modelsForDate(feed, date).flatMap(model => {
+        const name = formatName(model.name);
+        const entries = includeLocations ? model.locations.map(location => `${name} - ${location}`) : [name];
+        return entries.map(entry => {
+          text.textContent = entry;
           return text.innerHTML;
-        }),
-      );
+        });
+      });
       return `<p><br></p><p><strong>${month} ${day}${suffix} — ${weekday}</strong></p><p>${lines.join("<br>")}</p>`;
     })
     .join("");
-}
-
-function firstName(name: string) {
-  return name.split(/\s+/, 1)[0];
 }
 
 type DraftPhoto = { name: string; data: string };
@@ -87,34 +87,21 @@ function readPhoto(blob: Blob) {
   });
 }
 
-async function modelDraftPhotos(feed: ModelScheduleFeed) {
-  const names = new Map<string, string>();
-  for (const { model } of feed.schedules) {
-    const key = firstName(model.name).toLowerCase();
-    if (!names.has(key)) names.set(key, model.name);
-  }
-  const displayNames = Array.from(names.values(), firstName);
-  const folder = names.size ? await modelPhotoFolderStore.read() : undefined;
-  if (!folder) return { selected: [], missing: displayNames, displayNames };
-
+async function modelDraftPhotos(feed: ModelScheduleFeed, preview: UtopiaPhotoChoices) {
+  const models = utopiaPhotoModels(feed);
+  const displayNames = models.map(model => firstName(model.name));
+  const folder = models.length ? await modelPhotoFolderStore.read() : undefined;
+  const choices = await loadUtopiaPhotoChoices(models, folder, preview);
   const selected: DraftPhoto[] = [];
   const missing: string[] = [];
-  const { createFrontPoseCheck } = await import("./assistant/frontPose");
-  const check = await createFrontPoseCheck();
-  try {
-    for (const fullName of names.values()) {
-      const name = firstName(fullName);
-      const {
-        photos: [photo],
-      } = await loadModelPhotos(fullName, folder, { limit: 1, acceptFrontView: check.accepts });
-      const data = photo && (await readPhoto(photo.blob).catch(() => ""));
-      if (data) selected.push({ name, data });
-      else missing.push(name);
-    }
-  } finally {
-    check.close();
+  for (const model of models) {
+    const name = firstName(model.name);
+    const photo = choices.get(model.key)?.photo;
+    const data = photo && (await readPhoto(photo.blob).catch(() => ""));
+    if (data) selected.push({ name, data });
+    else missing.push(name);
   }
-  return { selected, missing, displayNames };
+  return { selected, missing, displayNames, choices, folder };
 }
 
 function monthRange(months: number, today = new Date()) {
@@ -209,9 +196,13 @@ async function draftThread(url: string, windowId: number, template: string, prev
   return result ?? "unavailable";
 }
 
-async function draftScheduleSettings(requestAccess: boolean) {
+async function utopiaCalendarSettings() {
   const saved = (await chrome.storage.local.get(modelScheduleSettingsKey))[modelScheduleSettingsKey] as ModelScheduleSettings | undefined;
-  const schedule = saved ?? { url: defaultModelScheduleUrl, timezone: defaultModelScheduleZone };
+  return saved ?? { url: defaultModelScheduleUrl, timezone: defaultModelScheduleZone };
+}
+
+async function draftScheduleSettings(requestAccess: boolean) {
+  const schedule = await utopiaCalendarSettings();
   const origins = [...new Set([...hostPermission(contributedThreads).origins, ...hostPermission(schedule.url).origins])];
   const granted = requestAccess ? await chrome.permissions.request({ origins }) : await chrome.permissions.contains({ origins });
   if (!granted) {
@@ -220,17 +211,22 @@ async function draftScheduleSettings(requestAccess: boolean) {
   return schedule;
 }
 
-async function openRecentThreads(months: number, schedule: ModelScheduleSettings) {
+async function openRecentThreads(months: number, schedule: ModelScheduleSettings, preview: UtopiaPhotoChoices) {
   const range = monthRange(months);
   const feed = await fetchModelSchedule(schedule);
-  const hasLila = feed.schedules.some(({ model }) => /(?:^|[^\p{L}\p{N}])lila(?=$|[^\p{L}\p{N}])/iu.test(model.name));
+  const { feed: week } = utopiaWeek(feed);
+  const hasLila = week.schedules.some(({ model }) => /(?:^|[^\p{L}\p{N}])lila(?=$|[^\p{L}\p{N}])/iu.test(model.name));
   const base = replyTemplate(hasLila);
   const alternate = replyTemplate(!hasLila);
-  const scheduleHtml = scheduleMarkup(feed, firstName);
-  const photos = await modelDraftPhotos(feed);
+  const scheduleHtml = scheduleMarkup(week, firstName);
+  const photos = await modelDraftPhotos(week, preview);
   const template = base + scheduleHtml;
-  const fullNameSchedule = scheduleMarkup(feed, (name) => name);
-  const previousTemplates = scheduleHtml ? [base, alternate, alternate + scheduleHtml, base + fullNameSchedule, alternate + fullNameSchedule, base + scheduleHtml] : [alternate];
+  const fullNameSchedule = scheduleMarkup(feed, (name) => name, true);
+  const priorSchedule = scheduleMarkup(feed, firstName, true);
+  const priorWeekSchedule = scheduleMarkup(week, firstName, true);
+  const previousTemplates = [base, alternate].flatMap(reply => [
+    reply, reply + scheduleHtml, reply + priorSchedule, reply + fullNameSchedule, reply + priorWeekSchedule,
+  ]);
   const tab = await chrome.tabs.create({ url: contributedThreads });
   const tabId = tab.id;
   if (tabId === undefined) throw new Error("Could not open the Utopia Guide tab.");
@@ -282,16 +278,73 @@ async function openRecentThreads(months: number, schedule: ModelScheduleSettings
     await chrome.tabs.update(tabId, { url: next.href });
     current = await waitForForumPage(tabId, current);
   }
-  return { results: await Promise.all(drafts), missingPhotos: photos.missing };
+  return { results: await Promise.all(drafts), missingPhotos: photos.missing, feed, choices: photos.choices, folder: photos.folder };
 }
 
-export function UtopiaGuide({ notify }: { notify: (message: string, error?: boolean) => void }) {
+export function UtopiaGuide({ notify, photoFolderUpdate, folderSaving }: {
+  notify: (message: string, error?: boolean) => void;
+  photoFolderUpdate?: ModelPhotoFolder;
+  folderSaving: boolean;
+}) {
   const [months, setMonths] = useState(1);
   const [opening, setOpening] = useState(false);
   const [time, setTime] = useState("");
   const [daily, setDaily] = useState<UtopiaSchedule>();
   const [lastRun, setLastRun] = useState<UtopiaRunStatus>();
   const [savingSchedule, setSavingSchedule] = useState(false);
+  const [feed, setFeed] = useState<ModelScheduleFeed>();
+  const [folder, setFolder] = useState<ModelPhotoFolder>();
+  const [loadingModels, setLoadingModels] = useState(false);
+  const [photoError, setPhotoError] = useState("");
+  const [choices, setChoices] = useState<UtopiaPhotoChoices>(() => new Map());
+  const preview = useRef<UtopiaPhotoChoices>(new Map());
+  const loadedFolderUpdate = useRef(photoFolderUpdate);
+
+  const refreshModels = useCallback(async (requestAccess = false) => {
+    setLoadingModels(true);
+    setPhotoError("");
+    try {
+      const settings = await utopiaCalendarSettings();
+      if (requestAccess && !await chrome.permissions.request(hostPermission(settings.url))) {
+        throw new Error("Allow Chrome access to the model schedule API to load the photo table.");
+      }
+      const [scheduleFeed, photoFolder] = await Promise.all([fetchModelSchedule(settings), modelPhotoFolderStore.read()]);
+      setFeed(scheduleFeed);
+      setFolder(photoFolder);
+      const models = utopiaPhotoModels(utopiaWeek(scheduleFeed).feed);
+      const next = await loadUtopiaPhotoChoices(models, photoFolder, loadedFolderUpdate.current === photoFolderUpdate ? preview.current : undefined);
+      loadedFolderUpdate.current = photoFolderUpdate;
+      preview.current = next;
+      setChoices(next);
+    } catch (reason) {
+      setPhotoError(errorMessage(reason));
+    } finally {
+      setLoadingModels(false);
+    }
+  }, [photoFolderUpdate]);
+
+  useEffect(() => {
+    function loadWhenVisible() {
+      if (document.visibilityState !== "visible") return;
+      document.removeEventListener("visibilitychange", loadWhenVisible);
+      void refreshModels();
+    }
+    document.addEventListener("visibilitychange", loadWhenVisible);
+    loadWhenVisible();
+    return () => document.removeEventListener("visibilitychange", loadWhenVisible);
+  }, [refreshModels]);
+
+  async function changePhoto(model: UtopiaPhotoModel, photo?: UtopiaModelPhoto) {
+    await utopiaModelPhotoStore.save(model.key, photo);
+    const next = new Map(preview.current).set(model.key, { photo, manual: Boolean(photo) });
+    preview.current = next;
+    setChoices(next);
+    if (photo) return;
+    const automatic = await loadUtopiaPhotoChoices([model], folder);
+    const updated = new Map([...preview.current, ...automatic]);
+    preview.current = updated;
+    setChoices(updated);
+  }
 
   const draftPost = useCallback(
     async (historyMonths: number, scheduled = false) => {
@@ -302,10 +355,18 @@ export function UtopiaGuide({ notify }: { notify: (message: string, error?: bool
       };
       try {
         const settings = await draftScheduleSettings(!scheduled);
-        const run = await navigator.locks.request("utopia-drafting", { ifAvailable: true }, (lock) => (lock ? openRecentThreads(historyMonths, settings) : undefined));
+        const run = await navigator.locks.request("utopia-drafting", { ifAvailable: true }, (lock) =>
+          lock ? openRecentThreads(historyMonths, settings, preview.current) : undefined);
         if (!run) {
           await report("Draft Post is already running.", true);
           return;
+        }
+        if (!scheduled) {
+          setFeed(run.feed);
+          setFolder(run.folder);
+          preview.current = run.choices;
+          setChoices(run.choices);
+          setPhotoError("");
         }
         const { results, missingPhotos } = run;
         if (!results.length) {
@@ -395,10 +456,34 @@ export function UtopiaGuide({ notify }: { notify: (message: string, error?: bool
     }
   }
 
+  const week = feed && utopiaWeek(feed);
   return (
-    <>
-      {/* <Heading title="Utopia Guide" /> */}
-      <section className="panel" aria-label="Draft controls">
+    <div className="schedules-page utopia-page">
+      <section className="panel schedule-models manual-run utopia-week" aria-labelledby="utopia-week-title">
+        <div className="panel-head">
+          <h2 id="utopia-week-title">This week</h2>
+          <button type="button" className="button secondary small" disabled={opening || folderSaving || loadingModels} onClick={() => void refreshModels(true)}>
+            <RefreshCw size={15} aria-hidden="true" /> Refresh models
+          </button>
+        </div>
+        {photoError && <p className="notice error" role="alert">{photoError}</p>}
+        {week ? <div className="schedule-table utopia-week-table">
+          <table role="table" aria-label="This week’s scheduled models">
+            <thead role="rowgroup"><tr role="row"><th scope="col">Date</th><th scope="col">Models</th></tr></thead>
+            <tbody role="rowgroup">{week.dates.map(date => {
+              const models = modelsForDate(week.feed, date);
+              return <tr key={date} role="row">
+                <th scope="row" role="rowheader"><time dateTime={date}>{weekDateFormat.format(new Date(date + "T00:00:00Z"))}</time></th>
+                <td role="cell">{models.length ? models.map(model => model.name).join(", ") :
+                  <span className="schedule-feedback">{date < week.feed.from || date > week.feed.to ? "Schedule unavailable" : "No models scheduled"}</span>}</td>
+              </tr>;
+            })}</tbody>
+          </table>
+        </div> : !photoError && <p className="empty" role="status">Loading scheduled models…</p>}
+      </section>
+      <UtopiaModelPhotos models={week ? utopiaPhotoModels(week.feed) : []} choices={choices} folder={folder} loading={loadingModels}
+        disabled={opening || folderSaving} onPhotoChange={changePhoto} />
+      <section className="panel utopia-draft-controls" aria-label="Draft controls">
         <div className="record utopia-toolbar utopia-draft-row" role="group" aria-labelledby="utopia-manual-title">
           <h2 id="utopia-manual-title">Manual run</h2>
           <div className="utopia-controls">
@@ -414,7 +499,7 @@ export function UtopiaGuide({ notify }: { notify: (message: string, error?: bool
                 <ChevronDown size={16} aria-hidden="true" />
               </span>
             </label>
-            <button className="button primary" disabled={opening} onClick={() => void draftPost(months)}>
+            <button className="button primary" disabled={opening || loadingModels || folderSaving} onClick={() => void draftPost(months)}>
               {opening ? "Checking threads…" : "Draft Post"}
             </button>
           </div>
@@ -445,6 +530,6 @@ export function UtopiaGuide({ notify }: { notify: (message: string, error?: bool
           )}
         </div>
       </section>
-    </>
+    </div>
   );
 }

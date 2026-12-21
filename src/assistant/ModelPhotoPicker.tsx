@@ -1,24 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Image as ImageIcon } from 'lucide-react'
 import { errorMessage } from '../data'
-import { imageFormats, modelPhotoFolderStore, validateMediaFile } from '../media'
+import { imageFormats, modelPhotoFolderStore, normalizedImageFile, validateMediaFile, type ModelPhotoFolder } from '../media'
 
-const extensionMime: Record<string, string> = {
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.png': 'image/png',
-  '.webp': 'image/webp',
-  '.avif': 'image/avif',
-}
-
-function normalizedImageFile(file: File) {
-  if (file.type && file.type !== 'application/octet-stream') return file
-  const ext = /\.[^.]+$/.exec(file.name)?.[0]?.toLowerCase()
-  const mime = ext ? extensionMime[ext] : undefined
-  return mime ? new File([file], file.name, { type: mime, lastModified: file.lastModified }) : file
-}
-
-export function ModelPhotoPicker({ disabled, onSavingChange }: { disabled: boolean; onSavingChange: (saving: boolean) => void }) {
+export function ModelPhotoPicker({ disabled, onSavingChange, onFolderSaved }: {
+  disabled: boolean
+  onSavingChange: (saving: boolean) => void
+  onFolderSaved: (folder: ModelPhotoFolder) => void
+}) {
   const [saving, setSaving] = useState(false)
   const [loading, setLoading] = useState(true)
   const [photoCount, setPhotoCount] = useState(0)
@@ -54,8 +43,10 @@ export function ModelPhotoPicker({ disabled, onSavingChange }: { disabled: boole
     setSaving(true)
     onSavingChange(true)
     try {
-      await modelPhotoFolderStore.save({ name, photos })
+      const folder = { name, photos }
+      await modelPhotoFolderStore.save(folder)
       setPhotoCount(photos.length)
+      onFolderSaved(folder)
     } catch (reason) {
       setError(errorMessage(reason))
     } finally {
@@ -66,8 +57,8 @@ export function ModelPhotoPicker({ disabled, onSavingChange }: { disabled: boole
 
   return <div className="schedule-photo-picker">
     <label className="button secondary small focus-within:outline">
-      <ImageIcon size={23} aria-hidden="true" /> Choose model photos
-      <input className="sr-only" type="file" multiple {...{ webkitdirectory: '' }}
+      <ImageIcon size={23} aria-hidden="true" /> Choose root folder
+      <input className="sr-only" type="file" multiple aria-describedby="model-photo-folder-help" {...{ webkitdirectory: '' }}
         disabled={disabled || loading || saving} onChange={event => {
           const files = Array.from(event.currentTarget.files ?? [])
           event.currentTarget.value = ''

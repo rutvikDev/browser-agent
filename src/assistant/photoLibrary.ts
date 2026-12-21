@@ -65,8 +65,9 @@ export function photosForModelFolder<T extends { name: string; webkitRelativePat
   }
 
   const highest = Math.max(0, ...[...folders.values()].map(folder => folder.rank))
-  const matching = [...folders.values()].filter(folder => folder.rank === highest)
-  const folderFiles = matching.length === 1 ? matching[0]!.files : []
+  const matching = [...folders.entries()].filter(([, folder]) => folder.rank === highest)
+  const [folderPath, folder] = matching.length === 1 ? matching[0] : []
+  const folderFiles = folder?.files ?? []
   const candidates = folderFiles
     .filter(file => {
       if (!frontFacingOnly) return isSequentialImageName(file.name)
@@ -77,6 +78,8 @@ export function photosForModelFolder<T extends { name: string; webkitRelativePat
     .sort((a, b) => sequentialNumber(a.name) - sequentialNumber(b.name) || a.name.localeCompare(b.name))
   return {
     candidates,
+    folderPath,
+    folderFiles,
     folderFileCount: folderFiles.length,
     ambiguous: matching.length > 1,
     privateFiles,
@@ -121,7 +124,8 @@ function defaultRandom() {
   return Math.random()
 }
 
-export const maxPhotosPerTemplate = 4
+export const defaultPhotosPerTemplate = 4
+export const maxPhotosPerTemplate = 12
 
 /**
  * Allocates up to 4 sequential photos per template:
@@ -136,7 +140,7 @@ export function photosForTemplate<T extends { fingerprints: readonly string[] }>
   previousFingerprints: readonly string[] = [],
 ) {
   const previous = new Set(previousFingerprints)
-  if (photos.length < maxPhotosPerTemplate) {
+  if (photos.length < defaultPhotosPerTemplate) {
     if (previous.size) {
       return photos.filter(photo => photo.fingerprints.some(key => previous.has(key))).slice(0, maxPhotosPerTemplate)
     }
@@ -147,8 +151,8 @@ export function photosForTemplate<T extends { fingerprints: readonly string[] }>
   if (previous.size) {
     return unused.filter(photo => photo.fingerprints.some(key => previous.has(key))).slice(0, maxPhotosPerTemplate)
   }
-  const firstCount = Math.min(maxPhotosPerTemplate, Math.ceil(photos.length / 2))
+  const firstCount = Math.min(defaultPhotosPerTemplate, Math.ceil(photos.length / 2))
   if (number === 1) return unused.slice(0, firstCount)
-  if (used.size) return unused.slice(0, maxPhotosPerTemplate)
-  return unused.slice(firstCount, firstCount + maxPhotosPerTemplate)
+  if (used.size) return unused.slice(0, defaultPhotosPerTemplate)
+  return unused.slice(firstCount, firstCount + defaultPhotosPerTemplate)
 }

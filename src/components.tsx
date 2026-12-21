@@ -39,7 +39,7 @@ export function ProfileDialog({ title, busy, close, children }: { title: string;
   </dialog>
 }
 
-function useMediaUrl(file: File) {
+function useMediaUrl(file: Blob) {
   const [url, setUrl] = useState('')
   useEffect(() => {
     const objectUrl = URL.createObjectURL(file)
@@ -47,6 +47,11 @@ function useMediaUrl(file: File) {
     return () => URL.revokeObjectURL(objectUrl)
   }, [file])
   return url
+}
+
+export function PhotoPreview({ photo, name, lazy = false }: { photo: Blob; name: string; lazy?: boolean }) {
+  const url = useMediaUrl(photo)
+  return <img className="profile-media-preview" src={url || undefined} alt={name} loading={lazy ? 'lazy' : undefined} />
 }
 
 export function MediaAsset({ item }: { item: Media }) {

@@ -1,9 +1,9 @@
-import { modelPhotoFolderStore, type ModelPhotoFolder } from '../media'
-import { maxPhotosPerTemplate, photosForModelFolder, shuffleItems } from './photoLibrary'
+import { imageFormats, modelPhotoFolderStore, validateMediaFile, type ModelPhotoFolder } from '../media'
+import { defaultPhotosPerTemplate, isPrivateDocPath, photosForModelFolder, shuffleItems } from './photoLibrary'
 
-export type PreparedPhoto = { name: string; blob: Blob; fingerprints: string[] }
+export type PreparedPhoto = { name: string; blob: Blob; fingerprints: string[]; sourcePath?: string }
 export type AttachPhotoResult = { attached: number; attachFailed: number; skippedNoSlot: number }
-export type ModelPhotos = { photos: PreparedPhoto[]; candidateCount: number; libraryError?: string }
+export type ModelPhotos = { photos: PreparedPhoto[]; candidateCount: number; libraryError?: string; requireAll?: boolean }
 
 async function digest(blob: Blob) {
   const bytes = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer())
@@ -24,13 +24,36 @@ async function toJpegBlob(file: File): Promise<Blob | undefined> {
   }
 }
 
+export async function prepareSelectedPhoto(file: File, folder?: ModelPhotoFolder, sources?: { file: File; path: string }[]): Promise<PreparedPhoto> {
+  if (!imageFormats.includes(file.type) || file.type === 'image/gif') throw new Error(`${file.name} uses an unsupported photo format.`)
+  if (isPrivateDocPath(file.name)) throw new Error('Choose a template photo instead of an ID or verification image.')
+  validateMediaFile(file)
+  const hash = await digest(file)
+  for (const saved of folder?.photos ?? []) {
+    if (saved.path.split('/').some(isPrivateDocPath) && saved.file.size === file.size && await digest(saved.file) === hash) {
+      throw new Error('This file matches an ID or verification image in Model pics.')
+    }
+  }
+  if (file.type === 'image/jpeg') (await createImageBitmap(file)).close()
+  const blob = await toJpegBlob(file)
+  if (!blob) throw new Error(`Could not prepare ${file.name} for upload.`)
+  let sourcePath: string | undefined
+  for (const source of sources ?? []) {
+    if (source.file.size === file.size && await digest(source.file) === hash) {
+      sourcePath = source.path
+      break
+    }
+  }
+  return { name: file.name, blob, fingerprints: [hash], sourcePath }
+}
+
 /**
  * Loads sequentially numbered photos (01.jpg, 02.jpg, ...) from the matched model folder
  * in Model pics, validates readability, removes exact duplicates, and shuffles them so
  * photos can be split cleanly between templates (up to 4 each, or shared if fewer than 4 exist).
  */
 export async function loadModelPhotos(modelName: string, preloadedFolder?: ModelPhotoFolder, {
-  limit = maxPhotosPerTemplate * 2, acceptFrontView,
+  limit = defaultPhotosPerTemplate * 2, acceptFrontView,
 }: { limit?: number; acceptFrontView?: (photo: Blob) => Promise<boolean> } = {}): Promise<ModelPhotos> {
   const empty: ModelPhotos = { photos: [], candidateCount: 0 }
   try {
@@ -68,7 +91,7 @@ export async function loadModelPhotos(modelName: string, preloadedFolder?: Model
         if (!blob) continue
         seenDigests.add(hash)
         if (acceptFrontView && !await acceptFrontView(blob)) continue
-        prepared.push({ name: file.name, blob, fingerprints: [hash] })
+        prepared.push({ name: file.name, blob, fingerprints: [hash], sourcePath: webkitRelativePath })
       } catch {
         unreadable++
       }

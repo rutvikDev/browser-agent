@@ -2,6 +2,20 @@ export type Media = { id: string; file: File }
 const maxBytes = 100 * 1024 * 1024
 export const imageFormats = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/avif']
 const formats = [...imageFormats, 'video/mp4', 'video/webm', 'video/quicktime', 'video/ogg']
+const imageExtensionMime: Record<string, string> = {
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.avif': 'image/avif',
+}
+
+export function normalizedImageFile(file: File) {
+  if (file.type && file.type !== 'application/octet-stream') return file
+  const extension = /\.[^.]+$/.exec(file.name)?.[0]?.toLowerCase()
+  const mime = extension ? imageExtensionMime[extension] : undefined
+  return mime ? new File([file], file.name, { type: mime, lastModified: file.lastModified }) : file
+}
 
 export function validateMediaFile(file: File) {
   if (!formats.includes(file.type)) throw new Error(`${file.name} uses an unsupported format.`)
@@ -60,6 +74,20 @@ export const modelPhotoFolderStore = {
     return transact('readwrite', store => store.put(folder, modelPhotoFolderKey), 'modelPhotos')
   },
   clear: () => transact('readwrite', store => store.clear(), 'modelPhotos'),
+}
+
+export type UtopiaModelPhoto = { name: string; blob: Blob; sourcePath?: string }
+export const utopiaModelPhotoStore = {
+  read(model: string) {
+    return transact<UtopiaModelPhoto | undefined>('readonly', store => store.get(['utopia-photo', model]), 'modelPhotos')
+  },
+  save(model: string, photo?: UtopiaModelPhoto) {
+    return transact('readwrite', store => {
+      const key = ['utopia-photo', model]
+      if (photo) store.put(photo, key)
+      else store.delete(key)
+    }, 'modelPhotos')
+  },
 }
 
 export async function clearMediaDatabase() {

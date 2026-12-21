@@ -39,6 +39,8 @@ test('selects only sequential numbered images from the matching model folder', (
     'Model pics/Natalia/01.jpg',
   ].map(folderFile)
   const result = photosForModelFolder(files, 'Tania from Brazil')
+  assert.equal(result.folderPath, 'Model pics/Tania')
+  assert.deepEqual(result.folderFiles, files.slice(0, 5))
   assert.deepEqual(result.candidates, [files[1], files[2], files[0]])
   assert.equal(result.folderFileCount, 5)
   assert.deepEqual(result.privateFiles, [files[5]])

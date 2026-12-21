@@ -303,20 +303,27 @@ async function waitForRedirectedSchedulePage(tabId: number, previousUrl: string)
   }
 }
 
-export async function scanAllTemplates(options: { tabId?: number; focusTab?: boolean } = {}): Promise<ScanTemplatesResult> {
+async function closeTemplatesScanTab(tabId?: number) {
+  if (!tabId) return
+  const tab = await chrome.tabs.get(tabId).catch(() => undefined)
+  const url = tab?.pendingUrl || tab?.url
+  if (url && isAllTemplatesUrl(url)) await chrome.tabs.remove(tabId).catch(() => undefined)
+}
+
+export async function scanAllTemplates(options: { tabId?: number; focusTab?: boolean; closeTab?: boolean } = {}): Promise<ScanTemplatesResult> {
   await ensureSkipthegamesPermission()
   const tabId = await openTemplatesTab(options.tabId, options.focusTab ?? false)
-  const [result] = await chrome.scripting.executeScript({
-    target: { tabId },
-    func: extractAllTemplatesInTab,
-  })
-  const payload = result?.result
-  if (!payload) throw new Error('Could not read the templates list from Skipthegames.')
-  if (payload.error) throw new Error(payload.error)
-  return {
-    tabId,
-    entries: payload.entries ?? [],
-    scannedAt: new Date().toISOString(),
+  try {
+    const [result] = await chrome.scripting.executeScript({
+      target: { tabId },
+      func: extractAllTemplatesInTab,
+    })
+    const payload = result?.result
+    if (!payload) throw new Error('Could not read the templates list from Skipthegames.')
+    if (payload.error) throw new Error(payload.error)
+    return { tabId, entries: payload.entries ?? [], scannedAt: new Date().toISOString() }
+  } finally {
+    if (options.closeTab) await closeTemplatesScanTab(tabId)
   }
 }
 
@@ -872,6 +879,7 @@ const inFlightScheduleRuns = new Map<string, Promise<ScheduleSavedTemplateResult
 async function resolveScheduleEntry(
   target: { savedId?: number; title: string; date?: string; requireSavedId?: boolean },
   cachedScan?: ScanTemplatesResult,
+  closeScanTab = false,
 ): Promise<{ entry: TemplateScheduleEntry; scan: ScanTemplatesResult; state: PostScheduleState }> {
   const findEntry = (entries: TemplateScheduleEntry[]) => target.requireSavedId && target.savedId !== undefined
     ? entries.find(entry => entry.id === target.savedId) : findScheduleEntryForSavedTemplate(entries, target)
@@ -889,12 +897,12 @@ async function resolveScheduleEntry(
         state,
       }
     }
-    const scan = await scanAllTemplates({ tabId: cachedScan?.tabId ?? state.scanTabId, focusTab: false })
+    const scan = await scanAllTemplates({ tabId: cachedScan?.tabId ?? state.scanTabId, focusTab: false, closeTab: closeScanTab })
     state = await updatePostScheduleState(current => ({
       ...current,
       entries: scan.entries,
       scannedAt: scan.scannedAt,
-      scanTabId: scan.tabId,
+      scanTabId: closeScanTab ? undefined : scan.tabId,
     }))
     const entry = findEntry(scan.entries)
     if (!entry) {
@@ -921,7 +929,7 @@ export async function scheduleSavedTemplate(
   } = {},
 ): Promise<ScheduleSavedTemplateResult> {
   options.onProgress?.('Finding the saved template in the account…')
-  const { entry, scan, state } = await resolveScheduleEntry(target, options.cachedScan)
+  const { entry, scan, state } = await resolveScheduleEntry(target, options.cachedScan, options.closePublishedTabs)
   if (!entry.hasScheduleControl) {
     throw new Error(`No schedule control was found for "${entry.title}" on Skipthegames all_templates.`)
   }
@@ -930,7 +938,11 @@ export async function scheduleSavedTemplate(
   const existingRecord = state.scheduledRecords?.[runKey]
   if (existingRecord && isTemplateFullyScheduled(existingRecord) &&
     (!target.date || scheduleRecordMatchesDate(existingRecord, target.date, target.timezone))) {
-    return { entry, scan, state, skippedAlreadyScheduled: true }
+    if (!options.closePublishedTabs || !state.scanTabId) return { entry, scan, state, skippedAlreadyScheduled: true }
+    await closeTemplatesScanTab(state.scanTabId)
+    const nextState = await updatePostScheduleState(current => current.scanTabId === state.scanTabId
+      ? { ...current, scanTabId: undefined } : current)
+    return { entry, scan, state: nextState, skippedAlreadyScheduled: true }
   }
 
   const pending = inFlightScheduleRuns.get(runKey)
@@ -953,11 +965,14 @@ export async function scheduleSavedTemplate(
       slots: outcome.totalSlots,
       published: outcome.totalPublished,
     }
+    if (options.closePublishedTabs) await closeTemplatesScanTab(state.scanTabId)
     const nextState = await updatePostScheduleState(current => ({
       ...current,
       entries: current.entries.length ? current.entries : scan.entries,
       scannedAt: current.scannedAt ?? scan.scannedAt,
-      scanTabId: current.scanTabId ?? scan.tabId,
+      scanTabId: options.closePublishedTabs
+        ? (current.scanTabId === state.scanTabId ? undefined : current.scanTabId)
+        : current.scanTabId ?? scan.tabId,
       scheduleTabId: primaryTabId ?? current.scheduleTabId,
       scheduledRecords: {
         ...(current.scheduledRecords ?? {}),

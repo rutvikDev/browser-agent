@@ -1,7 +1,8 @@
 import { errorMessage } from '../data'
+import { fetchCalendarWithTemplates, lookupCalendarTemplates } from './calendarTemplates'
 import { nextUtopiaDraft } from './utopiaSchedule'
 import {
-  defaultModelScheduleUrl, defaultModelScheduleZone, fetchModelSchedule, modelScheduleAlarm, modelScheduleDate, modelScheduleResultKey, modelScheduleSettingsKey, nextModelScheduleRun,
+  defaultModelScheduleUrl, defaultModelScheduleZone, modelScheduleAlarm, modelScheduleDate, modelScheduleResultKey, modelScheduleSettingsKey, nextModelScheduleRun,
   type ModelScheduleResult, type ModelScheduleSettings,
 } from './modelSchedule'
 
@@ -35,13 +36,18 @@ async function refreshModelSchedule(onAlarm: boolean) {
     if (onAlarm) {
       if (settings.refreshDisabled) return
       await chrome.alarms.create(modelScheduleAlarm, { when: nextRefresh(settings) })
-    } else if (previous?.feed && !previous.error &&
-      modelScheduleDate(settings.timezone, new Date(previous.checkedAt)) === modelScheduleDate(settings.timezone, new Date(checkedAt))) return
+    }
     let result: ModelScheduleResult
-    try {
-      result = { checkedAt, feed: await fetchModelSchedule(settings) }
-    } catch (error) {
-      result = { checkedAt, feed: previous?.feed, error: errorMessage(error) }
+    if (!onAlarm && previous?.feed && !previous.error &&
+      modelScheduleDate(settings.timezone, new Date(previous.checkedAt)) === modelScheduleDate(settings.timezone, new Date(checkedAt))) {
+      if (previous.templateIds || previous.templateLookupError) return
+      result = { checkedAt: previous.checkedAt, feed: previous.feed, ...await lookupCalendarTemplates(previous.feed) }
+    } else {
+      try {
+        result = await fetchCalendarWithTemplates(settings)
+      } catch (error) {
+        result = { ...previous, checkedAt, error: errorMessage(error) }
+      }
     }
     const current = await readSettings()
     if ((!current && !saved) || (current?.url === settings.url && current.timezone === settings.timezone && current.token === settings.token)) {

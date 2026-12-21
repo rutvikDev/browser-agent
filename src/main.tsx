@@ -10,6 +10,8 @@ import { errorMessage, store } from './data'
 import { seedCastingProfiles } from './casting'
 // import { Workflow, type Run } from './Workflow'
 import { UtopiaGuide } from './UtopiaGuide'
+import { ModelPhotoPicker } from './assistant/ModelPhotoPicker'
+import type { ModelPhotoFolder } from './media'
 import { AssistantChat, RouterSettings } from './assistant/Chat'
 // import { PostScheduler } from './assistant/PostScheduler'
 // import { ScheduleList } from './assistant/Scheduler'
@@ -23,8 +25,8 @@ import './styles.css'
 //   ['Website Master', Globe], ['Profiles', ContactRound],
 //   ['Workflow Configuration', WorkflowIcon], ['Activity History', ActivityIcon],
 // ] as const
-type WorkspaceSection = 'Schedules'
-type Section = 'AI Assistant' | 'Settings' | 'Utopia Guide' | WorkspaceSection
+type WorkspaceSection = 'Schedules' | 'Utopia Guide'
+type Section = 'AI Assistant' | 'Settings' | WorkspaceSection
 // type Records = Awaited<ReturnType<typeof store.read>>
 
 const sectionHashes = { 'AI Assistant': '#assistant', 'Utopia Guide': '#utopia-guide' } as const
@@ -65,6 +67,8 @@ function sectionFromHash(hash: string) {
 function App() {
   const [section, setSection] = useState<Section>(() => sectionFromHash(location.hash) ?? 'Schedules')
   const [visitedWorkspaces, setVisitedWorkspaces] = useState(() => new Set<Section>([section]))
+  const [photoFolderUpdate, setPhotoFolderUpdate] = useState<ModelPhotoFolder>()
+  const [photoFolderSaving, setPhotoFolderSaving] = useState(false)
   function openWorkspace(next: WorkspaceSection) {
     setVisitedWorkspaces(previous => previous.has(next) ? previous : new Set([...previous, next]))
     setSection(next)
@@ -78,6 +82,9 @@ function App() {
   useEffect(() => {
     const showSection = () => {
       const next = sectionFromHash(location.hash)
+      if (next === 'Utopia Guide') {
+        setVisitedWorkspaces(previous => previous.has(next) ? previous : new Set([...previous, next]))
+      }
       if (next) setSection(next)
     }
     window.addEventListener('hashchange', showSection)
@@ -154,14 +161,14 @@ function App() {
       </div>
       <nav aria-label="Workspace" className="workspace-nav">
         <button aria-current={section === 'Schedules' ? 'page' : undefined} aria-label="Skip the Games" data-tooltip={sidebarCollapsed ? 'Skip the Games' : undefined} onClick={() => openWorkspace('Schedules')}><CalendarDays /><span className="nav-label">Skip the Games</span></button>
-        <button aria-current={section === 'Utopia Guide' ? 'page' : undefined} aria-label="Utopia Guide" data-tooltip={sidebarCollapsed ? 'Utopia Guide' : undefined} onClick={() => setSection('Utopia Guide')}><Monitor /><span className="nav-label">Utopia Guide</span></button>
+        <button aria-current={section === 'Utopia Guide' ? 'page' : undefined} aria-label="Utopia Guide" data-tooltip={sidebarCollapsed ? 'Utopia Guide' : undefined} onClick={() => openWorkspace('Utopia Guide')}><Monitor /><span className="nav-label">Utopia Guide</span></button>
       </nav>
       <div ref={setChatSidebar} className="conversation-sidebar" />
-      <nav aria-label="Dashboard sections" className="settings-nav"><button aria-current={section === 'Settings' ? 'page' : undefined} aria-label="Set up AI" data-tooltip={sidebarCollapsed ? 'Set up AI' : undefined} onClick={() => setSection('Settings')}><Sparkles /><span className="nav-label">Set up AI</span></button></nav>
+      <nav aria-label="Dashboard sections" className="settings-nav"><button aria-current={section === 'Settings' ? 'page' : undefined} aria-label="Set up" data-tooltip={sidebarCollapsed ? 'Set up' : undefined} onClick={() => setSection('Settings')}><Sparkles /><span className="nav-label">Set up</span></button></nav>
     </aside>
     <div className="main-shell">
       {showSettingsNav && <>
-        <div className="breadcrumb"><strong>Settings</strong></div>
+        <div className="breadcrumb"><strong>Set up</strong></div>
         <nav aria-label="Settings pages" className="settings-tabs">
           <button aria-current={section === 'Settings' ? 'page' : undefined} onClick={() => setSection('Settings')}>General</button>
           {/* {navigation.map(([name, Icon]) => <button key={name} aria-current={section === name ? 'page' : undefined} onClick={() => setSection(name)}><Icon size={16} />{name}</button>)} */}
@@ -188,22 +195,31 @@ function App() {
         {section === 'Profiles' && <Profiles records={records.templates} media={media} refresh={refreshMedia} notify={notify} />}
         <div hidden={section !== 'Workflow Configuration'}><Workflow websites={records.websites} templates={records.templates} media={media} selected={selected} setSelected={setSelected} run={run} setRun={setRun} notify={notify} /></div>
         {section === 'Activity History' && <><Heading title="Activity History" description="Review workflow status, validation issues, and errors." /><History entries={recent} activeId={run?.activity.id} notify={notify} /></>} */}
-        {section === 'Utopia Guide' && <UtopiaGuide notify={notify} />}
+        {visitedWorkspaces.has('Utopia Guide') && <div hidden={section !== 'Utopia Guide'}>
+          <UtopiaGuide notify={notify} photoFolderUpdate={photoFolderUpdate} folderSaving={photoFolderSaving} />
+        </div>}
         {visitedWorkspaces.has('Schedules') && <div hidden={section !== 'Schedules'}>
           <div className="schedules-page">
-            <ModelSchedulePreview onNotify={notify} active={section === 'Schedules'} />
+            <ModelSchedulePreview onNotify={notify} active={section === 'Schedules'} photoFolderUpdate={photoFolderUpdate} savingPhotoFolder={photoFolderSaving} />
             {/* <PostScheduler notify={notify} embedded />
             <ScheduleList defaultToToday onError={message => notify(message, true)} /> */}
           </div>
         </div>}
         {section === 'Settings' && <>
-          <Heading title="Settings" description="Configure your Ollama connection." />
+          <Heading title="Settings" description="Manage your model photos and Ollama connection." />
           <RouterSettings notify={notify} />
+          <section className="panel model-photo-settings" aria-labelledby="model-photo-settings-title">
+            <div className="panel-head"><h2 id="model-photo-settings-title">Model photos</h2></div>
+            <div className="editor-body">
+              <p id="model-photo-folder-help">Choose the folder that contains all the individual model photo folders.</p>
+              <ModelPhotoPicker disabled={photoFolderSaving} onSavingChange={setPhotoFolderSaving} onFolderSaved={setPhotoFolderUpdate} />
+            </div>
+          </section>
         </>}
       </main>
       <footer className="release-footer">
         {releaseVersion && <span className="release-version">Version {releaseVersion}</span>}
-        <time dateTime="2026-12-17">17 Dec 2026</time>
+        <time dateTime="2026-12-21">21 Dec 2026</time>
       </footer>
     </div>
     {toast && <div className={`toast ${toast.error ? 'error' : ''}`} role={toast.error ? 'alert' : 'status'}>{toast.message}<button className="icon-button" onClick={() => setToast(undefined)} aria-label="Dismiss message"><X size={17} /></button></div>}

@@ -196,7 +196,7 @@ function sameTemplatePage(expected: string, actual: string) {
   return canonical(actual) === canonical(expected)
 }
 
-type ExistingTemplate = { title: string; edit?: string; id: number; createdOn?: string }
+export type ExistingTemplate = { title: string; edit?: string; id: number; createdOn?: string }
 type Draft = { title: string; fields: SavedTemplateField[]; locationKey?: string; category?: string }
 type ModelTemplateSource = { tabId: number; url: string; name: string; draft: Draft; bodyKey: string; referenceBody: string }
 
@@ -216,42 +216,62 @@ function templateBody<T extends TemplateControl>(controls: T[]) {
   return matches.length === 1 ? matches[0] : undefined
 }
 
-// This function also runs in the tab. It only reads links on the account's template list.
-export async function accountTemplates(fresh: boolean): Promise<ExistingTemplate[]> {
-  if (location.origin !== 'https://skipthegames.com' || !/^\/account\/all_templates\/?$/.test(location.pathname)) return []
-  let page = document
-  if (fresh) {
-    const response = await fetch(location.href, { cache: 'no-store', credentials: 'same-origin', redirect: 'follow', signal: AbortSignal.timeout(8000) })
-    if (!response.ok || new URL(response.url, location.href).origin !== location.origin) return []
-    page = new DOMParser().parseFromString(await response.text(), 'text/html')
+// This function runs in the tab and only reads the signed-in account's template list.
+export async function accountTemplates(fresh: boolean, allPages = false): Promise<ExistingTemplate[]> {
+  const isList = (url: URL) => url.origin === 'https://skipthegames.com' && /^\/account\/all_templates\/?$/.test(url.pathname)
+  const pageUrl = new URL(location.href)
+  if (!isList(pageUrl)) return []
+  const signal = AbortSignal.timeout(allPages ? 20000 : 8000)
+  async function readList(url: URL) {
+    const response = await fetch(url, { cache: 'no-store', credentials: 'same-origin', signal })
+    const loaded = new URL(response.url, url)
+    if (!response.ok || !isList(loaded) || loaded.searchParams.get('page') !== url.searchParams.get('page')) return
+    return new DOMParser().parseFromString(await response.text(), 'text/html')
   }
-  return [...page.querySelectorAll('tr')].flatMap(row => {
-    const links = [...row.querySelectorAll<HTMLAnchorElement>('a[href]')]
-    const own = links.map(link => ({ link, url: new URL(link.getAttribute('href')!, location.href) }))
-      .filter(({ url }) => url.origin === location.origin && url.pathname.startsWith('/account/'))
-    const preview = own.find(({ url }) => /^\/account\/create_your_post\/post\/?$/.test(url.pathname) && /^\d+$/.test(url.searchParams.get('template_id') ?? ''))
-    if (!preview) return []
-    const label = preview.link.textContent?.trim() ?? ''
-    const title = !label || /(?:…|\.\.\.)$/.test(label) ? preview.link.title.trim() || label : label
-    if (!title) return []
-    const edit = own.find(({ link }) => link.textContent?.trim().toLowerCase() === 'edit')
-    const table = row.closest('table')
-    const headings = table?.rows[0]?.cells
-    const dateHeading = headings && [...headings].find(heading => /^date\s+created/i.test(heading.textContent?.trim() ?? ''))
-    const index = dateHeading?.cellIndex ?? -1
-    const createdOn = /\b\d{4}-\d{2}-\d{2}\b/.exec(row.cells[index]?.textContent ?? '')?.[0]
-    return [{ title, edit: edit?.url.href, id: Number(preview.url.searchParams.get('template_id')), createdOn }]
-  })
+
+  const urls = allPages ? [pageUrl, ...[2, 3].map(number => {
+    const url = new URL(pageUrl)
+    url.searchParams.set('page', String(number))
+    return url
+  })] : [pageUrl]
+  const pages = await Promise.all(urls.map(url => !fresh && url.href === pageUrl.href ? document : readList(url)))
+  const templates: ExistingTemplate[] = []
+  for (const [index, page] of pages.entries()) {
+    if (!page) {
+      if (!allPages) return []
+      throw new Error(`Could not read page ${index + 1} of saved templates.`)
+    }
+    const base = urls[index]
+    for (const row of page.querySelectorAll('tr')) {
+      const links = [...row.querySelectorAll<HTMLAnchorElement>('a[href]')]
+      const own = links.map(link => ({ link, url: new URL(link.getAttribute('href')!, base) }))
+        .filter(({ url }) => url.origin === base.origin && url.pathname.startsWith('/account/'))
+      const preview = own.find(({ url }) => /^\/account\/create_your_post\/post\/?$/.test(url.pathname) && /^\d+$/.test(url.searchParams.get('template_id') ?? ''))
+      if (!preview) continue
+      const label = preview.link.textContent?.trim() ?? ''
+      const title = !label || /(?:…|\.\.\.)$/.test(label) ? preview.link.title.trim() || label : label
+      if (!title) continue
+      const edit = own.find(({ link }) => link.textContent?.trim().toLowerCase() === 'edit')
+      const table = row.closest('table')
+      const headings = table?.rows[0]?.cells
+      const dateHeading = headings && [...headings].find(heading => /^date\s+created/i.test(heading.textContent?.trim() ?? ''))
+      const index = dateHeading?.cellIndex ?? -1
+      const createdOn = /\b\d{4}-\d{2}-\d{2}\b/.exec(row.cells[index]?.textContent ?? '')?.[0]
+      templates.push({ title, edit: edit?.url.href, id: Number(preview.url.searchParams.get('template_id')), createdOn })
+    }
+
+  }
+  return templates
 }
 
-export function findTemplate(templates: ExistingTemplate[], name: string, city: string) {
+export function findTemplate(templates: ExistingTemplate[], name: string, city: string, cityAliases: string[] = []) {
   function words(value: string) {
     return value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []
   }
   const model = words(name)
   const cityWords = words(scheduledPrimaryCity(city)).join(' ')
   const cityNames = postingCityKey(city) === postingCityKey(tysonsCityNames[0])
-    ? tysonsCityNames.map(alias => words(alias).join(' ')) : [cityWords]
+    ? tysonsCityNames.map(alias => words(alias).join(' ')) : [cityWords, ...cityAliases.map(alias => words(alias).join(' '))]
   const contains = (title: string, phrase: string) => (' ' + words(title).join(' ') + ' ').includes(' ' + phrase + ' ')
   const [givenName] = model
   const candidates = givenName ? templates.filter(item => contains(postingTitleName(item.title) ?? item.title, givenName)) : []
@@ -622,15 +642,19 @@ async function openTemplatePage(url: string, active = true) {
   return tab.id
 }
 
-export async function loadAccountTemplates(fresh = false) {
-  const tabId = await openTemplatePage(listUrl, false)
+export async function loadAccountTemplates(fresh = false, { allowEmpty = false, allPages = false } = {}) {
+  const { id: tabId } = await chrome.tabs.create({ url: listUrl, active: false })
+  if (tabId === undefined) throw new Error('Could not open the Skipthegames tab.')
   try {
-    const [list] = await chrome.scripting.executeScript({ target: { tabId }, func: accountTemplates, args: [fresh] })
-    if (!list?.result?.length) throw new Error('No templates were found in the signed-in account.')
+    await waitForApprovedPage(tabId, listUrl, sameTemplatePage)
+    const [list] = await chrome.scripting.executeScript({ target: { tabId }, func: accountTemplates, args: [fresh, allPages] })
+    if (!list?.result || (!allowEmpty && !list.result.length)) throw new Error('No templates were found in the signed-in account.')
     return list.result
   } finally {
     const tab = await chrome.tabs.get(tabId).catch(() => undefined)
-    if (tab?.url && sameTemplatePage(listUrl, tab.pendingUrl || tab.url)) await chrome.tabs.remove(tabId).catch(() => undefined)
+    if (tab && ((allowEmpty && !tab.active) || (tab.url && sameTemplatePage(listUrl, tab.pendingUrl || tab.url)))) {
+      await chrome.tabs.remove(tabId).catch(() => undefined)
+    }
   }
 }
 
@@ -796,7 +820,8 @@ export async function prepareModelTemplate(source: ModelTemplateSource,
   const photoBadge = photoStatus.trim()
   const photoError = selection.libraryError
     ? selection.libraryError
-    : selection.photos.length && (photoResult.attached === 0 || photoResult.attachFailed > 0)
+    : selection.photos.length && (photoResult.attached === 0 || photoResult.attachFailed > 0 ||
+      (selection.requireAll && photoResult.attached !== selection.photos.length))
       ? photoBadge
       : undefined
   const location = ' Set ' + selected.length + ' of ' + limit + ' posting locations.' +

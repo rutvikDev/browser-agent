@@ -18,7 +18,13 @@ export const defaultModelScheduleZone = 'America/New_York'
 export const defaultModelScheduleUrl = 'https://bellefemme.fun/api/v1/model-schedules'
 
 export type ModelScheduleSettings = { url: string; timezone: string; token?: string; refreshTime?: string; refreshDisabled?: boolean }
-export type ModelScheduleResult = { feed?: ModelScheduleFeed; error?: string; checkedAt: number }
+export type ModelScheduleResult = {
+  feed?: ModelScheduleFeed
+  templateIds?: Record<string, number[]>
+  templateLookupError?: 'sign-in' | 'unavailable'
+  error?: string
+  checkedAt: number
+}
 
 export async function fetchModelSchedule(settings: ModelScheduleSettings) {
   const url = new URL(settings.url)
