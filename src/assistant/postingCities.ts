@@ -15,7 +15,7 @@ type GeocodedPlace = Coordinates & {
 const maxDriveMinutes = 60
 const preferredDriveMinutes = 40
 const preferredDistanceKm = 40
-export const citiesPerTemplate = 5
+export const maxCitiesPerTemplate = 5
 const stateLookupTimeoutMs = 6000
 const indexedStateTimeoutMs = 1500
 const fallbackTimeoutSeconds = 30
@@ -251,8 +251,9 @@ function distanceFrom(origin: Coordinates, point?: Coordinates) {
 type CheckedCities = { cities: PostingCity[]; unavailable: PostingCity[] }
 
 export async function planTemplatePostingCities(
-  location: string, timezone: string, catalog: PostingCityCatalog, exclude: readonly string[], needed: number,
+  location: string, timezone: string, catalog: PostingCityCatalog, exclude: readonly string[], limit: number,
   checkAvailability: (cities: PostingCity[]) => Promise<CheckedCities>,
+  { minimum = limit, requirePrimary = false }: { minimum?: number; requirePrimary?: boolean } = {},
 ): Promise<CheckedCities> {
   const { city: calendarCity, region: qualifier } = splitLocation(location)
   const city = scheduledPrimaryCity(calendarCity)
@@ -267,6 +268,8 @@ export async function planTemplatePostingCities(
   const check = (places: PostingCity[]) => places.length ? checkAvailability(places) : Promise.resolve({ cities: [], unavailable: [] })
   const approved = new Map<string, PostingCity>()
   const unavailable: PostingCity[] = []
+  const preferredMinimum = requirePrimary && limit > 1 ? Math.max(minimum, 2) : minimum
+  const hasEnough = (count: number) => approved.size >= count && (!requirePrimary || approved.has(scheduledKey))
   function accept(result: CheckedCities) {
     unavailable.push(...result.unavailable)
     for (const place of result.cities) {
@@ -276,18 +279,20 @@ export async function planTemplatePostingCities(
   }
   function selected() {
     return [...approved.values()].sort((a, b) =>
-      Number(postingCityKey(b.city) === scheduledKey) - Number(postingCityKey(a.city) === scheduledKey)).slice(0, needed)
+      Number(postingCityKey(b.city) === scheduledKey) - Number(postingCityKey(a.city) === scheduledKey)).slice(0, limit)
   }
 
   accept(await check(curated.filter(eligible)))
-  if (approved.size >= needed) return { cities: selected(), unavailable }
+  if (hasEnough(preferredMinimum)) return { cities: selected(), unavailable }
 
   try {
     const origin = await findTemplateOrigin(location, timezone, catalog, curated)
     const anchor = origin.region.cities.find(place => postingCityKey(place.city) === scheduledKey)
-    const first = anchor && eligible(anchor) && !approved.has(scheduledKey) &&
+    const primary = anchor?.city ?? (requirePrimary ? city : undefined)
+    const first = primary && !blocked.has(scheduledKey) && !approved.has(scheduledKey) &&
       !curated.some(place => postingCityKey(place.city) === scheduledKey && matchesRegion(place.region, origin.region)) ?
-      { city: anchor.city, region: origin.region.name, countryCode: origin.countryCode } : undefined
+      { city: primary, region: origin.region.name, countryCode: origin.countryCode } : undefined
+    accept(await check(first ? [first] : []))
 
     const candidates = origin.region.cities.flatMap(({ city, coordinates }): Destination[] => {
       const place = { city, region: origin.region.name, countryCode: origin.countryCode }
@@ -297,20 +302,24 @@ export async function planTemplatePostingCities(
     }).sort((a, b) => distanceFrom(origin, a.coordinates) - distanceFrom(origin, b.coordinates))
 
     const signal = AbortSignal.timeout(fallbackTimeoutSeconds * 1000)
-    for (let start = 0; approved.size < needed && (start < candidates.length || (start === 0 && first)); start += routeBatchSize) {
+    for (let start = 0; !hasEnough(preferredMinimum) && start < candidates.length; start += routeBatchSize) {
       signal.throwIfAborted()
       const batch = candidates.slice(start, start + routeBatchSize).filter(({ place }) => !approved.has(postingCityKey(place.city)))
       const verified = await verifyRoadRoutes(origin, batch, signal)
-      accept(await check(start === 0 && first ? [first, ...verified] : verified))
+      accept(await check(verified))
     }
   } catch (failure) {
     const detail = failure instanceof Error && failure.name === 'TimeoutError' ?
       'The nearby-city search reached its ' + fallbackTimeoutSeconds + '-second limit.' :
       failure instanceof Error ? failure.message : String(failure)
-    throw new Error('Confirmed ' + approved.size + ' of ' + needed + ' posting cities for ' + location + '. ' + detail)
+    if (requirePrimary && !approved.has(scheduledKey)) {
+      throw new Error(`Could not verify ${city} as the primary posting city on Skipthegames. ${detail}`)
+    }
+    if (!hasEnough(minimum)) throw new Error('Confirmed ' + approved.size + ' of ' + minimum + ' required posting cities for ' + location + '. ' + detail)
   }
 
-  if (approved.size < needed) throw new Error('Confirmed ' + approved.size + ' of ' + needed +
+  if (requirePrimary && !approved.has(scheduledKey)) throw new Error('Could not verify ' + city + ' as the primary posting city on Skipthegames.')
+  if (!hasEnough(minimum)) throw new Error('Confirmed ' + approved.size + ' of ' + minimum +
     ' posting cities for ' + location + '. More mapped cities or catalog cities within a 60-minute drive are needed.')
   return { cities: selected(), unavailable }
 }

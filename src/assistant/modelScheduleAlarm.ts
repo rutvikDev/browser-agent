@@ -40,8 +40,11 @@ async function refreshModelSchedule(onAlarm: boolean) {
     let result: ModelScheduleResult
     if (!onAlarm && previous?.feed && !previous.error &&
       modelScheduleDate(settings.timezone, new Date(previous.checkedAt)) === modelScheduleDate(settings.timezone, new Date(checkedAt))) {
-      if (previous.templateIds || previous.templateLookupError) return
-      result = { checkedAt: previous.checkedAt, feed: previous.feed, ...await lookupCalendarTemplates(previous.feed) }
+      const cities = previous.templateCities
+      if (previous.templateLookupError || (cities && Object.values(previous.templateIds ?? {}).every(ids =>
+        ids.length !== 1 || ids[0] in cities))) return
+      const templates = await lookupCalendarTemplates(previous.feed)
+      result = { ...previous, ...templates }
     } else {
       try {
         result = await fetchCalendarWithTemplates(settings)

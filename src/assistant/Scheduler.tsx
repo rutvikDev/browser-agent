@@ -11,7 +11,7 @@ import { scheduleRecordMatchesDate } from './postScheduleModel'
 import { command } from './session'
 import { readSchedules, requestedTimes, schedulePrefix, type Schedule } from './schedules'
 import {
-  availablePostingCities, closeSavedTemplateTab, closeTemplateSourceTab, createTemplateProofread, formatPhotoAttachmentStatus, loadAccountTemplates, prepareModelTemplate, readModelTemplateSource,
+  availablePostingCities, closeSavedTemplateTab, closeTemplateSourceTab, createTemplateProofread, formatPhotoAttachmentStatus, loadAccountTemplates, prepareModelTemplate, readModelTemplateSource, readSavedTemplateCities,
   savedTemplateId, savedTemplateOnTab, savedTemplateUrl, saveModelTemplate, TemplateActionRejected, templateIdsForTitle, templatePageStage,
 } from './skipTheGames'
 import {
@@ -23,7 +23,7 @@ import { photosForTemplate } from './photoLibrary'
 import { attachTemplatePhotos, loadModelPhotos, type ModelPhotos } from './templatePhotos'
 import { TemplatePhotoReview, type TemplatePhotoReviewGroup, type TemplatePhotoSelections } from './TemplatePhotoReview'
 import { recordTemplateDailyStatus, saveTemplateDailySchedule, takeTemplateDailyRun, templateDailyKey, templateDailyStatusKey, type TemplateDailySchedule, type TemplateDailyStatus } from './templateDailySchedule'
-import { citiesPerTemplate, formatDriveEstimate, planTemplatePostingCities, postingCityKey, type PostingCity } from './postingCities'
+import { formatDriveEstimate, maxCitiesPerTemplate, planTemplatePostingCities, postingCityKey, type PostingCity } from './postingCities'
 import { parsePostingCityCatalog } from './postingCityCatalog'
 import {
   defaultModelScheduleUrl, defaultModelScheduleZone, modelScheduleAlarm, modelScheduleDate, modelScheduleResultKey, modelScheduleSettingsKey,
@@ -32,7 +32,7 @@ import {
 } from './modelSchedule'
 
 type TemplateRun = { key: string; model: string; city: string; number: 1 | 2; title?: string; message: string; photoBadge?: string; tabId?: number; error?: boolean; openingPattern?: string; savedId?: number; pendingSave?: boolean;
-  reused?: boolean;
+  reused?: boolean; reusedCities?: string[];
   scheduling?: boolean; scheduleError?: string;
   previousIds?: number[]; photoFingerprints?: string[];
   cities?: (PostingCity & { added: boolean; unavailable?: boolean })[];
@@ -42,15 +42,15 @@ const templateSavesKey = 'model-schedule-template-saves'
 const legacyHiddenResultsKey = 'model-schedule-hidden-template-results'
 const templateWorkLock = 'prepare-scheduled-templates'
 const templateOrigins = ['https://skipthegames.com/*', 'https://*.skipthegames.com/*']
-type TemplateSave = Pick<TemplateRun, 'key' | 'model' | 'city' | 'number' | 'cities' | 'openingPattern' | 'savedId' | 'photoBadge' | 'photoFingerprints' | 'reused'> & {
-  title: string; previousIds: number[]; confirmationTabId?: number; baselineBeforeProofread?: true
+type TemplateSave = Pick<TemplateRun, 'key' | 'model' | 'city' | 'number' | 'cities' | 'openingPattern' | 'savedId' | 'photoBadge' | 'photoFingerprints' | 'reused' | 'reusedCities'> & {
+  title: string; previousIds: number[]; confirmationTabId?: number; proofreadCacheId?: string; baselineBeforeProofread?: true
 }
 type TemplateSaves = { date: string; entries: TemplateSave[] }
 type HiddenTemplateResults = { date: string; keys: string[] }
 type PhotoSlot = { key: string; number: 1 | 2 }
 
 function selectedPostingCities(run: TemplateRun | undefined) {
-  return run?.cities?.filter(place => place.added).map(place => place.city) ?? (run ? [run.city] : [])
+  return run?.reusedCities ?? run?.cities?.filter(place => place.added).map(place => place.city) ?? (run ? [run.city] : [])
 }
 
 function postingCityCount(...groups: string[][]) {
@@ -79,7 +79,16 @@ async function confirmTemplateSave(save: TemplateSave, date: string, attempts: n
     if (id !== undefined) return id
     if (attempt + 1 < attempts) await new Promise(resolve => setTimeout(resolve, 950 * (attempt + 1)))
   }
-  return savedTemplateOnTab(save.confirmationTabId, save.title, save.previousIds)
+  const direct = await savedTemplateOnTab(save.confirmationTabId, save.title, save.previousIds)
+  if (direct !== undefined) return direct
+  const pages = await loadAccountTemplates(true, { allowEmpty: true, allPages: true }).catch(() => undefined)
+  return pages && listedTemplateId(pages, save, date)
+}
+
+async function closeConfirmedTemplateTab(save: TemplateSave, justCreated = false) {
+  if (save.reused || save.savedId === undefined || save.confirmationTabId === undefined) return
+  const closed = await closeSavedTemplateTab(save.confirmationTabId, save.savedId, { proofreadCacheId: save.proofreadCacheId, justCreated })
+  if (closed) return { ...save, confirmationTabId: undefined, proofreadCacheId: undefined }
 }
 
 async function reconcileTemplateSaves(date: string) {
@@ -91,8 +100,8 @@ async function reconcileTemplateSaves(date: string) {
     if (stored?.date !== date) return []
     const pending = stored.entries.filter(save => save.savedId === undefined &&
       (legacy?.date !== date || !legacy.keys.includes(save.key)))
-    if (!pending.length) return []
-    const templates = await loadAccountTemplates(true).catch(() => loadAccountTemplates())
+    const templates = pending.length ? await loadAccountTemplates(true, { allowEmpty: true, allPages: true })
+      .catch(() => loadAccountTemplates().catch(() => [])) : []
     const claimed = new Set(stored.entries.map(save => save.savedId))
     const confirmed = new Map<string, TemplateSave & { savedId: number }>()
     for (const save of pending) {
@@ -101,10 +110,13 @@ async function reconcileTemplateSaves(date: string) {
       claimed.add(id)
       confirmed.set(save.key, { ...save, savedId: id })
     }
+    const entries = stored.entries.map(save => confirmed.get(save.key) ?? save)
     if (confirmed.size) {
-      const entries = stored.entries.map(save => confirmed.get(save.key) ?? save)
       await chrome.storage.local.set({ [templateSavesKey]: { date, entries } satisfies TemplateSaves })
-      await Promise.all([...confirmed.values()].map(save => closeSavedTemplateTab(save.confirmationTabId, save.savedId)))
+    }
+    const closed = await Promise.all(entries.map(save => closeConfirmedTemplateTab(save)))
+    if (closed.some(save => save !== undefined)) {
+      await chrome.storage.local.set({ [templateSavesKey]: { date, entries: entries.map((save, index) => closed[index] ?? save) } satisfies TemplateSaves })
     }
     return [...confirmed.values()]
   })
@@ -450,11 +462,13 @@ export function ModelSchedulePreview({ onNotify, active = true, photoFolderUpdat
           await writeSave(save.key)
           continue
         }
-        if (id !== undefined && save.savedId === undefined) {
-          await writeSave(save.key, { ...save, savedId: id })
-          await closeSavedTemplateTab(save.confirmationTabId ?? run?.tabId, id)
+        const confirmed = { ...save, savedId: id, confirmationTabId: save.confirmationTabId ?? run?.tabId }
+        if (id !== undefined) {
+          if (save.savedId === undefined) await writeSave(save.key, confirmed)
+          const closed = await closeConfirmedTemplateTab(confirmed)
+          if (closed) await writeSave(save.key, closed)
         }
-        kept.set(save.key, templateSaveResult({ ...save, savedId: id }, run))
+        kept.set(save.key, templateSaveResult(saves.get(save.key) ?? confirmed, run))
       }
       for (const run of templateRuns) {
         if (!keys.has(run.key) || hidden.has(run.key) || kept.has(run.key) || run.tabId === undefined) continue
@@ -497,12 +511,12 @@ export function ModelSchedulePreview({ onNotify, active = true, photoFolderUpdat
       const catalog = parsePostingCityCatalog(cityMappings.default, cityList.default, coordinates.default)
       const cityPlans = new Map<string, ReturnType<typeof planTemplatePostingCities>>()
       const earlierOpenings = new Map([...kept.values()].flatMap(run => run.openingPattern ? [[run.key, run.openingPattern] as const] : []))
-      function planCities(city: string, exclude: string[], needed: number, category?: string) {
-        const key = JSON.stringify([city, exclude, needed, category])
+      function planCities(city: string, exclude: string[], limit: number, minimum: number, category?: string) {
+        const key = JSON.stringify([city, exclude, limit, minimum, category])
         const saved = cityPlans.get(key)
         if (saved) return saved
-        const plan = planTemplatePostingCities(city, timeZone, catalog, exclude, needed,
-          cities => availablePostingCities(cities, category)).catch(reason => {
+        const plan = planTemplatePostingCities(city, timeZone, catalog, exclude, limit,
+          cities => availablePostingCities(cities, category), { minimum, requirePrimary: true }).catch(reason => {
           cityPlans.delete(key)
           throw reason
         })
@@ -590,38 +604,24 @@ export function ModelSchedulePreview({ onNotify, active = true, photoFolderUpdat
           const existingSecond = kept.get(job.secondKey)
           if (existingFirst && existingSecond) return
           const scheduledKey = postingCityKey(job.city)
-          const firstSavedCities = selectedPostingCities(existingFirst)
-          const secondSavedCities = existingSecond?.reused ? [] : selectedPostingCities(existingSecond)
-          if (secondSavedCities.some(city => postingCityKey(city) === scheduledKey)) {
-            throw new Error(`Template 2 already uses ${job.city}. That city belongs on Template 1.`)
-          }
-          const otherCalendarCities = job.model.locations.map(postingCityKey).filter(city => city !== scheduledKey)
-          const exclude = new Set([...otherCalendarCities, ...firstSavedCities.map(postingCityKey), ...secondSavedCities.map(postingCityKey)])
-          if (existingFirst) exclude.add(scheduledKey)
-          const needed = existingFirst || existingSecond ? citiesPerTemplate : 2 * citiesPerTemplate
+          const existing = existingFirst ?? existingSecond
+          const existingCities = selectedPostingCities(existing).map(postingCityKey)
+          const exclude = [...new Set([...job.model.locations.map(postingCityKey), ...existingCities])]
+            .filter(city => city !== scheduledKey).sort()
+          const limit = existing ? maxCitiesPerTemplate : 2 * maxCitiesPerTemplate - 1
+          const minimum = existingCities.some(city => city !== scheduledKey) ? 1 : 2
           setStages([job.firstKey], 'Finding posting cities & reading source…')
           reportProgress([job.firstKey], `Finding posting cities for ${job.city} and reading the source template…`)
           const reference = await readSource()
           setStages([job.firstKey], 'Checking Skipthegames posting cities…')
-          const plan = await planCities(job.city, [...exclude].sort(), needed, reference.draft.category)
+          const plan = await planCities(job.city, exclude, limit, minimum, reference.draft.category)
           setStages([job.firstKey], undefined)
-          const first = existingFirst ? [] : plan.cities.slice(0, citiesPerTemplate)
-          const second = existingSecond ? [] : plan.cities.slice(first.length)
-          const secondCity = second[0]?.city
-          if (!existingFirst && !existingSecond && secondCity) {
-            await Promise.all([
-              prepare({ ...entry, key: job.firstKey, number: 1 }, { ...plan, cities: first }, plan.unavailable),
-              prepare({ ...entry, key: job.secondKey, city: secondCity, number: 2 }, { ...plan, cities: second }),
-            ])
-            return
-          }
-          const primary = existingFirst ?? await prepare({ ...entry, key: job.firstKey, number: 1 }, { ...plan, cities: first }, plan.unavailable)
-          if (existingSecond) return
-          if (!primary || !secondCity) {
-            update({ ...entry, key: job.secondKey, number: 2, error: true, message: 'Skipped because Template 1 failed. Retry template preparation.' })
-            return
-          }
-          await prepare({ ...entry, key: job.secondKey, city: secondCity, number: 2 }, { ...plan, cities: second }, existingFirst ? plan.unavailable : undefined)
+          const [primary, ...nearby] = plan.cities
+          const splitAt = existingFirst ? 0 : existingSecond ? nearby.length : Math.ceil(nearby.length / 2)
+          await Promise.all([
+            existingFirst ?? prepare({ ...entry, key: job.firstKey, number: 1 }, { cities: [primary, ...nearby.slice(0, splitAt)] }, plan.unavailable),
+            existingSecond ?? prepare({ ...entry, key: job.secondKey, number: 2 }, { cities: [primary, ...nearby.slice(splitAt)] }, existingFirst ? plan.unavailable : undefined),
+          ])
         }
         async function finalize(run: TemplateRun) {
           const { key, tabId, model, city, number, cities, openingPattern, copy, previousIds, photoBadge, photoFingerprints } = run
@@ -632,7 +632,13 @@ export function ModelSchedulePreview({ onNotify, active = true, photoFolderUpdat
             previousIds: previousIds ?? templateIdsForTitle(templates, copy.title), confirmationTabId: tabId, baselineBeforeProofread: true }
           try {
             if (modelScheduleDate(timeZone) !== date) throw new Error('The scheduled day changed before the template could be saved.')
-            try { await saveModelTemplate(tabId, copy.title, () => writeSave(key, save)) }
+            try {
+              await saveModelTemplate(tabId, copy.title, async () => {
+                const { url } = await chrome.tabs.get(tabId)
+                if (url && templatePageStage(url) === 'proofread') save.proofreadCacheId = new URL(url).searchParams.get('cache_id') ?? undefined
+                await writeSave(key, save)
+              })
+            }
             catch (reason) {
               if (!saves.has(key)) throw reason
               if (reason instanceof TemplateActionRejected) {
@@ -645,9 +651,10 @@ export function ModelSchedulePreview({ onNotify, active = true, photoFolderUpdat
             if (savedId !== undefined) {
               const confirmed = { ...save, savedId }
               await writeSave(key, confirmed)
-              const closed = await closeSavedTemplateTab(tabId, savedId, true)
+              const closed = await closeConfirmedTemplateTab(confirmed, true)
+              if (closed) await writeSave(key, closed)
               reportTemplateProgress(run, closed ? 'Template saved. Creation tab closed.' : 'Template saved.')
-              const savedRun = templateSaveResult(confirmed, run)
+              const savedRun = templateSaveResult(closed ?? confirmed, run)
               kept.set(key, savedRun)
               update(savedRun)
               return savedRun
@@ -658,7 +665,8 @@ export function ModelSchedulePreview({ onNotify, active = true, photoFolderUpdat
             update(pendingRun)
             return pendingRun
           } catch (reason) {
-            const fallback = saves.has(key) ? templateSaveResult(save, run) : { ...run, error: true, message: errorMessage(reason) }
+            const recorded = saves.get(key)
+            const fallback = recorded ? templateSaveResult(recorded, run) : { ...run, error: true, message: errorMessage(reason) }
             reportTemplateProgress(run, fallback.message)
             kept.set(key, fallback)
             update(fallback)
@@ -681,13 +689,33 @@ export function ModelSchedulePreview({ onNotify, active = true, photoFolderUpdat
             update(run)
             reportTemplateProgress(run, run.message)
           }
-          for (const { key } of newSlots) {
+          const otherKey = newSlots[0]?.number === 1 ? job.secondKey : job.firstKey
+          const otherSave = newSlots.length === 1 ? saves.get(otherKey) : undefined
+          const primary = postingCityKey(job.city)
+          if (otherSave?.savedId !== undefined) {
+            reportProgress([job.firstKey], 'Checking the existing template’s posting cities…')
+            const template = listed.get(otherSave.savedId)
+            const cities = template && await readSavedTemplateCities(template).catch(() => undefined)
+            if (!cities) throw new Error(`Could not verify the posting cities for Template ${otherSave.number}. Open it on Skipthegames and retry.`)
+            const verified = { ...otherSave, reusedCities: cities }
+            await writeSave(otherKey, verified)
+            const run = templateSaveResult(verified, kept.get(otherKey))
+            kept.set(otherKey, run)
+            update(run)
+          }
+          for (const { key, number } of newSlots) {
             const run = kept.get(key)
             const selected = photosByKey.get(key)
             if (run?.tabId === undefined || !selected) continue
             const original = run.photoFingerprints ?? []
             const replacement = selected.flatMap(photo => photo.fingerprints)
-            if (original.length === replacement.length && original.every((value, index) => value === replacement[index])) continue
+            const samePhotos = original.length === replacement.length && original.every((value, index) => value === replacement[index])
+            const cities = selectedPostingCities(run).map(postingCityKey)
+            const sibling = kept.get(number === 1 ? job.secondKey : job.firstKey)
+            const siblingCities = selectedPostingCities(sibling).map(postingCityKey)
+            const sharedNearby = cities.some(city => city !== primary && siblingCities.includes(city))
+            const primaryOnlyPair = cities.length === 1 && siblingCities.length === 1 && siblingCities[0] === primary
+            if (samePhotos && run.cities?.length && cities.includes(primary) && !sharedNearby && !primaryOnlyPair) continue
             const tab = await chrome.tabs.get(run.tabId).catch(() => undefined)
             const url = tab?.pendingUrl || tab?.url
             if (url && templatePageStage(url)) await closeTemplateSourceTab(run.tabId, url)
@@ -723,13 +751,16 @@ export function ModelSchedulePreview({ onNotify, active = true, photoFolderUpdat
               await scheduledAlready
               return
             }
-            const scheduled = postingCityKey(job.city)
-            const assignedCities = pair.filter(run => !run.reused).flatMap(selectedPostingCities).map(postingCityKey)
-            if (new Set(assignedCities).size !== assignedCities.length) throw new Error('Each posting city must be assigned to one template.')
+            const [firstCities, secondCities] = pair.map(run => selectedPostingCities(run).map(postingCityKey))
+            if (firstCities.some(city => city !== primary && secondCities.includes(city))) {
+              throw new Error('A nearby posting city is already used by the other template.')
+            }
+            if (firstCities.length === 1 && secondCities.length === 1 && firstCities[0] === primary && secondCities[0] === primary) {
+              throw new Error('At least one nearby posting city is needed to create two different templates.')
+            }
             for (const run of drafts) {
               const assigned = selectedPostingCities(run).map(postingCityKey)
-              if (assigned.length !== citiesPerTemplate) throw new Error(`Template ${run.number} needs exactly ${citiesPerTemplate} distinct posting cities.`)
-              if (run.number === 2 && assigned.includes(scheduled)) throw new Error(`${job.city} belongs on Template 1.`)
+              if (!assigned.includes(primary)) throw new Error(`Template ${run.number} needs ${job.city} as a posting city.`)
             }
             const proofreadResults = await Promise.all(drafts.map(async run => {
               try {
@@ -816,16 +847,19 @@ export function ModelSchedulePreview({ onNotify, active = true, photoFolderUpdat
         if (stored?.date !== date) return
         const save = stored.entries.find(entry => entry.key === run.key)
         if (!save) return
-        const savedId = save.savedId ?? await confirmTemplateSave({ ...save, confirmationTabId: save.confirmationTabId ?? run.tabId }, date, 2)
-        const checked = { ...save, savedId }
-        if (savedId !== undefined && save.savedId === undefined) {
-          const entries = stored.entries.map(entry => entry.key === save.key ? checked : entry)
+        const confirmation = { ...save, confirmationTabId: save.confirmationTabId ?? run.tabId }
+        const savedId = save.savedId ?? await confirmTemplateSave(confirmation, date, 2)
+        const checked = { ...confirmation, savedId }
+        const persist = async (entry: TemplateSave) => {
+          const entries = stored.entries.map(previous => previous.key === entry.key ? entry : previous)
           await chrome.storage.local.set({ [templateSavesKey]: { date, entries } satisfies TemplateSaves })
         }
-        const result = templateSaveResult(checked, run)
+        if (savedId !== undefined && save.savedId === undefined) await persist(checked)
+        const closed = await closeConfirmedTemplateTab(checked)
+        if (closed) await persist(closed)
+        const result = templateSaveResult(closed ?? checked, run)
         setTemplateRuns(previous => previous.map(entry => entry.key === run.key ? result : entry))
         if (result.savedId !== undefined) {
-          if (save.savedId === undefined) await closeSavedTemplateTab(save.confirmationTabId ?? run.tabId, result.savedId)
           confirmedRun = result
         }
         reportTemplateProgress(run, result.message)
@@ -924,7 +958,7 @@ export function ModelSchedulePreview({ onNotify, active = true, photoFolderUpdat
       if (latest?.feed) setFeed(latest.feed)
       if (saves) setTemplateRuns(previous => previous.length ? previous : saves.entries.filter(save =>
         legacy?.date !== saves.date || !legacy.keys.includes(save.key)).map(save => templateSaveResult(save)))
-      if (saves?.entries.some(save => save.savedId === undefined)) {
+      if (saves?.entries.some(save => save.savedId === undefined || save.confirmationTabId !== undefined)) {
         void reconcileTemplateSaves(saves.date).then(confirmed => {
           if (!mounted || !confirmed.length) return
           const byKey = new Map(confirmed.map(save => [save.key, save]))
@@ -1073,12 +1107,14 @@ export function ModelSchedulePreview({ onNotify, active = true, photoFolderUpdat
   }
 
   function renderTemplateCell(number: 1 | 2, model: string, city: string, run: TemplateRun | undefined, rowPreparing: boolean,
-    matchingId?: number, planned?: TemplatePhotoReviewGroup['slots'][number]) {
+    matchingId: number | undefined, planned: TemplatePhotoReviewGroup['slots'][number] | undefined, showPostingCities: boolean) {
     const savedId = run ? run.savedId : matchingId
     if (!run && savedId === undefined && !planned) return <td role="cell" data-label={`Template ${number}`} className="schedule-empty-template">
       <span className="schedule-template-placeholder">—</span>
     </td>
     const reused = run ? run.reused : true
+    const postingCities = showPostingCities && reused && savedId !== undefined
+      ? run?.reusedCities ?? result?.templateCities?.[savedId] ?? [] : undefined
     const cityCount = selectedPostingCities(run).length
     const scheduleRecord = scheduleRecordForRun(run, scannedEntries, scheduledRecords, date, timeZone)
     const fullyScheduled = isTemplateFullyScheduled(scheduleRecord)
@@ -1093,6 +1129,10 @@ export function ModelSchedulePreview({ onNotify, active = true, photoFolderUpdat
           </button> : <strong>{city}</strong>}
         {savedId !== undefined && !reused && !fullyScheduled && <span className="schedule-template-saved-label">Saved</span>}
       </div>}
+      {postingCities && <p className="schedule-template-cities">
+        {postingCities.length ? <><strong>Posting cities</strong>{' '}{postingCities.join(', ')}</> :
+          loading ? 'Checking posting cities…' : 'Posting cities unavailable'}
+      </p>}
       {planned && (planned.photos.length ? <div className="schedule-photo-tray">
         <div className="schedule-photo-tray-label"><PhotoIcon size={14} aria-hidden="true" />
           {planned.photos.length} {planned.photos.length === 1 ? 'photo' : 'photos'}</div>
@@ -1177,6 +1217,7 @@ export function ModelSchedulePreview({ onNotify, active = true, photoFolderUpdat
               const second = templateRuns.find(run => run.key === job?.secondKey)
               const shownRuns = [first, second].filter(run => run !== undefined)
               const matches = visibleTemplates(first, second, result?.templateIds?.[calendarTemplateKey(model.id, city)])
+              const showPostingCities = [first?.savedId ?? matches[0], second?.savedId ?? matches[1]].filter(id => id !== undefined).length === 1
               const photos = job ? photoGroups.get(job.firstKey) : undefined
               const saved = shownRuns.filter(run => run.savedId !== undefined).length
               const scheduledRecordsForRow = shownRuns
@@ -1213,8 +1254,8 @@ export function ModelSchedulePreview({ onNotify, active = true, photoFolderUpdat
                   <MapPin size={18} strokeWidth={2.5} aria-hidden="true" />
                   <span>{locationSlash < 0 ? city : <>{city.slice(0, locationSlash + 1)}<wbr />{city.slice(locationSlash + 1)}</>}</span>
                 </span></td>
-                {renderTemplateCell(1, model.name, city, first, preparingModel, matches[0], photos?.slots.find(slot => slot.number === 1))}
-                {renderTemplateCell(2, model.name, city, second, preparingModel, matches[1], photos?.slots.find(slot => slot.number === 2))}
+                {renderTemplateCell(1, model.name, city, first, preparingModel, matches[0], photos?.slots.find(slot => slot.number === 1), showPostingCities)}
+                {renderTemplateCell(2, model.name, city, second, preparingModel, matches[1], photos?.slots.find(slot => slot.number === 2), showPostingCities)}
                 {job && <td role="cell" data-label="Progress" className="schedule-workflow-cell">
                   {!allDone && progressText !== 'Not started' && <span role="status"
                     title={!working && shownRuns.some(run => run.cities?.length)

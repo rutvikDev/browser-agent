@@ -489,6 +489,8 @@
 .schedule-template-open:hover > span { text-decoration: underline; text-underline-offset: 3px; }
 .schedule-template-open svg { flex: none; }
 .schedule-template-saved-label { color: var(--run-muted); font-size: .74rem; }
+.schedule-template-cities { padding-inline: 3px; color: var(--run-muted); font-size: .78rem; }
+.schedule-template-cities strong { display: block; margin-bottom: 2px; color: var(--schedule-text); font-weight: 650; }
 .schedule-photo-tray { padding: 8px; border: 1px solid var(--run-line); border-radius: 11px; background: var(--run-tile); }
 .schedule-photo-tray-label { display: flex; align-items: center; gap: 6px; margin: 0 0 6px 1px; color: var(--run-muted); font-size: .74rem; font-weight: 650; }
 .schedule-photo-tray-label svg { color: var(--schedule-accent); }

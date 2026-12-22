@@ -38,7 +38,9 @@ try {
   }, feed)
 
   const path = id => '/account/create_your_post/post?template_id=' + id
+  const editPath = '/account/create_your_post?template_id=42'
   const listUrl = 'https://skipthegames.com/account/all_templates'
+  const editUrl = new URL(editPath, listUrl).href
   const loginUrl = 'https://skipthegames.com/auth/login'
   const pages = [listUrl, listUrl + '?page=2', listUrl + '?page=3']
   const templates = [
@@ -56,19 +58,39 @@ try {
     if (request.method() === 'GET' && request.url() === loginUrl) {
       return route.fulfill({ contentType: 'text/html', body: '<form><input name="username"><input type="password"></form>' })
     }
+    if (request.method() === 'GET' && request.url() === editUrl) {
+      return route.fulfill({ contentType: 'text/html', body: `
+        <ol><li>
+          Where would you like to post?
+          <div>Country/State/Province: <b>Pennsylvania</b><br>City:<strong>Harrisburg</strong><br>
+            <a href="#">change city</a><a href="#">remove city</a></div>
+          <div>Country/State/Province: <b>Pennsylvania</b><br><span>City: Mechanicsburg</span><br>
+            <span><a href="#">change city</a><a href="#">remove city</a></span></div>
+          <div>Country/State/Province: <b>Pennsylvania</b><br>City:<span>Carlisle</span><br>
+            <a href="#">remove city</a></div>
+          <div hidden>City:<strong>Hidden city</strong> <a href="#">change city</a></div>
+        </li></ol>
+        <form><input name="subject" value="Chloe in Harrisburg ❤️"><textarea name="body"></textarea>
+          <label>Your location <input name="post_location" value="Profile location"></label><button>Save changes</button></form>
+      ` })
+    }
     const index = pages.indexOf(request.url())
     if (request.method() !== 'GET' || index < 0) return route.abort()
     if (index === 1) await pageTwoGate
     const body = '<table>' + templates[index].map(([id, title]) =>
-      `<tr><td><a href="${path(id)}">${title}</a></td></tr>`).join('') + '</table>'
+      `<tr><td><a href="${path(id)}">${title}</a></td>${id === 42 ? `<td><a href="${editPath}">Edit</a></td>` : ''}</tr>`).join('') + '</table>'
     return route.fulfill({ contentType: 'text/html', body })
   })
 
   const page = context.pages()[0]
   const navigationErrors = []
-  context.on('page', site => {
-    void site.goto(signedIn ? listUrl : loginUrl).catch(error => navigationErrors.push(error.message))
-  })
+  let tabIndex = 0
+  const loadSiteTab = site => {
+    const index = tabIndex++
+    void worker.evaluate(index => globalThis.siteTabRequests[index].url, index)
+      .then(url => site.goto(signedIn ? url : loginUrl)).catch(error => navigationErrors.push(error.message))
+  }
+  context.on('page', loadSiteTab)
   const pageThree = context.waitForEvent('request', { predicate: request => request.url() === pages[2], timeout: 8000 })
   try {
     await page.goto(worker.url().replace('background.js', 'index.html'))
@@ -83,6 +105,10 @@ try {
   await lilaSecond.waitFor()
   assert.equal(await lilaFirst.textContent(), 'Poughkeepsie/Fishkills')
   assert.equal(await template(chloe.name, 1, 'Harrisburg').textContent(), 'Harrisburg')
+  const chloeCities = row(chloe.name).locator('.schedule-template-cities')
+  await chloeCities.getByText('Posting cities', { exact: true }).waitFor()
+  assert.equal(await chloeCities.textContent(), 'Posting cities Harrisburg, Mechanicsburg, Carlisle')
+  assert.equal(await row(lila.name).locator('.schedule-template-cities').count(), 0)
   assert.deepEqual(await row(lila.name).locator('.template-reused-badge').allTextContents(), ['R', 'R'])
   assert.equal(await row(lila.name).getByRole('button', { name: /Schedule Template/ }).count(), 0)
   assert.equal(await row(chloe.name).getByRole('button', { name: /Start automation/ }).count(), 1)
@@ -94,6 +120,7 @@ try {
   await page.getByRole('button', { name: 'Next day' }).click()
   await template(chloe.name, 1, 'Albany').waitFor()
   assert.equal(await row(chloe.name).getByRole('button').count(), 1)
+  assert.equal(await row(chloe.name).getByText('Posting cities unavailable').count(), 1)
 
   await page.reload()
   await lilaSecond.waitFor()
@@ -101,7 +128,7 @@ try {
   await page.evaluate(() => window.dispatchEvent(new Event('focus')))
   await checkCalendar()
   assert.equal(await worker.evaluate(() => globalThis.calendarFetchCount), 1)
-  const listRequests = pages.map(url => `GET ${url}`)
+  const listRequests = [...pages, editUrl].map(url => `GET ${url}`)
   assert.deepEqual([...requests].sort(), [...listRequests].sort())
   assert.equal(await worker.evaluate(async () => (await chrome.storage.local.get('model-schedule-template-saves'))['model-schedule-template-saves']), undefined)
 
@@ -117,6 +144,7 @@ try {
   await signIn.waitFor()
   assert.equal(await signIn.getAttribute('href'), listUrl)
   await lilaSecond.waitFor()
+  assert.equal(await chloeCities.textContent(), 'Posting cities Harrisburg, Mechanicsburg, Carlisle')
   assert.equal(await page.getByText(/Last refresh .* succeeded/).count(), 1)
   assert.equal(await worker.evaluate(async url => (await chrome.tabs.query({})).some(tab => tab.url === url), loginUrl), false)
 
@@ -124,17 +152,52 @@ try {
   await page.reload()
   await signIn.waitFor()
   await checkCalendar()
-  assert.equal(requests.length, 4)
+  assert.equal(requests.length, 5)
   await staleCalendar()
   await page.reload()
   await checkCalendar()
   await signIn.waitFor({ state: 'hidden' })
   await lilaSecond.waitFor()
   assert.deepEqual([...requests].sort(), [...listRequests, `GET ${loginUrl}`, ...listRequests].sort())
-  assert.deepEqual(await worker.evaluate(() => globalThis.siteTabRequests), Array.from({ length: 3 }, () => ({ url: listUrl, active: false })))
+  assert.deepEqual(await worker.evaluate(() => globalThis.siteTabRequests),
+    [listUrl, editUrl, listUrl, listUrl, editUrl].map(url => ({ url, active: false })))
   assert.deepEqual(navigationErrors, [])
-  assert.equal(await worker.evaluate(async url => (await chrome.tabs.query({})).some(tab => tab.url === url), listUrl), false)
-  console.log('Calendar refresh reads three pages in parallel, renders reusable template results, and preserves them across reloads.')
+  assert.equal(await worker.evaluate(async urls => (await chrome.tabs.query({})).some(tab => urls.includes(tab.url)), [listUrl, editUrl]), false)
+  await worker.evaluate(async () => {
+    const key = 'model-schedule-result'
+    const { [key]: current } = await chrome.storage.local.get(key)
+    current.templateCities = {}
+    await chrome.storage.local.set({ [key]: current })
+  })
+  await checkCalendar()
+  await chloeCities.getByText('Posting cities', { exact: true }).waitFor()
+  assert.equal(await worker.evaluate(() => globalThis.calendarFetchCount), 3)
+
+  context.off('page', loadSiteTab)
+  const landingUrl = 'https://skipthegames.com/account'
+  await context.route(landingUrl, route => route.fulfill({ contentType: 'text/html', body: '<h1>Account</h1>' }))
+  const unrelatedTab = await context.newPage()
+  const creationTab = await context.newPage()
+  await unrelatedTab.goto(landingUrl)
+  await creationTab.goto(landingUrl)
+  await creationTab.bringToFront()
+  await worker.evaluate(async ({ lila, today, landingUrl }) => {
+    const [tab] = await chrome.tabs.query({ url: landingUrl, active: true })
+    if (!tab) throw new Error('Could not find the creation tab.')
+    const city = 'Poughkeepsie/Fishkills'
+    await chrome.storage.local.set({ 'model-schedule-template-saves': { date: today, entries: [{
+      key: JSON.stringify([today, lila.id, city, 1]), model: lila.name, city, number: 1,
+      title: 'Lila in Fishkill', previousIds: [], savedId: 32, confirmationTabId: tab.id,
+    }] } })
+  }, { lila, today, landingUrl })
+  await Promise.all([creationTab.waitForEvent('close', { timeout: 8000 }), page.reload()])
+  assert.equal(unrelatedTab.isClosed(), false)
+  await page.waitForFunction(async () => {
+    const key = 'model-schedule-template-saves'
+    const [save] = (await chrome.storage.local.get(key))[key].entries
+    return save.savedId === 32 && save.confirmationTabId === undefined
+  })
+  console.log('Calendar refresh reads all template pages, upgrades cached posting cities, and closes a confirmed creation tab after reload.')
 } finally {
   await context.close()
 }

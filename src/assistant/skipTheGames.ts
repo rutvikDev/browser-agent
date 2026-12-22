@@ -1,7 +1,7 @@
 import { waitForApprovedPage } from '../navigation'
 import { attachTemplatePhotos, type AttachPhotoResult, type ModelPhotos } from './templatePhotos'
 import { mapTemplateFields, type SavedTemplateField, type TemplateControl, type TemplateWrite } from './templateFieldMapping'
-import { citiesPerTemplate, postingCityKey, scheduledPrimaryCity, tysonsCityNames, type PostingCity } from './postingCities'
+import { maxCitiesPerTemplate, postingCityKey, scheduledPrimaryCity, tysonsCityNames, type PostingCity } from './postingCities'
 import { modelScheduleDate } from './modelSchedule'
 import { openingSimilarity, postingBodyHtml, postingOpeningPattern, readReferenceBody, writePostingCopy } from './postingCopy'
 import { postingTitleName, withoutAgeRestrictionEmoji } from './postingTitle'
@@ -25,18 +25,34 @@ export function savedTemplateUrl(id: number) {
   return origin + '/account/create_your_post/post?template_id=' + id
 }
 
-export async function closeSavedTemplateTab(tabId: number | undefined, savedId: number, justCreated = false) {
-  if (tabId === undefined) return false
-  const tab = await chrome.tabs.get(tabId).catch(() => undefined)
-  if (!tab?.url) return false
-  const url = new URL(tab.pendingUrl || tab.url)
-  if (url.origin !== origin) return false
-  const path = url.pathname.replace(/\/$/, '')
-  const savedPage = /^\/account\/create_your_post(?:\/post)?$/.test(path) &&
-    url.searchParams.get('template_id') === String(savedId)
-  const accountRedirect = justCreated && /^\/account(?:\/|$)/.test(path) && !url.searchParams.has('template_id')
-  if (!savedPage && !accountRedirect && path !== '/account/all_templates' && !templatePageStage(url.href)) return false
-  return chrome.tabs.remove(tabId).then(() => true, () => false)
+export async function closeSavedTemplateTab(tabId: number, savedId: number, { proofreadCacheId, justCreated = false }: {
+  proofreadCacheId?: string; justCreated?: boolean
+} = {}) {
+  const deadline = Date.now() + 8000
+  do {
+    const tab = await chrome.tabs.get(tabId).catch(() => undefined)
+    if (!tab) return true
+    if (tab.pinned) return false
+    if (!tab.pendingUrl) {
+      const url = tab.url ? new URL(tab.url) : undefined
+      let sameSave = false
+      if (url?.origin === origin && /^\/account(?:\/|$)/.test(url.pathname)) {
+        const path = url.pathname.replace(/\/$/, '')
+        const pageId = url.searchParams.get('template_id')
+        const pageCacheId = url.searchParams.get('cache_id')
+        const draft = templatePageStage(url.href) === 'draft'
+        const sameProofread = pageCacheId !== null && proofreadCacheId === pageCacheId
+        const accountLanding = pageCacheId === null && !draft && ['/account', '/account/all_templates', '/account/create_your_post'].includes(path)
+        const saveRedirect = justCreated && (path === '/account/create_your_post/post' || (pageCacheId === null && !draft))
+        sameSave = pageId === null ? sameProofread || accountLanding || saveRedirect : pageId === String(savedId)
+      }
+      if (sameSave) {
+        if (await chrome.tabs.remove(tabId).then(() => true, () => false)) return true
+      } else if (tab.status !== 'loading') return false
+    }
+    await new Promise(resolve => setTimeout(resolve, 200))
+  } while (Date.now() < deadline)
+  return false
 }
 
 function templateTitleKey(text: string) {
@@ -49,7 +65,7 @@ export function templateIdsForTitle(templates: ExistingTemplate[], title: string
 }
 
 export function savedTemplateId(templates: ExistingTemplate[], title: string, previousIds: number[], legacyDate?: string) {
-  const matches = templateIdsForTitle(templates, title).filter(id => !previousIds.includes(id))
+  const matches = [...new Set(templateIdsForTitle(templates, title))].filter(id => !previousIds.includes(id))
   if (matches.length === 1) return matches[0]
   if (matches.length || !legacyDate) return
   // Older receipts could include the new ID in their baseline after the proofread step.
@@ -159,10 +175,14 @@ async function runTemplateAction(tabId: number, title: string, stage: 'draft' | 
   throw new TemplateActionRejected(stage === 'draft' ? 'Could not find the Create template button.' : 'Could not find “The template is good—let’s save it” on the proofread page.')
 }
 
-export async function createTemplateProofread(tabId: number, title: string, titleCity: string, cities: string[]) {
-  if (cities.length !== citiesPerTemplate || new Set(cities.map(postingCityKey)).size !== citiesPerTemplate) {
-    throw new Error('The draft needs exactly ' + citiesPerTemplate + ' distinct posting cities.')
+function verifyPostingCityCount(cities: string[]) {
+  if (!cities.length || cities.length > maxCitiesPerTemplate || new Set(cities.map(postingCityKey)).size !== cities.length) {
+    throw new Error(`The draft needs between 1 and ${maxCitiesPerTemplate} distinct posting cities.`)
   }
+}
+
+export async function createTemplateProofread(tabId: number, title: string, titleCity: string, cities: string[]) {
+  verifyPostingCityCount(cities)
   const tab = await chrome.tabs.get(tabId)
   if (templatePageStage(tab.url) === 'draft') {
     await inspect(tabId, { mode: 'verifyLocation', title, titleCity, cities })
@@ -284,7 +304,7 @@ export function findTemplate(templates: ExistingTemplate[], name: string, city: 
   }
 }
 
-type FormRequest = { mode: 'read' } | { mode: 'inspect' } |
+type FormRequest = { mode: 'read' } | { mode: 'inspect' } | { mode: 'readPostingCities'; templateId: number; category?: never } |
   { mode: 'verifyLocation'; title: string; titleCity: string; cities: string[]; category?: never } |
   { mode: 'location' | 'availableLocations'; category?: string; cities: PostingCity[] } |
   { mode: 'fill'; fields: TemplateWrite[]; category?: string; title: string; body: { key: string; text: string; html: string } }
@@ -305,6 +325,71 @@ export async function templateForm(request: FormRequest, cityAliases: string[] =
   const findAction = (label: string) => actions.find(el => visible(el) && [el.getAttribute('aria-label') ?? '',
     el instanceof HTMLInputElement ? el.value : el.textContent ?? '',
   ].some(value => normalize(value) === label))
+  const params = new URLSearchParams(location.search)
+  const precedes = (first: Node, last: Node) => Boolean(first.compareDocumentPosition(last) & Node.DOCUMENT_POSITION_FOLLOWING)
+  function postingCityRows(before: HTMLElement) {
+    type Row = { city: string; remove?: HTMLElement }
+    const actionLabel = (action: HTMLElement) => normalize(action.getAttribute('aria-label') || action.textContent || '')
+    const locationActions = [...document.querySelectorAll<HTMLElement>('a, button, [role=button]')]
+      .filter(action => precedes(action, before) && visible(action))
+    const cityActions = locationActions.filter(action => ['change city', 'remove city'].includes(actionLabel(action)))
+    const addCity = locationActions.find(action => actionLabel(action) === 'add city')
+    function cityTextNodes(root: Node) {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+      const nodes: Node[] = []
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const parent = node.parentElement
+        if (node.textContent?.trim() && parent && !parent.closest('select, script, style, a, button, [role=button]') && visible(parent)) nodes.push(node)
+      }
+      return nodes
+    }
+    const textNodes = cityTextNodes(document.body)
+    const cityLabel = /^city\s*:/i
+    const labelledCities = cityActions.map((action, index) => {
+      const previous = cityActions[index - 1]
+      const texts = textNodes.filter(node => precedes(node, action) && (!previous || precedes(previous, node)))
+        .map(node => node.textContent!.trim())
+      const labelIndex = texts.map(text => cityLabel.test(text)).lastIndexOf(true)
+      const pairedRemove = previous && actionLabel(previous) === 'change city' && actionLabel(action) === 'remove city'
+      const city = labelIndex < 0 ? '' : texts.slice(labelIndex).join(' ').replace(cityLabel, '').trim().replace(/\s+/g, ' ')
+      return { city, labelled: labelIndex >= 0, pairedRemove, remove: actionLabel(action) === 'remove city' ? action : undefined }
+    })
+    if (labelledCities.some(({ labelled }) => labelled)) {
+      const rows: Row[] = []
+      for (const { city, labelled, pairedRemove, remove } of labelledCities) {
+        if (city) rows.push({ city, remove })
+        else if (!labelled && pairedRemove && rows.length) rows[rows.length - 1].remove = remove
+        else return
+      }
+      return rows
+    }
+
+    const rows = new Map<Element, Row>()
+    const matched = new Set<HTMLElement>()
+    for (const action of cityActions) {
+      if (matched.has(action)) continue
+      for (let row = action.parentElement; row && !row.contains(before) && !(addCity && row.contains(addCity)); row = row.parentElement) {
+        const rowActions = cityActions.filter(item => row.contains(item))
+        if (new Set(rowActions.map(actionLabel)).size !== rowActions.length) break
+        const firstAction = rowActions[0]
+        const labels = cityTextNodes(row).filter(node => precedes(node, firstAction)).map(node => node.textContent!.trim())
+        if (!labels.length) continue
+        rows.set(row, { city: labels.join(' ').replace(/\s+/g, ' '), remove: rowActions.find(item => actionLabel(item) === 'remove city') })
+        for (const item of rowActions) matched.add(item)
+        break
+      }
+    }
+    if (rows.size && matched.size === cityActions.length) return [...rows.values()]
+  }
+  if (request.mode === 'readPostingCities') {
+    const save = findAction('save changes')
+    if (params.get('template_id') !== String(request.templateId) || !save) {
+      return fail('Could not verify that the selected template editor opened.')
+    }
+    const rows = postingCityRows(save)
+    if (!rows?.length) return fail('Could not read the selected posting cities.')
+    return { postingCities: rows.map(row => row.city) }
+  }
   const title = [...document.querySelectorAll<HTMLInputElement>('input')]
     .find(input => input.type === 'text' && visible(input) && (/make it descriptive|title of your post/i.test(input.placeholder) ||
       /(?:^|[_\[\-])title(?:$|\]|[_\-])/i.test(input.name)))
@@ -312,7 +397,6 @@ export async function templateForm(request: FormRequest, cityAliases: string[] =
   if (!title || !form || !Array.from(form.elements).some(control => control instanceof HTMLTextAreaElement)) {
     return fail('Could not verify the title and body fields on the template form.')
   }
-  const params = new URLSearchParams(location.search)
   const end = findAction(request.mode === 'read' ? 'save changes' : 'create template')
   if (request.mode === 'read' && !end && !/^\d+$/.test(params.get('template_id') ?? '')) {
     return fail('Could not verify that the existing template editor opened.')
@@ -321,6 +405,7 @@ export async function templateForm(request: FormRequest, cityAliases: string[] =
     params.get('new') !== 'true' || params.has('template_id') || findAction('save changes') || !end)) {
     return fail('Skipthegames did not open a new template draft. No fields were changed.')
   }
+  const beforeTitle = (el: HTMLElement) => precedes(el, title)
   type Editor = { getContent(): string; getContainer(): HTMLElement; setContent(value: string): void; save(): void }
   const tiny = (window as Window & { tinymce?: { get(id: string): Editor | null } }).tinymce
   const format = /^(text|number|tel|email|url|checkbox|radio|select-one|textarea)$/
@@ -334,8 +419,6 @@ export async function templateForm(request: FormRequest, cityAliases: string[] =
     return compact(copy?.textContent)
   }
   type Control = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
-  const precedes = (first: Node, last: Node) => Boolean(first.compareDocumentPosition(last) & Node.DOCUMENT_POSITION_FOLLOWING)
-  const beforeTitle = (el: HTMLElement) => precedes(el, title)
   for (const control of document.querySelectorAll<Control>('input, select, textarea')) {
     const choice = control instanceof HTMLInputElement && ['checkbox', 'radio'].includes(control.type)
     const inDetails = control.form === form || choice || (precedes(title, control) && Boolean(end && precedes(control, end)))
@@ -545,8 +628,13 @@ export async function templateForm(request: FormRequest, cityAliases: string[] =
     if (!field || field.matches(':disabled') || read(field).trim().normalize('NFC') !== request.titleCity.normalize('NFC')) {
       return fail('The “Your location” field must match the title city (' + request.titleCity + ').')
     }
-    const missing = request.cities.filter(city => !displayedCity(city))
+    const actual = postingCityRows(title)?.map(row => row.city)
+    if (!actual) return fail('Could not verify the selected posting cities in the draft.')
+    const missing = request.cities.filter(city => !actual.some(value => sameCity(city, value)))
     if (missing.length) return fail('These posting cities are missing from the draft: ' + missing.join(', ') + '.')
+    if (actual.length !== request.cities.length || actual.some(city => !request.cities.some(value => sameCity(city, value)))) {
+      return fail('The draft contains posting cities outside the verified selection or has repeated cities.')
+    }
     return {}
   }
   const [primary, ...nearby] = request.cities
@@ -611,17 +699,17 @@ export async function templateForm(request: FormRequest, cityAliases: string[] =
     if (!await choose(primary)) return { postingCities: [] }
   }
   // Keep the confirmed primary row and clear inherited posting cities before adding the verified group.
-  const removals = links('remove city')
-  const primaryLabel = displayedCity(primary.city)
-  const primaryIndex = primaryLabel ? removals.filter(link => precedes(link, primaryLabel)).length : -1
-  if (removals.length > 1 && (primaryIndex < 0 || primaryIndex >= removals.length)) {
-    return fail('Could not isolate the primary posting city from the inherited cities.')
-  }
-  for (let i = removals.length - 1; i >= 0; i--) {
-    if (i === primaryIndex) continue
-    const count = links('remove city').length
-    links('remove city')[i]?.click()
-    if (!await waitFor(() => links('remove city').length < count ? true : undefined, 3000)) {
+  while (true) {
+    const current = postingCityRows(title)
+    if (!current?.some(row => sameCity(row.city, primary.city))) return fail('Could not isolate the primary posting city from the inherited cities.')
+    if (current.length === 1) break
+    const extra = current.find(row => !sameCity(row.city, primary.city)) ?? current.at(-1)
+    if (!extra?.remove) return fail('Could not clear an inherited posting city.')
+    extra.remove.click()
+    if (!await waitFor(() => {
+      const remaining = postingCityRows(title)
+      return remaining && remaining.length < current.length ? true : undefined
+    }, 3000)) {
       return fail('Could not clear an inherited posting city.')
     }
   }
@@ -655,6 +743,22 @@ export async function loadAccountTemplates(fresh = false, { allowEmpty = false, 
     if (tab && ((allowEmpty && !tab.active) || (tab.url && sameTemplatePage(listUrl, tab.pendingUrl || tab.url)))) {
       await chrome.tabs.remove(tabId).catch(() => undefined)
     }
+  }
+}
+
+export async function readSavedTemplateCities(template: ExistingTemplate) {
+  const edit = template.edit
+  if (!edit || new URL(edit).origin !== origin) throw new Error('The existing template has no edit link.')
+  const { id: tabId } = await chrome.tabs.create({ url: edit, active: false })
+  if (tabId === undefined) throw new Error('Could not open the existing template.')
+  try {
+    await waitForApprovedPage(tabId, edit, sameTemplatePage)
+    const { postingCities } = await inspect(tabId, { mode: 'readPostingCities', templateId: template.id })
+    if (!postingCities?.length) throw new Error('Could not read the selected posting cities.')
+    return [...new Map(postingCities.map(city => [postingCityKey(city), city])).values()]
+  } finally {
+    const tab = await chrome.tabs.get(tabId).catch(() => undefined)
+    if (tab && !tab.active) await chrome.tabs.remove(tabId).catch(() => undefined)
   }
 }
 
@@ -744,9 +848,7 @@ export async function prepareModelTemplate(source: ModelTemplateSource,
   const limit = geography.cities.length
   const primary = geography.cities[0]
   if (!primary) throw new Error(geography.note || 'Could not resolve the primary posting city.')
-  if (limit !== citiesPerTemplate || new Set(geography.cities.map(place => postingCityKey(place.city))).size !== citiesPerTemplate) {
-    throw new Error('Each template needs exactly ' + citiesPerTemplate + ' distinct posting cities.')
-  }
+  verifyPostingCityCount(geography.cities.map(place => place.city))
   const city = primary.city.replace(/\s*\([^)]*\)\s*$/, '').trim()
   const titleCity = scheduledPrimaryCity(withoutAgeRestrictionEmoji(schedule.titleCity ?? city).replace(/\s*\([^)]*\)\s*$/, '').trim())
   let draft = source.draft

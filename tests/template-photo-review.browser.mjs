@@ -14,14 +14,14 @@ try {
   const timezone = 'America/New_York'
   const today = new Intl.DateTimeFormat('sv-SE', { timeZone: timezone, dateStyle: 'short' }).format(new Date())
   const feed = { timezone, from: today, to: today, schedules: [
-    { model: { id: 1, name: 'Mina' }, date: today, location: 'Poughkeepsie/Fishkills' },
-    { model: { id: 2, name: 'Nora' }, date: today, location: 'Harrisburg' },
+    { model: { id: 1, name: 'Mina' }, date: today, location: 'Harrisburg' },
+    { model: { id: 2, name: 'Nora' }, date: today, location: 'Albany' },
     { model: { id: 3, name: 'Cara' }, date: today, location: 'Albany' },
   ] }
   await worker.evaluate(feed => chrome.storage.local.set({ 'model-schedule-result': { feed, checkedAt: Date.now(), templateIds: {
-    '["2","harrisburg"]': [22],
+    '["2","albany"]': [22],
     '["3","albany"]': [24, 23],
-  } } }), feed)
+  }, templateCities: { 22: ['Albany', 'Clifton Park'] } } }), feed)
 
   const extraPhotos = await worker.evaluate(async () => {
     async function colorFile(color, name) {
@@ -39,6 +39,10 @@ try {
     for (let index = 1; index <= 10; index++) {
       const file = await colorFile(`rgb(${index * 13}, 160, 30)`, `Portrait ${index}.png`)
       photos.push({ file, path: `Model pics/Mina/${file.name}` })
+    }
+    for (const [index, color] of ['violet', 'lime'].entries()) {
+      const file = await colorFile(color, `${index + 1}.png`)
+      photos.push({ file, path: `Model pics/Nora/${file.name}` })
     }
     photos.push({ file: await colorFile('black', 'id-library.png'), path: 'Model pics/Mina/id-library.png' })
     photos.push({ file: await colorFile('white', 'Cara portrait.png'), path: 'Model pics/Cara/Cara portrait.png' })
@@ -68,15 +72,15 @@ try {
     const listUrl = 'https://skipthegames.com/account/all_templates'
     const tabs = new Map([[1000, { id: 1000, url: listUrl, status: 'complete' }]])
     const existing = [
-      { id: 21, title: 'Mina in Albany', edit: 'https://skipthegames.com/account/edit_template?template_id=21' },
-      { id: 22, title: 'Nora in Harrisburg' },
+      { id: 21, title: 'Mina in Poughkeepsie', edit: 'https://skipthegames.com/account/edit_template?template_id=21' },
+      { id: 22, title: 'Nora in Albany', edit: 'https://skipthegames.com/account/edit_template?template_id=22' },
       { id: 23, title: 'Cara in Albany' },
       { id: 24, title: 'Cara visiting Albany' },
     ]
     const body = { key: 'body', name: 'body', label: 'Post body', type: 'textarea', group: '', value: '$125 for 45 minutes.' }
     const location = { key: 'location', name: 'location', label: 'Your location', type: 'text', group: '' }
     let nextId = 0
-    globalThis.photoTest = { uploads: [], opened: [], listScans: [], schedules: [], openTabs: () => [...tabs.values()] }
+    globalThis.photoTest = { uploads: [], opened: [], listScans: [], schedules: [], canReadCities: false, openTabs: () => [...tabs.values()] }
     chrome.permissions.contains = async () => true
     chrome.tabs.create = async ({ url }) => {
       const tab = { id: ++nextId, url, status: 'complete' }
@@ -108,9 +112,27 @@ try {
         globalThis.photoTest.uploads.push({ data, cities: tab.cities })
         result = 'attached'
       } else if (request === 'draft') {
-        result = 'Stopped before creating a template in the photo test.'
+        const isNora = tab.cities?.includes('Albany') && args[1].normalize('NFKC').includes('Nora')
+        if (isNora && args[3]) {
+          tab.url = 'https://skipthegames.com/account/create_your_post/proofread?cache_id=501'
+          result = null
+        } else result = 'Stopped before creating a template in the photo test.'
+      } else if (request === 'proofread' && tab.url.endsWith('cache_id=501')) {
+        if (args[3]) {
+          existing.push({ id: 25, title: args[1] })
+          globalThis.photoTest.savedTabId = tab.id
+          tab.pendingUrl = 'https://skipthegames.com/template-saved'
+          setTimeout(() => {
+            tab.pendingUrl = undefined
+            tab.url = 'https://skipthegames.com/account/template/receipt?template_id=25'
+          }, 450)
+        }
+        result = null
+      } else if (request?.mode === 'readPostingCities') {
+        result = globalThis.photoTest.canReadCities && tab?.url === existing[1].edit
+          ? { postingCities: ['Troy (NY)', 'Saratoga', 'Albany', 'Clifton Park', 'Schenectady'] } : {}
       } else if (request?.mode === 'read') {
-        result = { draft: { title: existing[0].title, fields: [body] } }
+        result = { draft: { title: existing.find(entry => entry.edit === tab?.url).title, fields: [body] } }
       } else if (request?.mode === 'inspect') {
         result = { controls: [body, location], locationKey: location.key }
       } else if (request?.mode === 'availableLocations') {
@@ -125,13 +147,13 @@ try {
 
   })
 
-  const firstPreview = page.getByRole('list', { name: 'Photos for Template 1 for Mina in Poughkeepsie/Fishkills' })
-  const secondPreview = page.getByRole('list', { name: 'Photos for Template 2 for Mina in Poughkeepsie/Fishkills' })
+  const firstPreview = page.getByRole('list', { name: 'Photos for Template 1 for Mina in Harrisburg' })
+  const secondPreview = page.getByRole('list', { name: 'Photos for Template 2 for Mina in Harrisburg' })
   const previewBytes = slot => slot.getByRole('img').evaluateAll(async images => Promise.all(images.map(async img => {
     const bytes = new Uint8Array(await (await fetch(img.src)).arrayBuffer())
     return 'data:image/jpeg;base64,' + btoa(String.fromCharCode(...bytes))
   })))
-  const actualPhotos = (uploads, primary) => uploads.filter(upload => upload.cities.includes('Poughkeepsie') === primary).map(upload => upload.data)
+  const actualPhotos = (uploads, first) => uploads.filter(upload => upload.cities.includes('New Cumberland') === first).map(upload => upload.data)
   await firstPreview.getByRole('img').first().waitFor()
   await secondPreview.getByRole('img').first().waitFor()
   const defaultFirst = await previewBytes(firstPreview)
@@ -145,12 +167,16 @@ try {
   await page.getByRole('button', { name: /Start automation for Mina/ }).click()
   await page.waitForFunction(() => globalThis.photoTest.uploads.length === 6)
   const defaults = await page.evaluate(() => globalThis.photoTest.uploads)
+  const cityGroups = [...new Map(defaults.map(upload => [upload.cities.join(','), upload.cities])).values()]
+  assert.deepEqual(cityGroups.sort((a, b) => b[1].localeCompare(a[1])), [
+    ['Harrisburg', 'New Cumberland', 'Hershey'], ['Harrisburg', 'Carlisle', 'York'],
+  ])
   assert.deepEqual(actualPhotos(defaults, true), defaultFirst)
   assert.deepEqual(actualPhotos(defaults, false), defaultSecond)
 
   const review = page.getByRole('dialog', { name: 'Review template photos' })
-  const firstSlot = review.getByRole('region', { name: 'Template 1 for Mina in Poughkeepsie/Fishkills' })
-  const secondSlot = review.getByRole('region', { name: 'Template 2 for Mina in Poughkeepsie/Fishkills' })
+  const firstSlot = review.getByRole('region', { name: 'Template 1 for Mina in Harrisburg' })
+  const secondSlot = review.getByRole('region', { name: 'Template 2 for Mina in Harrisburg' })
   const edit = page.getByRole('button', { name: /Edit photos for Mina/ })
   assert.equal(await review.count(), 0)
   await edit.click()
@@ -212,11 +238,30 @@ try {
     globalThis.photoTest.openTabs().filter(tab => tab.url.endsWith('/account/all_templates')).length === 1)
   assert.equal(await page.evaluate(() => globalThis.photoTest.openTabs().find(tab => tab.url.endsWith('/account/all_templates')).id), 1000)
 
+  await page.getByRole('button', { name: /Start automation for Nora/ }).click()
+  await page.getByRole('alert').filter({ hasText: /Could not verify the posting cities for Template 1/ }).waitFor()
+  assert.equal(await page.evaluate(() => globalThis.photoTest.uploads.length), 22)
+  await page.evaluate(() => { globalThis.photoTest.canReadCities = true })
+  await page.getByRole('button', { name: /Continue for Nora/ }).click()
+  await page.waitForFunction(() => globalThis.photoTest.uploads.length === 24)
+  assert.deepEqual(await page.evaluate(() => globalThis.photoTest.uploads.slice(22).map(upload => upload.cities)),
+    Array.from({ length: 2 }, () => ['Albany', 'Latham', 'Guilderland', 'Halfmoon', 'Rotterdam']))
+  await page.waitForFunction(async () => {
+    const key = 'model-schedule-template-saves'
+    const entries = (await chrome.storage.local.get(key))[key]?.entries ?? []
+    const saved = entries.find(entry => entry.savedId === 25)
+    const reused = entries.find(entry => entry.savedId === 22)
+    const { savedTabId, openTabs } = globalThis.photoTest
+    return reused?.reusedCities?.includes('Troy (NY)') && saved && saved.confirmationTabId === undefined &&
+      savedTabId && !openTabs().some(tab => tab.id === savedTabId)
+  })
+  assert(await page.evaluate(() => globalThis.photoTest.openTabs().some(tab => tab.id === 1000)))
+
   await page.getByRole('button', { name: 'Set up', exact: true }).click()
   const settings = page.getByRole('region', { name: 'Model photos' })
   const rootPicker = settings.getByLabel('Choose root folder')
   await settings.getByText('Choose the folder that contains all the individual model photo folders.').waitFor()
-  await settings.getByText('18 photos saved').waitFor()
+  await settings.getByText('20 photos saved').waitFor()
   const directory = await mkdtemp(join(tmpdir(), 'extension-model-photos-'))
   try {
     const minaFolder = join(directory, 'Mina')

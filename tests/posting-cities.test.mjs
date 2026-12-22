@@ -12,7 +12,7 @@ const hooks = registerHooks({
     return nextResolve(specifier, context)
   },
 })
-const { citiesPerTemplate, planTemplatePostingCities, postingCityKey } = await import(moduleUrl)
+const { maxCitiesPerTemplate, planTemplatePostingCities, postingCityKey } = await import(moduleUrl)
 const { parsePostingCityCatalog } = await import('../src/assistant/postingCityCatalog.ts')
 hooks.deregister()
 
@@ -72,39 +72,60 @@ function routeResponse(url, seconds = 1200, meters = 20000) {
 test('uses the bundled JSON order for the Poughkeepsie/Fishkills calendar alias', async t => {
   const catalog = await bundledCatalog()
   const fetch = t.mock.method(globalThis, 'fetch', () => { throw new Error('Unexpected network request') })
-  const needed = 2 * citiesPerTemplate
-  const { cities } = await planTemplatePostingCities('Poughkeepsie/Fishkills (NY)', timezone, catalog, [], needed, allAvailable)
+  const limit = 2 * maxCitiesPerTemplate - 1
+  const { cities } = await planTemplatePostingCities('Poughkeepsie/Fishkills (NY)', timezone, catalog, [], limit, allAvailable,
+    { minimum: 2, requirePrimary: true })
   const expected = catalog.byLocation.get('poughkeepsie').map(place => place.city).filter(city => city !== 'Poughkeepsie')
-  assert.deepEqual(cities.map(place => place.city), ['Poughkeepsie', ...expected].slice(0, needed))
-  assert.equal(new Set(cities.map(place => postingCityKey(place.city))).size, needed)
+  assert.deepEqual(cities.map(place => place.city), ['Poughkeepsie', ...expected].slice(0, limit))
+  assert.equal(new Set(cities.map(place => postingCityKey(place.city))).size, cities.length)
   assert.equal(fetch.mock.callCount(), 0)
   assert.equal(postingCityKey('Tysons Corner (Virginia)'), postingCityKey('Tyson Corners'))
 })
 
-test('every named calendar mapping supplies two full templates from catalog cities', async t => {
+test('named calendar mappings supply the verified mapped cities up to the split limit', async t => {
   const catalog = await bundledCatalog()
   const catalogPairs = new Set(catalog.places.map(({ city, region }) => JSON.stringify([city, region])))
   assert(catalog.places.some(({ city, region }) => city === 'Kansas City, Kansas' && region === 'Kansas'))
   assert(catalog.places.some(({ city, region }) => city === 'Seoul' && region === 'Korea, Republic of'))
   assert(catalog.places.find(place => place.city === 'Worcester' && place.region === 'Massachusetts')?.coordinates)
-  const needed = 2 * citiesPerTemplate
+  const limit = 2 * maxCitiesPerTemplate - 1
   const fetch = t.mock.method(globalThis, 'fetch', () => { throw new Error('Unexpected network request') })
 
   for (const [location, mapped] of catalog.byLocation) {
     if (location === 'other') continue
     assert(mapped.every(({ city, region }) => catalogPairs.has(JSON.stringify([city, region]))), location)
     assert.equal(new Set(mapped.map(place => postingCityKey(place.city))).size, mapped.length, location)
-    assert(mapped.length >= needed, location)
-
-    const unavailable = mapped.length > needed ? [mapped[1]] : []
-    const excluded = mapped.length > needed + 1 ? [mapped[2].city] : []
-    const { cities } = await planTemplatePostingCities(location, timezone, catalog, excluded, needed, async cities => ({
+    const unavailable = mapped.slice(1, 2)
+    const excluded = mapped.slice(2, 3).map(place => place.city)
+    const { cities } = await planTemplatePostingCities(location, timezone, catalog, excluded, limit, async cities => ({
       cities: cities.filter(place => !unavailable.includes(place)),
       unavailable,
-    }))
-    assert.equal(cities.length, needed, location)
+    }), { minimum: 1 })
+    assert.equal(cities.length, Math.min(limit, mapped.length - unavailable.length - excluded.length), location)
     assert(cities.every(place => !unavailable.includes(place) && !excluded.includes(place.city)), location)
   }
+  assert.equal(fetch.mock.callCount(), 0)
+})
+
+test('does not substitute a nearby city for a required primary location', async t => {
+  const primary = place('Albany')
+  const nearby = [place('Latham'), place('Troy')]
+  const catalog = makeCatalog({ albany: { cities: [primary, ...nearby] } }, [primary, ...nearby])
+  const fetch = t.mock.method(globalThis, 'fetch', () => { throw new Error('Unexpected network request') })
+  await assert.rejects(planTemplatePostingCities('Albany', timezone, catalog, [], maxCitiesPerTemplate, async cities => ({
+    cities: cities.filter(city => city.city !== 'Albany'), unavailable: [primary],
+  }), { minimum: 2, requirePrimary: true }), /Could not verify Albany as the primary posting city/)
+  assert.equal(fetch.mock.callCount(), 0)
+})
+
+test('keeps the primary city for an existing pair when there are no unused nearby cities', async t => {
+  const primary = place('Albany')
+  const nearby = [place('Latham'), place('Troy')]
+  const catalog = makeCatalog({ albany: { cities: [primary, ...nearby] } }, [primary, ...nearby])
+  const fetch = t.mock.method(globalThis, 'fetch', () => { throw new Error('Unexpected network request') })
+  const { cities } = await planTemplatePostingCities('Albany', timezone, catalog, ['Latham', 'Troy (NY)'], maxCitiesPerTemplate,
+    allAvailable, { minimum: 1, requirePrimary: true })
+  assert.deepEqual(cities, [primary])
   assert.equal(fetch.mock.callCount(), 0)
 })
 
@@ -224,6 +245,9 @@ test('geocodes the calendar city in its selected state if it is absent from the 
   })
   const { cities } = await planTemplatePostingCities('Jersey City Heights, NJ', timezone, catalog, [], 2, allAvailable)
   assert.deepEqual(cities.map(place => place.city), ['Hoboken', 'Jersey City'])
+  const withPrimary = await planTemplatePostingCities('Jersey City Heights, NJ', timezone, catalog, [], 3, allAvailable,
+    { minimum: 2, requirePrimary: true })
+  assert.deepEqual(withPrimary.cities.map(place => place.city), ['Jersey City Heights', 'Hoboken', 'Jersey City'])
 })
 
 test('does not repeat or borrow cities from another state when there are too few within the limit', async t => {

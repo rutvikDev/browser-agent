@@ -21,6 +21,7 @@ export type ModelScheduleSettings = { url: string; timezone: string; token?: str
 export type ModelScheduleResult = {
   feed?: ModelScheduleFeed
   templateIds?: Record<string, number[]>
+  templateCities?: Record<number, string[] | null>
   templateLookupError?: 'sign-in' | 'unavailable'
   error?: string
   checkedAt: number

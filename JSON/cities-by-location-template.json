@@ -2,148 +2,148 @@
   "albany": {
     "cities": [
       {
-        "city": "Halfmoon",
+        "city": "Albany",
         "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Clifton Park",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Guilderland",
-        "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 0,
+        "drivingTimeMinutes": 0
       },
       {
         "city": "Latham",
         "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 11.6,
+        "drivingTimeMinutes": 14
       },
       {
         "city": "Troy",
         "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 12.4,
+        "drivingTimeMinutes": 13
       },
       {
-        "city": "Albany",
+        "city": "Guilderland",
         "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 20.1,
+        "drivingTimeMinutes": 21
       },
       {
-        "city": "Hudson Valley",
+        "city": "Halfmoon",
         "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 24.0,
+        "drivingTimeMinutes": 27
+      },
+      {
+        "city": "Rotterdam",
+        "region": "New York",
+        "countryCode": "US",
+        "drivingDistanceKm": 29.0,
+        "drivingTimeMinutes": 28
+      },
+      {
+        "city": "Clifton Park",
+        "region": "New York",
+        "countryCode": "US",
+        "drivingDistanceKm": 30.1,
+        "drivingTimeMinutes": 27
       },
       {
         "city": "Schenectady",
         "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 31.0,
+        "drivingTimeMinutes": 27
+      },
+      {
+        "city": "Niskayuna",
+        "region": "New York",
+        "countryCode": "US",
+        "drivingDistanceKm": 31.5,
+        "drivingTimeMinutes": 28
       },
       {
         "city": "Saratoga",
         "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Westchester",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Norwalk",
-        "region": "Connecticut",
-        "countryCode": "US"
-      },
-      {
-        "city": "Fairfield",
-        "region": "Connecticut",
-        "countryCode": "US"
-      },
-      {
-        "city": "Stamford",
-        "region": "Connecticut",
-        "countryCode": "US"
-      },
-      {
-        "city": "Bridgeport",
-        "region": "Connecticut",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 55.5,
+        "drivingTimeMinutes": 35
       }
     ]
   },
   "astoria": {
     "cities": [
       {
-        "city": "Queens Village",
+        "city": "Flushing Queens",
         "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Queens",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "New York City",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Long Island",
-        "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 9.3,
+        "drivingTimeMinutes": 14
       },
       {
         "city": "Manhattan",
         "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Flushing Queens",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Bronx",
-        "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 9.7,
+        "drivingTimeMinutes": 16
       },
       {
         "city": "Weehawken",
         "region": "New Jersey",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 13.4,
+        "drivingTimeMinutes": 19
+      },
+      {
+        "city": "Bronx",
+        "region": "New York",
+        "countryCode": "US",
+        "drivingDistanceKm": 13.9,
+        "drivingTimeMinutes": 18
       },
       {
         "city": "Union City",
         "region": "New Jersey",
-        "countryCode": "US"
-      },
-      {
-        "city": "Palisades Park",
-        "region": "New Jersey",
-        "countryCode": "US"
-      },
-      {
-        "city": "Cliffside Park",
-        "region": "New Jersey",
-        "countryCode": "US"
-      },
-      {
-        "city": "West New York",
-        "region": "New Jersey",
-        "countryCode": "US"
-      },
-      {
-        "city": "Secaucus",
-        "region": "New Jersey",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 14.9,
+        "drivingTimeMinutes": 21
       },
       {
         "city": "Hoboken",
         "region": "New Jersey",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 15.4,
+        "drivingTimeMinutes": 25
+      },
+      {
+        "city": "West New York",
+        "region": "New Jersey",
+        "countryCode": "US",
+        "drivingDistanceKm": 16.0,
+        "drivingTimeMinutes": 23
+      },
+      {
+        "city": "Jamaica",
+        "region": "New York",
+        "countryCode": "US",
+        "drivingDistanceKm": 16.2,
+        "drivingTimeMinutes": 19
+      },
+      {
+        "city": "Brooklyn",
+        "region": "New York",
+        "countryCode": "US",
+        "drivingDistanceKm": 16.5,
+        "drivingTimeMinutes": 24
+      },
+      {
+        "city": "Secaucus",
+        "region": "New Jersey",
+        "countryCode": "US",
+        "drivingDistanceKm": 17.3,
+        "drivingTimeMinutes": 23
       }
     ]
   },
@@ -152,72 +152,79 @@
       {
         "city": "Baltimore",
         "region": "Maryland",
-        "countryCode": "US"
-      },
-      {
-        "city": "Towson",
-        "region": "Maryland",
-        "countryCode": "US"
-      },
-      {
-        "city": "Ellicott City",
-        "region": "Maryland",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 0,
+        "drivingTimeMinutes": 0
       },
       {
         "city": "Dundalk",
         "region": "Maryland",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 10.3,
+        "drivingTimeMinutes": 17
       },
       {
-        "city": "White Marsh",
+        "city": "Towson",
         "region": "Maryland",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 13.1,
+        "drivingTimeMinutes": 22
       },
       {
         "city": "Catonsville",
         "region": "Maryland",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 13.9,
+        "drivingTimeMinutes": 16
       },
       {
         "city": "Ferndale",
         "region": "Maryland",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 16.6,
+        "drivingTimeMinutes": 17
       },
       {
         "city": "Linthicum Heights",
         "region": "Maryland",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 17.1,
+        "drivingTimeMinutes": 18
       },
       {
         "city": "Glen Burnie",
         "region": "Maryland",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 18.4,
+        "drivingTimeMinutes": 20
       },
       {
         "city": "Hanover",
         "region": "Maryland",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 18.5,
+        "drivingTimeMinutes": 22
       },
       {
-        "city": "Columbia",
+        "city": "Ellicott City",
         "region": "Maryland",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 19.8,
+        "drivingTimeMinutes": 24
+      },
+      {
+        "city": "White Marsh",
+        "region": "Maryland",
+        "countryCode": "US",
+        "drivingDistanceKm": 20.8,
+        "drivingTimeMinutes": 23
       },
       {
         "city": "Pasadena",
         "region": "Maryland",
-        "countryCode": "US"
-      },
-      {
-        "city": "Annapolis",
-        "region": "Maryland",
-        "countryCode": "US"
-      },
-      {
-        "city": "Aberdeen",
-        "region": "Maryland",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 28.9,
+        "drivingTimeMinutes": 30
       }
     ]
   },
@@ -226,72 +233,79 @@
       {
         "city": "Charlotte",
         "region": "North Carolina",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 0,
+        "drivingTimeMinutes": 0
       },
       {
         "city": "Matthews",
         "region": "North Carolina",
-        "countryCode": "US"
-      },
-      {
-        "city": "Gastonia",
-        "region": "North Carolina",
-        "countryCode": "US"
-      },
-      {
-        "city": "Concord",
-        "region": "North Carolina",
-        "countryCode": "US"
-      },
-      {
-        "city": "Cornelius",
-        "region": "North Carolina",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 19.0,
+        "drivingTimeMinutes": 18
       },
       {
         "city": "Mint Hill",
         "region": "North Carolina",
-        "countryCode": "US"
-      },
-      {
-        "city": "Huntersville",
-        "region": "North Carolina",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 19.4,
+        "drivingTimeMinutes": 21
       },
       {
         "city": "Mount Holly",
         "region": "North Carolina",
-        "countryCode": "US"
-      },
-      {
-        "city": "Indian Trail",
-        "region": "North Carolina",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 19.6,
+        "drivingTimeMinutes": 22
       },
       {
         "city": "Harrisburg",
         "region": "North Carolina",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 22.4,
+        "drivingTimeMinutes": 25
+      },
+      {
+        "city": "Huntersville",
+        "region": "North Carolina",
+        "countryCode": "US",
+        "drivingDistanceKm": 22.8,
+        "drivingTimeMinutes": 21
+      },
+      {
+        "city": "Indian Trail",
+        "region": "North Carolina",
+        "countryCode": "US",
+        "drivingDistanceKm": 25.1,
+        "drivingTimeMinutes": 23
       },
       {
         "city": "Fort Mill",
         "region": "South Carolina",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 30.3,
+        "drivingTimeMinutes": 29
+      },
+      {
+        "city": "Cornelius",
+        "region": "North Carolina",
+        "countryCode": "US",
+        "drivingDistanceKm": 31.7,
+        "drivingTimeMinutes": 28
+      },
+      {
+        "city": "Lake Wylie",
+        "region": "South Carolina",
+        "countryCode": "US",
+        "drivingDistanceKm": 32.5,
+        "drivingTimeMinutes": 39
       },
       {
         "city": "Davidson",
         "region": "North Carolina",
-        "countryCode": "US"
-      },
-      {
-        "city": "Monroe",
-        "region": "North Carolina",
-        "countryCode": "US"
-      },
-      {
-        "city": "Kannapolis",
-        "region": "North Carolina",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 34.4,
+        "drivingTimeMinutes": 30
       }
     ]
   },
@@ -300,447 +314,470 @@
       {
         "city": "Dallas",
         "region": "Texas",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 0,
+        "drivingTimeMinutes": 0
       },
       {
-        "city": "Frisco",
+        "city": "Las Colinas",
         "region": "Texas",
-        "countryCode": "US"
-      },
-      {
-        "city": "Grapevine",
-        "region": "Texas",
-        "countryCode": "US"
-      },
-      {
-        "city": "Mesquite",
-        "region": "Texas",
-        "countryCode": "US"
-      },
-      {
-        "city": "McKinney",
-        "region": "Texas",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 18.2,
+        "drivingTimeMinutes": 15
       },
       {
         "city": "Irving",
         "region": "Texas",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 18.8,
+        "drivingTimeMinutes": 16
+      },
+      {
+        "city": "Mesquite",
+        "region": "Texas",
+        "countryCode": "US",
+        "drivingDistanceKm": 20.3,
+        "drivingTimeMinutes": 22
       },
       {
         "city": "Richardson",
         "region": "Texas",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 21.7,
+        "drivingTimeMinutes": 18
       },
       {
         "city": "Grand Prairie",
         "region": "Texas",
-        "countryCode": "US"
-      },
-      {
-        "city": "Farmers Branch",
-        "region": "Texas",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 21.7,
+        "drivingTimeMinutes": 18
       },
       {
         "city": "Addison",
         "region": "Texas",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 22.0,
+        "drivingTimeMinutes": 19
       },
       {
-        "city": "Cedar Hill",
+        "city": "Farmers Branch",
         "region": "Texas",
-        "countryCode": "US"
-      },
-      {
-        "city": "DeSoto",
-        "region": "Texas",
-        "countryCode": "US"
-      },
-      {
-        "city": "Carrolton",
-        "region": "Texas",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 22.1,
+        "drivingTimeMinutes": 19
       },
       {
         "city": "Lancaster",
         "region": "Texas",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 25.7,
+        "drivingTimeMinutes": 23
+      },
+      {
+        "city": "Carrolton",
+        "region": "Texas",
+        "countryCode": "US",
+        "drivingDistanceKm": 26.0,
+        "drivingTimeMinutes": 23
+      },
+      {
+        "city": "DeSoto",
+        "region": "Texas",
+        "countryCode": "US",
+        "drivingDistanceKm": 26.5,
+        "drivingTimeMinutes": 22
       }
     ]
   },
   "danbury": {
     "cities": [
       {
-        "city": "Newtown",
-        "region": "Connecticut",
-        "countryCode": "US"
-      },
-      {
-        "city": "New Milford",
-        "region": "Connecticut",
-        "countryCode": "US"
-      },
-      {
-        "city": "Ridgefield",
-        "region": "Connecticut",
-        "countryCode": "US"
-      },
-      {
         "city": "Danbury",
         "region": "Connecticut",
-        "countryCode": "US"
-      },
-      {
-        "city": "New Fairfield",
-        "region": "Connecticut",
-        "countryCode": "US"
-      },
-      {
-        "city": "Brookfield",
-        "region": "Connecticut",
-        "countryCode": "US"
-      },
-      {
-        "city": "Milford",
-        "region": "Connecticut",
-        "countryCode": "US"
-      },
-      {
-        "city": "East Windsor",
-        "region": "Connecticut",
-        "countryCode": "US"
-      },
-      {
-        "city": "Bridgeport",
-        "region": "Connecticut",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 0,
+        "drivingTimeMinutes": 0
       },
       {
         "city": "Bethel",
         "region": "Connecticut",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 4.6,
+        "drivingTimeMinutes": 8
       },
       {
-        "city": "Norwalk",
+        "city": "New Fairfield",
         "region": "Connecticut",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 9.5,
+        "drivingTimeMinutes": 11
       },
       {
-        "city": "Southbury",
+        "city": "Brookfield",
         "region": "Connecticut",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 13.3,
+        "drivingTimeMinutes": 13
       },
       {
-        "city": "Carmel Hamlet",
-        "region": "New York",
-        "countryCode": "US"
+        "city": "Ridgefield",
+        "region": "Connecticut",
+        "countryCode": "US",
+        "drivingDistanceKm": 14.8,
+        "drivingTimeMinutes": 21
+      },
+      {
+        "city": "Newtown",
+        "region": "Connecticut",
+        "countryCode": "US",
+        "drivingDistanceKm": 19.1,
+        "drivingTimeMinutes": 16
+      },
+      {
+        "city": "New Milford",
+        "region": "Connecticut",
+        "countryCode": "US",
+        "drivingDistanceKm": 24.5,
+        "drivingTimeMinutes": 21
       },
       {
         "city": "Wilton",
         "region": "Connecticut",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 25.2,
+        "drivingTimeMinutes": 31
+      },
+      {
+        "city": "Carmel Hamlet",
+        "region": "New York",
+        "countryCode": "US",
+        "drivingDistanceKm": 26.6,
+        "drivingTimeMinutes": 26
+      },
+      {
+        "city": "Southbury",
+        "region": "Connecticut",
+        "countryCode": "US",
+        "drivingDistanceKm": 28.7,
+        "drivingTimeMinutes": 23
+      },
+      {
+        "city": "Westport",
+        "region": "Connecticut",
+        "countryCode": "US",
+        "drivingDistanceKm": 33.8,
+        "drivingTimeMinutes": 36
       }
     ]
   },
   "edison": {
     "cities": [
       {
-        "city": "Somerville",
-        "region": "New Jersey",
-        "countryCode": "US"
-      },
-      {
         "city": "Edison",
         "region": "New Jersey",
-        "countryCode": "US"
-      },
-      {
-        "city": "Perth Amboy",
-        "region": "New Jersey",
-        "countryCode": "US"
-      },
-      {
-        "city": "East Windsor",
-        "region": "New Jersey",
-        "countryCode": "US"
-      },
-      {
-        "city": "North Plainfield",
-        "region": "New Jersey",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 0,
+        "drivingTimeMinutes": 0
       },
       {
         "city": "New Brunswick",
         "region": "New Jersey",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 8.5,
+        "drivingTimeMinutes": 13
+      },
+      {
+        "city": "North Plainfield",
+        "region": "New Jersey",
+        "countryCode": "US",
+        "drivingDistanceKm": 12.8,
+        "drivingTimeMinutes": 15
       },
       {
         "city": "Woodbridge Township",
         "region": "New Jersey",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 13.0,
+        "drivingTimeMinutes": 15
+      },
+      {
+        "city": "Perth Amboy",
+        "region": "New Jersey",
+        "countryCode": "US",
+        "drivingDistanceKm": 13.4,
+        "drivingTimeMinutes": 14
       },
       {
         "city": "Rahway",
         "region": "New Jersey",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 14.2,
+        "drivingTimeMinutes": 18
       },
       {
         "city": "East Brunswick",
         "region": "New Jersey",
-        "countryCode": "US"
-      },
-      {
-        "city": "Linden",
-        "region": "New Jersey",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 16.1,
+        "drivingTimeMinutes": 20
       },
       {
         "city": "Sayreville",
         "region": "New Jersey",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 16.1,
+        "drivingTimeMinutes": 22
       },
       {
         "city": "Cranford",
         "region": "New Jersey",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 18.9,
+        "drivingTimeMinutes": 22
+      },
+      {
+        "city": "Linden",
+        "region": "New Jersey",
+        "countryCode": "US",
+        "drivingDistanceKm": 19.8,
+        "drivingTimeMinutes": 21
       },
       {
         "city": "Roselle",
         "region": "New Jersey",
-        "countryCode": "US"
-      },
-      {
-        "city": "Kearny",
-        "region": "New Jersey",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 20.8,
+        "drivingTimeMinutes": 24
       }
     ]
   },
   "elmsford": {
     "cities": [
       {
-        "city": "Westchester",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
         "city": "White Plains",
         "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Yonkers",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "New Rochelle",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Greenwich",
-        "region": "Connecticut",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 5.6,
+        "drivingTimeMinutes": 7
       },
       {
         "city": "Ossining",
         "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 16.0,
+        "drivingTimeMinutes": 18
+      },
+      {
+        "city": "Yonkers",
+        "region": "New York",
+        "countryCode": "US",
+        "drivingDistanceKm": 17.0,
+        "drivingTimeMinutes": 15
       },
       {
         "city": "Mt Vernon",
         "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 19.3,
+        "drivingTimeMinutes": 19
       },
       {
         "city": "Nanuet",
         "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 21.5,
+        "drivingTimeMinutes": 20
+      },
+      {
+        "city": "Greenwich",
+        "region": "Connecticut",
+        "countryCode": "US",
+        "drivingDistanceKm": 22.3,
+        "drivingTimeMinutes": 20
       },
       {
         "city": "Spring Valley",
         "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 22.8,
+        "drivingTimeMinutes": 20
       },
       {
-        "city": "Monsey",
+        "city": "New Rochelle",
         "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 23.9,
+        "drivingTimeMinutes": 23
       },
       {
         "city": "New City",
         "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 24.5,
+        "drivingTimeMinutes": 23
       },
       {
-        "city": "Haverstraw",
+        "city": "Monsey",
         "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Bronx",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Stamford",
-        "region": "Connecticut",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 24.8,
+        "drivingTimeMinutes": 22
       }
     ]
   },
   "fishkill": {
     "cities": [
       {
-        "city": "Newburgh",
+        "city": "Beacon",
         "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Westchester",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Poughkeepsie",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "New York City",
-        "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 7.0,
+        "drivingTimeMinutes": 10
       },
       {
         "city": "East Fishkill",
         "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 10.1,
+        "drivingTimeMinutes": 12
       },
       {
-        "city": "Peekskill",
+        "city": "Newburgh",
         "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 14.5,
+        "drivingTimeMinutes": 15
+      },
+      {
+        "city": "Poughkeepsie",
+        "region": "New York",
+        "countryCode": "US",
+        "drivingDistanceKm": 20.9,
+        "drivingTimeMinutes": 21
       },
       {
         "city": "Cornwall",
         "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 22.0,
+        "drivingTimeMinutes": 23
       },
       {
-        "city": "Beacon",
+        "city": "Peekskill",
         "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 30.2,
+        "drivingTimeMinutes": 31
       },
       {
         "city": "Carmel Hamlet",
         "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 33.9,
+        "drivingTimeMinutes": 29
       },
       {
         "city": "Cortlandt",
         "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 37.1,
+        "drivingTimeMinutes": 39
       },
       {
         "city": "Kiryas Joel",
         "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Rhinebeck",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Danbury",
-        "region": "Connecticut",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 39.6,
+        "drivingTimeMinutes": 41
       },
       {
         "city": "New Fairfield",
         "region": "Connecticut",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 46.1,
+        "drivingTimeMinutes": 37
       }
     ]
   },
   "greenwich": {
     "cities": [
       {
-        "city": "Stamford",
-        "region": "Connecticut",
-        "countryCode": "US"
-      },
-      {
-        "city": "Norwalk",
-        "region": "Connecticut",
-        "countryCode": "US"
-      },
-      {
-        "city": "Yonkers",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "New Rochelle",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Westchester",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
         "city": "Greenwich",
         "region": "Connecticut",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 0,
+        "drivingTimeMinutes": 0
+      },
+      {
+        "city": "Stamford",
+        "region": "Connecticut",
+        "countryCode": "US",
+        "drivingDistanceKm": 10.4,
+        "drivingTimeMinutes": 11
       },
       {
         "city": "White Plains",
         "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 16.8,
+        "drivingTimeMinutes": 15
+      },
+      {
+        "city": "New Rochelle",
+        "region": "New York",
+        "countryCode": "US",
+        "drivingDistanceKm": 20.7,
+        "drivingTimeMinutes": 20
+      },
+      {
+        "city": "Norwalk",
+        "region": "Connecticut",
+        "countryCode": "US",
+        "drivingDistanceKm": 24.6,
+        "drivingTimeMinutes": 22
       },
       {
         "city": "Mt Vernon",
         "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 25.2,
+        "drivingTimeMinutes": 25
       },
       {
         "city": "Westport",
         "region": "Connecticut",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 29.4,
+        "drivingTimeMinutes": 27
+      },
+      {
+        "city": "Yonkers",
+        "region": "New York",
+        "countryCode": "US",
+        "drivingDistanceKm": 32.0,
+        "drivingTimeMinutes": 32
       },
       {
         "city": "Wilton",
         "region": "Connecticut",
-        "countryCode": "US"
-      },
-      {
-        "city": "Ossining",
-        "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 33.9,
+        "drivingTimeMinutes": 32
       },
       {
         "city": "Bronx",
         "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 34.4,
+        "drivingTimeMinutes": 35
       },
       {
-        "city": "Fairfield",
-        "region": "Connecticut",
-        "countryCode": "US"
-      },
-      {
-        "city": "Nanuet",
+        "city": "Ossining",
         "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Spring Valley",
-        "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 34.8,
+        "drivingTimeMinutes": 35
       }
     ]
   },
@@ -749,52 +786,37 @@
       {
         "city": "Harrisburg",
         "region": "Pennsylvania",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 0,
+        "drivingTimeMinutes": 0
       },
       {
         "city": "New Cumberland",
         "region": "Pennsylvania",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 5.4,
+        "drivingTimeMinutes": 9
       },
       {
         "city": "Hershey",
         "region": "Pennsylvania",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 21.9,
+        "drivingTimeMinutes": 22
       },
       {
         "city": "Carlisle",
         "region": "Pennsylvania",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 35.6,
+        "drivingTimeMinutes": 33
       },
       {
         "city": "York",
         "region": "Pennsylvania",
-        "countryCode": "US"
-      },
-      {
-        "city": "Lebanon",
-        "region": "Pennsylvania",
-        "countryCode": "US"
-      },
-      {
-        "city": "West Chester",
-        "region": "Pennsylvania",
-        "countryCode": "US"
-      },
-      {
-        "city": "Lancaster",
-        "region": "Pennsylvania",
-        "countryCode": "US"
-      },
-      {
-        "city": "Philadelphia",
-        "region": "Pennsylvania",
-        "countryCode": "US"
-      },
-      {
-        "city": "King of Prussia",
-        "region": "Pennsylvania",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 38.9,
+        "drivingTimeMinutes": 35
       }
     ]
   },
@@ -803,72 +825,79 @@
       {
         "city": "Hartford",
         "region": "Connecticut",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 0,
+        "drivingTimeMinutes": 0
       },
       {
         "city": "West Hartford",
         "region": "Connecticut",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 6.2,
+        "drivingTimeMinutes": 8
       },
       {
         "city": "Wethersfield",
         "region": "Connecticut",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 6.3,
+        "drivingTimeMinutes": 9
       },
       {
         "city": "Newington",
         "region": "Connecticut",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 9.6,
+        "drivingTimeMinutes": 12
       },
       {
         "city": "Glastonbury",
         "region": "Connecticut",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 10.4,
+        "drivingTimeMinutes": 11
       },
       {
         "city": "Bloomfield",
         "region": "Connecticut",
-        "countryCode": "US"
-      },
-      {
-        "city": "Simsbury",
-        "region": "Connecticut",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 11.0,
+        "drivingTimeMinutes": 13
       },
       {
         "city": "Windsor",
         "region": "Connecticut",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 12.2,
+        "drivingTimeMinutes": 13
       },
       {
         "city": "Manchester",
         "region": "Connecticut",
-        "countryCode": "US"
-      },
-      {
-        "city": "Farmington",
-        "region": "Connecticut",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 14.4,
+        "drivingTimeMinutes": 14
       },
       {
         "city": "Avon",
         "region": "Connecticut",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 16.0,
+        "drivingTimeMinutes": 17
+      },
+      {
+        "city": "Farmington",
+        "region": "Connecticut",
+        "countryCode": "US",
+        "drivingDistanceKm": 16.3,
+        "drivingTimeMinutes": 16
       },
       {
         "city": "New Britain",
         "region": "Connecticut",
-        "countryCode": "US"
-      },
-      {
-        "city": "Wallingford",
-        "region": "Connecticut",
-        "countryCode": "US"
-      },
-      {
-        "city": "Cheshire",
-        "region": "Connecticut",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 19.3,
+        "drivingTimeMinutes": 18
       }
     ]
   },
@@ -877,72 +906,79 @@
       {
         "city": "Houston",
         "region": "Texas",
-        "countryCode": "US"
-      },
-      {
-        "city": "Friendswood",
-        "region": "Texas",
-        "countryCode": "US"
-      },
-      {
-        "city": "Missouri City",
-        "region": "Texas",
-        "countryCode": "US"
-      },
-      {
-        "city": "Pearland",
-        "region": "Texas",
-        "countryCode": "US"
-      },
-      {
-        "city": "Sugar Land",
-        "region": "Texas",
-        "countryCode": "US"
-      },
-      {
-        "city": "Galena Park",
-        "region": "Texas",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 0,
+        "drivingTimeMinutes": 0
       },
       {
         "city": "Bellaire",
         "region": "Texas",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 14.8,
+        "drivingTimeMinutes": 16
+      },
+      {
+        "city": "Galena Park",
+        "region": "Texas",
+        "countryCode": "US",
+        "drivingDistanceKm": 15.9,
+        "drivingTimeMinutes": 16
       },
       {
         "city": "South Houston",
         "region": "Texas",
-        "countryCode": "US"
-      },
-      {
-        "city": "Aldine",
-        "region": "Texas",
-        "countryCode": "US"
-      },
-      {
-        "city": "Cloverleaf",
-        "region": "Texas",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 18.3,
+        "drivingTimeMinutes": 18
       },
       {
         "city": "Pasadena",
         "region": "Texas",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 18.4,
+        "drivingTimeMinutes": 19
+      },
+      {
+        "city": "Cloverleaf",
+        "region": "Texas",
+        "countryCode": "US",
+        "drivingDistanceKm": 20.5,
+        "drivingTimeMinutes": 19
+      },
+      {
+        "city": "Aldine",
+        "region": "Texas",
+        "countryCode": "US",
+        "drivingDistanceKm": 21.8,
+        "drivingTimeMinutes": 18
+      },
+      {
+        "city": "Missouri City",
+        "region": "Texas",
+        "countryCode": "US",
+        "drivingDistanceKm": 24.7,
+        "drivingTimeMinutes": 26
       },
       {
         "city": "Channelview",
         "region": "Texas",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 25.3,
+        "drivingTimeMinutes": 22
       },
       {
-        "city": "Humble",
+        "city": "Pearland",
         "region": "Texas",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 26.0,
+        "drivingTimeMinutes": 27
       },
       {
         "city": "Stafford",
         "region": "Texas",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 29.3,
+        "drivingTimeMinutes": 27
       }
     ]
   },
@@ -951,72 +987,79 @@
       {
         "city": "King of Prussia",
         "region": "Pennsylvania",
-        "countryCode": "US"
-      },
-      {
-        "city": "Drexel Hill",
-        "region": "Pennsylvania",
-        "countryCode": "US"
-      },
-      {
-        "city": "Easton",
-        "region": "Pennsylvania",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 0,
+        "drivingTimeMinutes": 0
       },
       {
         "city": "Norristown",
         "region": "Pennsylvania",
-        "countryCode": "US"
-      },
-      {
-        "city": "Philadelphia",
-        "region": "Pennsylvania",
-        "countryCode": "US"
-      },
-      {
-        "city": "Phoenixville",
-        "region": "Pennsylvania",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 6.0,
+        "drivingTimeMinutes": 7
       },
       {
         "city": "West Norriton",
         "region": "Pennsylvania",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 8.1,
+        "drivingTimeMinutes": 11
       },
       {
-        "city": "Camden County",
-        "region": "New Jersey",
-        "countryCode": "US"
-      },
-      {
-        "city": "Plum",
+        "city": "Phoenixville",
         "region": "Pennsylvania",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 14.8,
+        "drivingTimeMinutes": 20
       },
       {
-        "city": "Pottstown",
+        "city": "Lansdale",
         "region": "Pennsylvania",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 25.1,
+        "drivingTimeMinutes": 30
+      },
+      {
+        "city": "Drexel Hill",
+        "region": "Pennsylvania",
+        "countryCode": "US",
+        "drivingDistanceKm": 27.5,
+        "drivingTimeMinutes": 30
+      },
+      {
+        "city": "Springfield",
+        "region": "Pennsylvania",
+        "countryCode": "US",
+        "drivingDistanceKm": 28.2,
+        "drivingTimeMinutes": 30
       },
       {
         "city": "West Chester",
         "region": "Pennsylvania",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 29.5,
+        "drivingTimeMinutes": 28
       },
       {
-        "city": "Chambersburg",
+        "city": "Darby",
         "region": "Pennsylvania",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 31.2,
+        "drivingTimeMinutes": 37
       },
       {
-        "city": "Lebanon",
+        "city": "Philadelphia",
         "region": "Pennsylvania",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 31.7,
+        "drivingTimeMinutes": 29
       },
       {
-        "city": "Perkasie",
+        "city": "Horsham",
         "region": "Pennsylvania",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 32.5,
+        "drivingTimeMinutes": 26
       }
     ]
   },
@@ -1025,274 +1068,273 @@
       {
         "city": "Lancaster",
         "region": "Pennsylvania",
-        "countryCode": "US"
-      },
-      {
-        "city": "Reading",
-        "region": "Pennsylvania",
-        "countryCode": "US"
-      },
-      {
-        "city": "Harrisburg",
-        "region": "Pennsylvania",
-        "countryCode": "US"
-      },
-      {
-        "city": "York",
-        "region": "Pennsylvania",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 0,
+        "drivingTimeMinutes": 0
       },
       {
         "city": "Ephrata",
         "region": "Pennsylvania",
-        "countryCode": "US"
-      },
-      {
-        "city": "Carlisle",
-        "region": "Pennsylvania",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 24.2,
+        "drivingTimeMinutes": 24
       },
       {
         "city": "Lebanon",
         "region": "Pennsylvania",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 38.9,
+        "drivingTimeMinutes": 45
+      },
+      {
+        "city": "York",
+        "region": "Pennsylvania",
+        "countryCode": "US",
+        "drivingDistanceKm": 41.2,
+        "drivingTimeMinutes": 36
       },
       {
         "city": "Hershey",
         "region": "Pennsylvania",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 45.1,
+        "drivingTimeMinutes": 35
       },
       {
-        "city": "New Cumberland",
+        "city": "Reading",
         "region": "Pennsylvania",
-        "countryCode": "US"
-      },
-      {
-        "city": "West Chester",
-        "region": "Pennsylvania",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 53.9,
+        "drivingTimeMinutes": 39
       }
     ]
   },
   "midtown": {
     "cities": [
       {
-        "city": "Westchester",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Brooklyn",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Manhattan",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Valley Stream",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Yonkers",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "New York City",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Staten Island",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Queens",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Hudson Valley",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
         "city": "Weehawken",
         "region": "New Jersey",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 5.8,
+        "drivingTimeMinutes": 9
       },
       {
         "city": "Union City",
         "region": "New Jersey",
-        "countryCode": "US"
-      },
-      {
-        "city": "West New York",
-        "region": "New Jersey",
-        "countryCode": "US"
-      },
-      {
-        "city": "Secaucus",
-        "region": "New Jersey",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 7.2,
+        "drivingTimeMinutes": 10
       },
       {
         "city": "Hoboken",
         "region": "New Jersey",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 7.7,
+        "drivingTimeMinutes": 14
+      },
+      {
+        "city": "West New York",
+        "region": "New Jersey",
+        "countryCode": "US",
+        "drivingDistanceKm": 8.3,
+        "drivingTimeMinutes": 12
+      },
+      {
+        "city": "Secaucus",
+        "region": "New Jersey",
+        "countryCode": "US",
+        "drivingDistanceKm": 9.6,
+        "drivingTimeMinutes": 13
+      },
+      {
+        "city": "North Bergen",
+        "region": "New Jersey",
+        "countryCode": "US",
+        "drivingDistanceKm": 9.9,
+        "drivingTimeMinutes": 15
+      },
+      {
+        "city": "Jersey City",
+        "region": "New Jersey",
+        "countryCode": "US",
+        "drivingDistanceKm": 10.8,
+        "drivingTimeMinutes": 17
+      },
+      {
+        "city": "Cliffside Park",
+        "region": "New Jersey",
+        "countryCode": "US",
+        "drivingDistanceKm": 13.1,
+        "drivingTimeMinutes": 17
+      },
+      {
+        "city": "Palisades Park",
+        "region": "New Jersey",
+        "countryCode": "US",
+        "drivingDistanceKm": 15.9,
+        "drivingTimeMinutes": 20
+      },
+      {
+        "city": "East Rutherford",
+        "region": "New Jersey",
+        "countryCode": "US",
+        "drivingDistanceKm": 16.3,
+        "drivingTimeMinutes": 19
       }
     ]
   },
   "midtown east": {
     "cities": [
       {
-        "city": "Westchester",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "New York City",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Manhattan",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Brooklyn",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Queens",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Stamford",
-        "region": "Connecticut",
-        "countryCode": "US"
-      },
-      {
-        "city": "Staten Island",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
         "city": "Weehawken",
         "region": "New Jersey",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 6.9,
+        "drivingTimeMinutes": 10
       },
       {
         "city": "Union City",
         "region": "New Jersey",
-        "countryCode": "US"
-      },
-      {
-        "city": "West New York",
-        "region": "New Jersey",
-        "countryCode": "US"
-      },
-      {
-        "city": "Secaucus",
-        "region": "New Jersey",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 8.4,
+        "drivingTimeMinutes": 11
       },
       {
         "city": "Hoboken",
         "region": "New Jersey",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 8.8,
+        "drivingTimeMinutes": 15
+      },
+      {
+        "city": "West New York",
+        "region": "New Jersey",
+        "countryCode": "US",
+        "drivingDistanceKm": 9.5,
+        "drivingTimeMinutes": 13
+      },
+      {
+        "city": "Secaucus",
+        "region": "New Jersey",
+        "countryCode": "US",
+        "drivingDistanceKm": 10.7,
+        "drivingTimeMinutes": 14
       },
       {
         "city": "North Bergen",
         "region": "New Jersey",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 11.1,
+        "drivingTimeMinutes": 17
       },
       {
         "city": "Jersey City",
         "region": "New Jersey",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 11.9,
+        "drivingTimeMinutes": 18
+      },
+      {
+        "city": "Cliffside Park",
+        "region": "New Jersey",
+        "countryCode": "US",
+        "drivingDistanceKm": 14.2,
+        "drivingTimeMinutes": 19
+      },
+      {
+        "city": "Flushing Queens",
+        "region": "New York",
+        "countryCode": "US",
+        "drivingDistanceKm": 16.5,
+        "drivingTimeMinutes": 21
+      },
+      {
+        "city": "Bronx",
+        "region": "New York",
+        "countryCode": "US",
+        "drivingDistanceKm": 16.7,
+        "drivingTimeMinutes": 19
       }
     ]
   },
   "new haven": {
     "cities": [
       {
-        "city": "Wallingford",
-        "region": "Connecticut",
-        "countryCode": "US"
-      },
-      {
         "city": "New Haven",
         "region": "Connecticut",
-        "countryCode": "US"
-      },
-      {
-        "city": "Hamden",
-        "region": "Connecticut",
-        "countryCode": "US"
-      },
-      {
-        "city": "Milford",
-        "region": "Connecticut",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 0,
+        "drivingTimeMinutes": 0
       },
       {
         "city": "West Haven",
         "region": "Connecticut",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 5.3,
+        "drivingTimeMinutes": 7
+      },
+      {
+        "city": "Hamden",
+        "region": "Connecticut",
+        "countryCode": "US",
+        "drivingDistanceKm": 10.5,
+        "drivingTimeMinutes": 11
+      },
+      {
+        "city": "Milford",
+        "region": "Connecticut",
+        "countryCode": "US",
+        "drivingDistanceKm": 15.5,
+        "drivingTimeMinutes": 17
       },
       {
         "city": "Derby",
         "region": "Connecticut",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 15.6,
+        "drivingTimeMinutes": 18
+      },
+      {
+        "city": "Wallingford",
+        "region": "Connecticut",
+        "countryCode": "US",
+        "drivingDistanceKm": 21.2,
+        "drivingTimeMinutes": 19
       },
       {
         "city": "Cheshire",
         "region": "Connecticut",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 22.0,
+        "drivingTimeMinutes": 20
       },
       {
         "city": "Guildford",
         "region": "Connecticut",
-        "countryCode": "US"
-      },
-      {
-        "city": "Bridgeport",
-        "region": "Connecticut",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 23.2,
+        "drivingTimeMinutes": 20
       },
       {
         "city": "Naugatuck",
         "region": "Connecticut",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 29.7,
+        "drivingTimeMinutes": 29
       },
       {
-        "city": "Fairfield",
+        "city": "Meriden",
         "region": "Connecticut",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 30.0,
+        "drivingTimeMinutes": 28
       },
       {
-        "city": "Southbury",
+        "city": "Bridgeport",
         "region": "Connecticut",
-        "countryCode": "US"
-      },
-      {
-        "city": "New Britain",
-        "region": "Connecticut",
-        "countryCode": "US"
-      },
-      {
-        "city": "Newington",
-        "region": "Connecticut",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 30.4,
+        "drivingTimeMinutes": 29
       }
     ]
   },
@@ -1301,72 +1343,79 @@
       {
         "city": "New Orleans",
         "region": "Louisiana",
-        "countryCode": "US"
-      },
-      {
-        "city": "Slidell",
-        "region": "Louisiana",
-        "countryCode": "US"
-      },
-      {
-        "city": "Laplace",
-        "region": "Louisiana",
-        "countryCode": "US"
-      },
-      {
-        "city": "Gretna",
-        "region": "Louisiana",
-        "countryCode": "US"
-      },
-      {
-        "city": "Kenner",
-        "region": "Louisiana",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 0,
+        "drivingTimeMinutes": 0
       },
       {
         "city": "Metairie",
         "region": "Louisiana",
-        "countryCode": "US"
-      },
-      {
-        "city": "Terrytown",
-        "region": "Louisiana",
-        "countryCode": "US"
-      },
-      {
-        "city": "Harvey",
-        "region": "Louisiana",
-        "countryCode": "US"
-      },
-      {
-        "city": "Marrero",
-        "region": "Louisiana",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 11.7,
+        "drivingTimeMinutes": 13
       },
       {
         "city": "Chalmette",
         "region": "Louisiana",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 12.5,
+        "drivingTimeMinutes": 17
+      },
+      {
+        "city": "Terrytown",
+        "region": "Louisiana",
+        "countryCode": "US",
+        "drivingDistanceKm": 13.4,
+        "drivingTimeMinutes": 13
+      },
+      {
+        "city": "Gretna",
+        "region": "Louisiana",
+        "countryCode": "US",
+        "drivingDistanceKm": 14.8,
+        "drivingTimeMinutes": 15
+      },
+      {
+        "city": "Harvey",
+        "region": "Louisiana",
+        "countryCode": "US",
+        "drivingDistanceKm": 15.8,
+        "drivingTimeMinutes": 15
+      },
+      {
+        "city": "Marrero",
+        "region": "Louisiana",
+        "countryCode": "US",
+        "drivingDistanceKm": 18.2,
+        "drivingTimeMinutes": 16
+      },
+      {
+        "city": "Kenner",
+        "region": "Louisiana",
+        "countryCode": "US",
+        "drivingDistanceKm": 20.8,
+        "drivingTimeMinutes": 20
       },
       {
         "city": "Estelle",
         "region": "Louisiana",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 23.8,
+        "drivingTimeMinutes": 23
       },
       {
-        "city": "Mandiville-LA",
+        "city": "Laplace",
         "region": "Louisiana",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 46.4,
+        "drivingTimeMinutes": 32
       },
       {
-        "city": "Reserve",
+        "city": "Slidell",
         "region": "Louisiana",
-        "countryCode": "US"
-      },
-      {
-        "city": "Covington-LA",
-        "region": "Louisiana",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 48.7,
+        "drivingTimeMinutes": 38
       }
     ]
   },
@@ -1375,131 +1424,104 @@
       {
         "city": "Pittsburgh",
         "region": "Pennsylvania",
-        "countryCode": "US"
-      },
-      {
-        "city": "Greensburg",
-        "region": "Pennsylvania",
-        "countryCode": "US"
-      },
-      {
-        "city": "Plum",
-        "region": "Pennsylvania",
-        "countryCode": "US"
-      },
-      {
-        "city": "McKeesport",
-        "region": "Pennsylvania",
-        "countryCode": "US"
-      },
-      {
-        "city": "Murrysville",
-        "region": "Pennsylvania",
-        "countryCode": "US"
-      },
-      {
-        "city": "Meadville",
-        "region": "Pennsylvania",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 0,
+        "drivingTimeMinutes": 0
       },
       {
         "city": "Baldwin",
         "region": "Pennsylvania",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 13.1,
+        "drivingTimeMinutes": 18
       },
       {
         "city": "Bethel Park",
         "region": "Pennsylvania",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 16.4,
+        "drivingTimeMinutes": 23
+      },
+      {
+        "city": "McKeesport",
+        "region": "Pennsylvania",
+        "countryCode": "US",
+        "drivingDistanceKm": 18.4,
+        "drivingTimeMinutes": 25
       },
       {
         "city": "Monroeville",
         "region": "Pennsylvania",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 22.1,
+        "drivingTimeMinutes": 23
       },
       {
-        "city": "Steubenville",
-        "region": "Ohio",
-        "countryCode": "US"
+        "city": "Murrysville",
+        "region": "Pennsylvania",
+        "countryCode": "US",
+        "drivingDistanceKm": 28.6,
+        "drivingTimeMinutes": 27
+      },
+      {
+        "city": "Plum",
+        "region": "Pennsylvania",
+        "countryCode": "US",
+        "drivingDistanceKm": 31.0,
+        "drivingTimeMinutes": 33
       }
     ]
   },
   "poughkeepsie": {
     "cities": [
       {
-        "city": "Carmel Hamlet",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Newburgh",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Beacon",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
         "city": "Poughkeepsie",
         "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Rhinebeck",
-        "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 0,
+        "drivingTimeMinutes": 0
       },
       {
         "city": "East Fishkill",
         "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 24.7,
+        "drivingTimeMinutes": 28
       },
       {
-        "city": "Hudson Valley",
+        "city": "Beacon",
         "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 26.7,
+        "drivingTimeMinutes": 30
       },
       {
-        "city": "Peekskill",
+        "city": "Rhinebeck",
         "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 27.0,
+        "drivingTimeMinutes": 23
+      },
+      {
+        "city": "Newburgh",
+        "region": "New York",
+        "countryCode": "US",
+        "drivingDistanceKm": 29.8,
+        "drivingTimeMinutes": 29
       },
       {
         "city": "Cornwall",
         "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 37.2,
+        "drivingTimeMinutes": 37
       },
       {
-        "city": "Westchester",
+        "city": "Carmel Hamlet",
         "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Manhattan",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Brooklyn",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Valley Stream",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "New York City",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Stamford",
-        "region": "Connecticut",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 50.3,
+        "drivingTimeMinutes": 40
       }
     ]
   },
@@ -1508,131 +1530,104 @@
       {
         "city": "Reading",
         "region": "Pennsylvania",
-        "countryCode": "US"
-      },
-      {
-        "city": "Ephrata",
-        "region": "Pennsylvania",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 0,
+        "drivingTimeMinutes": 0
       },
       {
         "city": "Pottstown",
         "region": "Pennsylvania",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 27.0,
+        "drivingTimeMinutes": 30
+      },
+      {
+        "city": "Ephrata",
+        "region": "Pennsylvania",
+        "countryCode": "US",
+        "drivingDistanceKm": 32.5,
+        "drivingTimeMinutes": 29
       },
       {
         "city": "Lancaster",
         "region": "Pennsylvania",
-        "countryCode": "US"
-      },
-      {
-        "city": "Phoenixville",
-        "region": "Pennsylvania",
-        "countryCode": "US"
-      },
-      {
-        "city": "Lebanon",
-        "region": "Pennsylvania",
-        "countryCode": "US"
-      },
-      {
-        "city": "West Chester",
-        "region": "Pennsylvania",
-        "countryCode": "US"
-      },
-      {
-        "city": "Allentown",
-        "region": "Pennsylvania",
-        "countryCode": "US"
-      },
-      {
-        "city": "King of Prussia",
-        "region": "Pennsylvania",
-        "countryCode": "US"
-      },
-      {
-        "city": "Pottsville",
-        "region": "Pennsylvania",
-        "countryCode": "US"
-      },
-      {
-        "city": "West Norriton",
-        "region": "Pennsylvania",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 54.8,
+        "drivingTimeMinutes": 39
       }
     ]
   },
   "rye": {
     "cities": [
       {
-        "city": "Hartford",
-        "region": "Connecticut",
-        "countryCode": "US"
-      },
-      {
-        "city": "Manhattan",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Yonkers",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Westchester",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Stamford",
-        "region": "Connecticut",
-        "countryCode": "US"
-      },
-      {
-        "city": "Southington",
-        "region": "Connecticut",
-        "countryCode": "US"
-      },
-      {
-        "city": "New York City",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Danbury",
-        "region": "Connecticut",
-        "countryCode": "US"
-      },
-      {
-        "city": "Bridgeport",
-        "region": "Connecticut",
-        "countryCode": "US"
-      },
-      {
         "city": "Greenwich",
         "region": "Connecticut",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 7.7,
+        "drivingTimeMinutes": 8
       },
       {
         "city": "White Plains",
         "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 11.5,
+        "drivingTimeMinutes": 11
       },
       {
         "city": "New Rochelle",
         "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 12.5,
+        "drivingTimeMinutes": 13
+      },
+      {
+        "city": "Stamford",
+        "region": "Connecticut",
+        "countryCode": "US",
+        "drivingDistanceKm": 15.9,
+        "drivingTimeMinutes": 16
       },
       {
         "city": "Mt Vernon",
         "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 18.0,
+        "drivingTimeMinutes": 19
+      },
+      {
+        "city": "Yonkers",
+        "region": "New York",
+        "countryCode": "US",
+        "drivingDistanceKm": 24.8,
+        "drivingTimeMinutes": 27
+      },
+      {
+        "city": "Bronx",
+        "region": "New York",
+        "countryCode": "US",
+        "drivingDistanceKm": 28.1,
+        "drivingTimeMinutes": 30
+      },
+      {
+        "city": "Ossining",
+        "region": "New York",
+        "countryCode": "US",
+        "drivingDistanceKm": 29.5,
+        "drivingTimeMinutes": 31
       },
       {
         "city": "Norwalk",
         "region": "Connecticut",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 30.1,
+        "drivingTimeMinutes": 27
+      },
+      {
+        "city": "Flushing Queens",
+        "region": "New York",
+        "countryCode": "US",
+        "drivingDistanceKm": 33.7,
+        "drivingTimeMinutes": 33
       }
     ]
   },
@@ -1641,62 +1636,72 @@
       {
         "city": "Schenectady",
         "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Corning",
-        "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 0,
+        "drivingTimeMinutes": 0
       },
       {
         "city": "Niskayuna",
         "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 4.4,
+        "drivingTimeMinutes": 7
       },
       {
         "city": "Rotterdam",
         "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 4.7,
+        "drivingTimeMinutes": 8
       },
       {
         "city": "Guilderland",
         "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Clifton Park",
-        "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 15.9,
+        "drivingTimeMinutes": 18
       },
       {
         "city": "Latham",
         "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 17.4,
+        "drivingTimeMinutes": 22
+      },
+      {
+        "city": "Clifton Park",
+        "region": "New York",
+        "countryCode": "US",
+        "drivingDistanceKm": 17.6,
+        "drivingTimeMinutes": 20
       },
       {
         "city": "Halfmoon",
         "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 24.2,
+        "drivingTimeMinutes": 29
       },
       {
         "city": "Troy",
         "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 25.3,
+        "drivingTimeMinutes": 29
       },
       {
         "city": "Albany",
         "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 29.6,
+        "drivingTimeMinutes": 29
       },
       {
         "city": "Saratoga",
         "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Gloversville",
-        "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 38.6,
+        "drivingTimeMinutes": 39
       }
     ]
   },
@@ -1705,146 +1710,160 @@
       {
         "city": "Secaucus",
         "region": "New Jersey",
-        "countryCode": "US"
-      },
-      {
-        "city": "Hoboken",
-        "region": "New Jersey",
-        "countryCode": "US"
-      },
-      {
-        "city": "Clifton",
-        "region": "New Jersey",
-        "countryCode": "US"
-      },
-      {
-        "city": "West New York",
-        "region": "New Jersey",
-        "countryCode": "US"
-      },
-      {
-        "city": "Jersey City",
-        "region": "New Jersey",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 0,
+        "drivingTimeMinutes": 0
       },
       {
         "city": "Union City",
         "region": "New Jersey",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 3.2,
+        "drivingTimeMinutes": 4
       },
       {
         "city": "Weehawken",
         "region": "New Jersey",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 4.7,
+        "drivingTimeMinutes": 5
+      },
+      {
+        "city": "West New York",
+        "region": "New Jersey",
+        "countryCode": "US",
+        "drivingDistanceKm": 4.9,
+        "drivingTimeMinutes": 8
       },
       {
         "city": "North Bergen",
         "region": "New Jersey",
-        "countryCode": "US"
-      },
-      {
-        "city": "Rutherford",
-        "region": "New Jersey",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 6.6,
+        "drivingTimeMinutes": 8
       },
       {
         "city": "East Rutherford",
         "region": "New Jersey",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 7.8,
+        "drivingTimeMinutes": 9
+      },
+      {
+        "city": "Rutherford",
+        "region": "New Jersey",
+        "countryCode": "US",
+        "drivingDistanceKm": 8.1,
+        "drivingTimeMinutes": 9
       },
       {
         "city": "Cliffside Park",
         "region": "New Jersey",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 9.7,
+        "drivingTimeMinutes": 12
       },
       {
-        "city": "Palisades Park",
+        "city": "Jersey City",
         "region": "New Jersey",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 10.0,
+        "drivingTimeMinutes": 10
       },
       {
-        "city": "Kearny",
+        "city": "Hoboken",
         "region": "New Jersey",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 10.9,
+        "drivingTimeMinutes": 12
       },
       {
-        "city": "Bronx",
-        "region": "New York",
-        "countryCode": "US"
+        "city": "Harrison",
+        "region": "New Jersey",
+        "countryCode": "US",
+        "drivingDistanceKm": 11.7,
+        "drivingTimeMinutes": 12
       }
     ]
   },
   "stamford": {
     "cities": [
       {
+        "city": "Stamford",
+        "region": "Connecticut",
+        "countryCode": "US",
+        "drivingDistanceKm": 0,
+        "drivingTimeMinutes": 0
+      },
+      {
         "city": "Greenwich",
         "region": "Connecticut",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 8.8,
+        "drivingTimeMinutes": 10
       },
       {
         "city": "Norwalk",
         "region": "Connecticut",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 15.6,
+        "drivingTimeMinutes": 15
       },
       {
         "city": "Westport",
         "region": "Connecticut",
-        "countryCode": "US"
-      },
-      {
-        "city": "Westchester",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "New York City",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Danbury",
-        "region": "Connecticut",
-        "countryCode": "US"
-      },
-      {
-        "city": "Stamford",
-        "region": "Connecticut",
-        "countryCode": "US"
-      },
-      {
-        "city": "Bridgeport",
-        "region": "Connecticut",
-        "countryCode": "US"
-      },
-      {
-        "city": "Fairfield",
-        "region": "Connecticut",
-        "countryCode": "US"
-      },
-      {
-        "city": "Yonkers",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Bethel",
-        "region": "Connecticut",
-        "countryCode": "US"
-      },
-      {
-        "city": "New Milford",
-        "region": "Connecticut",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 20.3,
+        "drivingTimeMinutes": 20
       },
       {
         "city": "White Plains",
         "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 24.8,
+        "drivingTimeMinutes": 22
       },
       {
         "city": "Wilton",
         "region": "Connecticut",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 24.9,
+        "drivingTimeMinutes": 26
+      },
+      {
+        "city": "New Rochelle",
+        "region": "New York",
+        "countryCode": "US",
+        "drivingDistanceKm": 28.6,
+        "drivingTimeMinutes": 27
+      },
+      {
+        "city": "Fairfield",
+        "region": "Connecticut",
+        "countryCode": "US",
+        "drivingDistanceKm": 31.9,
+        "drivingTimeMinutes": 30
+      },
+      {
+        "city": "Mt Vernon",
+        "region": "New York",
+        "countryCode": "US",
+        "drivingDistanceKm": 33.1,
+        "drivingTimeMinutes": 32
+      },
+      {
+        "city": "Ridgefield",
+        "region": "Connecticut",
+        "countryCode": "US",
+        "drivingDistanceKm": 33.6,
+        "drivingTimeMinutes": 41
+      },
+      {
+        "city": "Bridgeport",
+        "region": "Connecticut",
+        "countryCode": "US",
+        "drivingDistanceKm": 36.1,
+        "drivingTimeMinutes": 33
       }
     ]
   },
@@ -1853,146 +1872,153 @@
       {
         "city": "Tampa",
         "region": "Florida",
-        "countryCode": "US"
-      },
-      {
-        "city": "St. Petersburg",
-        "region": "Florida",
-        "countryCode": "US"
-      },
-      {
-        "city": "Brandon",
-        "region": "Florida",
-        "countryCode": "US"
-      },
-      {
-        "city": "Plant City",
-        "region": "Florida",
-        "countryCode": "US"
-      },
-      {
-        "city": "Wesley Chapel",
-        "region": "Florida",
-        "countryCode": "US"
-      },
-      {
-        "city": "Pinellas Park",
-        "region": "Florida",
-        "countryCode": "US"
-      },
-      {
-        "city": "Lutz",
-        "region": "Florida",
-        "countryCode": "US"
-      },
-      {
-        "city": "Land O Lakes",
-        "region": "Florida",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 0,
+        "drivingTimeMinutes": 0
       },
       {
         "city": "Gibsonton",
         "region": "Florida",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 17.5,
+        "drivingTimeMinutes": 17
       },
       {
-        "city": "Riverview",
+        "city": "Brandon",
         "region": "Florida",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 18.2,
+        "drivingTimeMinutes": 18
       },
       {
         "city": "Town N Country",
         "region": "Florida",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 19.0,
+        "drivingTimeMinutes": 21
+      },
+      {
+        "city": "Riverview",
+        "region": "Florida",
+        "countryCode": "US",
+        "drivingDistanceKm": 19.8,
+        "drivingTimeMinutes": 18
+      },
+      {
+        "city": "Lutz",
+        "region": "Florida",
+        "countryCode": "US",
+        "drivingDistanceKm": 22.3,
+        "drivingTimeMinutes": 21
       },
       {
         "city": "Bloomingdale",
         "region": "Florida",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 25.5,
+        "drivingTimeMinutes": 25
+      },
+      {
+        "city": "Pinellas Park",
+        "region": "Florida",
+        "countryCode": "US",
+        "drivingDistanceKm": 28.5,
+        "drivingTimeMinutes": 24
       },
       {
         "city": "Safety Harbor",
         "region": "Florida",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 31.0,
+        "drivingTimeMinutes": 30
       },
       {
-        "city": "Clearwater",
+        "city": "Land O Lakes",
         "region": "Florida",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 31.1,
+        "drivingTimeMinutes": 30
+      },
+      {
+        "city": "Largo",
+        "region": "Florida",
+        "countryCode": "US",
+        "drivingDistanceKm": 35.6,
+        "drivingTimeMinutes": 35
       }
     ]
   },
   "tarrytown": {
     "cities": [
       {
-        "city": "Valley Stream",
+        "city": "Ossining",
         "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Westchester",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Yonkers",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "New Rochelle",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Stamford",
-        "region": "Connecticut",
-        "countryCode": "US"
-      },
-      {
-        "city": "New York City",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Hudson Valley",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Danbury",
-        "region": "Connecticut",
-        "countryCode": "US"
-      },
-      {
-        "city": "Brooklyn",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Manhattan",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Staten Island",
-        "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 9.9,
+        "drivingTimeMinutes": 14
       },
       {
         "city": "White Plains",
         "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Ossining",
-        "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 11.6,
+        "drivingTimeMinutes": 13
       },
       {
         "city": "Nanuet",
         "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 18.1,
+        "drivingTimeMinutes": 18
+      },
+      {
+        "city": "Spring Valley",
+        "region": "New York",
+        "countryCode": "US",
+        "drivingDistanceKm": 19.4,
+        "drivingTimeMinutes": 19
+      },
+      {
+        "city": "Yonkers",
+        "region": "New York",
+        "countryCode": "US",
+        "drivingDistanceKm": 20.7,
+        "drivingTimeMinutes": 20
+      },
+      {
+        "city": "Cortlandt",
+        "region": "New York",
+        "countryCode": "US",
+        "drivingDistanceKm": 21.0,
+        "drivingTimeMinutes": 27
+      },
+      {
+        "city": "New City",
+        "region": "New York",
+        "countryCode": "US",
+        "drivingDistanceKm": 21.1,
+        "drivingTimeMinutes": 21
+      },
+      {
+        "city": "Monsey",
+        "region": "New York",
+        "countryCode": "US",
+        "drivingDistanceKm": 21.4,
+        "drivingTimeMinutes": 21
+      },
+      {
+        "city": "Mt Vernon",
+        "region": "New York",
+        "countryCode": "US",
+        "drivingDistanceKm": 22.7,
+        "drivingTimeMinutes": 24
+      },
+      {
+        "city": "Haverstraw",
+        "region": "New York",
+        "countryCode": "US",
+        "drivingDistanceKm": 23.8,
+        "drivingTimeMinutes": 22
       }
     ]
   },
@@ -2001,151 +2027,160 @@
       {
         "city": "Tysons Corner",
         "region": "Virginia",
-        "countryCode": "US"
-      },
-      {
-        "city": "Baltimore",
-        "region": "Maryland",
-        "countryCode": "US"
-      },
-      {
-        "city": "Washington DC",
-        "region": "District of Columbia",
-        "countryCode": "US"
-      },
-      {
-        "city": "Vienna",
-        "region": "Virginia",
-        "countryCode": "US"
-      },
-      {
-        "city": "McLean",
-        "region": "Virginia",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 0,
+        "drivingTimeMinutes": 0
       },
       {
         "city": "Idylwood",
         "region": "Virginia",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 3.7,
+        "drivingTimeMinutes": 6
       },
       {
-        "city": "Wolf Trap",
+        "city": "Vienna",
         "region": "Virginia",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 3.9,
+        "drivingTimeMinutes": 7
       },
       {
         "city": "Merrifield",
         "region": "Virginia",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 5.2,
+        "drivingTimeMinutes": 8
       },
       {
-        "city": "Fairfax",
+        "city": "Wolf Trap",
         "region": "Virginia",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 5.6,
+        "drivingTimeMinutes": 9
       },
       {
-        "city": "West Falls Church",
+        "city": "McLean",
         "region": "Virginia",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 5.7,
+        "drivingTimeMinutes": 9
       },
       {
         "city": "Oakton",
         "region": "Virginia",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 7.8,
+        "drivingTimeMinutes": 13
       },
       {
-        "city": "Annandale",
+        "city": "West Falls Church",
         "region": "Virginia",
-        "countryCode": "US"
-      },
-      {
-        "city": "Reston",
-        "region": "Virginia",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 9.1,
+        "drivingTimeMinutes": 11
       },
       {
         "city": "Great Falls",
         "region": "Virginia",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 11.2,
+        "drivingTimeMinutes": 17
+      },
+      {
+        "city": "Annandale",
+        "region": "Virginia",
+        "countryCode": "US",
+        "drivingDistanceKm": 13.0,
+        "drivingTimeMinutes": 14
+      },
+      {
+        "city": "Arlington",
+        "region": "Virginia",
+        "countryCode": "US",
+        "drivingDistanceKm": 13.2,
+        "drivingTimeMinutes": 17
       }
     ]
   },
   "white plains": {
     "cities": [
       {
-        "city": "Stamford",
-        "region": "Connecticut",
-        "countryCode": "US"
-      },
-      {
-        "city": "Manhattan",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "New York City",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Yonkers",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Westchester",
-        "region": "New York",
-        "countryCode": "US"
-      },
-      {
         "city": "White Plains",
         "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Greenwich",
-        "region": "Connecticut",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 0,
+        "drivingTimeMinutes": 0
       },
       {
         "city": "New Rochelle",
         "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 15.7,
+        "drivingTimeMinutes": 18
       },
       {
         "city": "Mt Vernon",
         "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 15.7,
+        "drivingTimeMinutes": 19
+      },
+      {
+        "city": "Greenwich",
+        "region": "Connecticut",
+        "countryCode": "US",
+        "drivingDistanceKm": 16.1,
+        "drivingTimeMinutes": 16
       },
       {
         "city": "Ossining",
         "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 21.0,
+        "drivingTimeMinutes": 23
+      },
+      {
+        "city": "Yonkers",
+        "region": "New York",
+        "countryCode": "US",
+        "drivingDistanceKm": 22.7,
+        "drivingTimeMinutes": 22
+      },
+      {
+        "city": "Stamford",
+        "region": "Connecticut",
+        "countryCode": "US",
+        "drivingDistanceKm": 24.8,
+        "drivingTimeMinutes": 22
       },
       {
         "city": "Nanuet",
         "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 26.8,
+        "drivingTimeMinutes": 25
+      },
+      {
+        "city": "Bronx",
+        "region": "New York",
+        "countryCode": "US",
+        "drivingDistanceKm": 27.2,
+        "drivingTimeMinutes": 31
       },
       {
         "city": "Spring Valley",
         "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Monsey",
-        "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 28.0,
+        "drivingTimeMinutes": 25
       },
       {
         "city": "New City",
         "region": "New York",
-        "countryCode": "US"
-      },
-      {
-        "city": "Haverstraw",
-        "region": "New York",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 29.8,
+        "drivingTimeMinutes": 28
       }
     ]
   },
@@ -2154,82 +2189,41 @@
       {
         "city": "York",
         "region": "Pennsylvania",
-        "countryCode": "US"
-      },
-      {
-        "city": "Harrisburg",
-        "region": "Pennsylvania",
-        "countryCode": "US"
-      },
-      {
-        "city": "Lancaster",
-        "region": "Pennsylvania",
-        "countryCode": "US"
-      },
-      {
-        "city": "Lebanon",
-        "region": "Pennsylvania",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 0,
+        "drivingTimeMinutes": 0
       },
       {
         "city": "Hanover",
         "region": "Pennsylvania",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 30.7,
+        "drivingTimeMinutes": 35
       },
       {
         "city": "New Cumberland",
         "region": "Pennsylvania",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 34.7,
+        "drivingTimeMinutes": 31
       },
       {
-        "city": "Hershey",
+        "city": "Harrisburg",
         "region": "Pennsylvania",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 39.5,
+        "drivingTimeMinutes": 35
       },
       {
-        "city": "Carlisle",
+        "city": "Lancaster",
         "region": "Pennsylvania",
-        "countryCode": "US"
-      },
-      {
-        "city": "Ephrata",
-        "region": "Pennsylvania",
-        "countryCode": "US"
-      },
-      {
-        "city": "Towson",
-        "region": "Maryland",
-        "countryCode": "US"
+        "countryCode": "US",
+        "drivingDistanceKm": 41.4,
+        "drivingTimeMinutes": 36
       }
     ]
   },
   "other": {
-    "cities": [
-      {
-        "city": "Tampa",
-        "region": "Florida",
-        "countryCode": "US"
-      },
-      {
-        "city": "Boca Raton",
-        "region": "Florida",
-        "countryCode": "US"
-      },
-      {
-        "city": "Danbury",
-        "region": "Connecticut",
-        "countryCode": "US"
-      },
-      {
-        "city": "Pittsburgh",
-        "region": "Pennsylvania",
-        "countryCode": "US"
-      },
-      {
-        "city": "Stamford",
-        "region": "Connecticut",
-        "countryCode": "US"
-      }
-    ]
+    "cities": []
   }
 }
