@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { Heading } from './components'
 
+declare const __TAB_READER_INSTALLER__: string
+
 const connector = 'com.smartbrowser.open_tabs'
 const connectorPermission: chrome.permissions.Permissions = { permissions: ['nativeMessaging'] }
 const trystDomain = 'tryst.link'
@@ -11,7 +13,9 @@ type ScanError = 'access' | 'setup' | 'unavailable'
 
 const scanErrors: Record<ScanError, string> = {
   access: 'Allow Smart Browser Assistant to connect to the Windows tab reader, then scan again.',
-  setup: 'Register the Windows tab reader for this extension. Run this command in PowerShell 7 from the extension folder, then scan again.',
+  setup: __TAB_READER_INSTALLER__
+    ? 'Install the Windows tab reader once, then scan again.'
+    : 'Register the Windows tab reader for this extension. Run this command in PowerShell from the folder loaded in Chrome, usually dist, then scan again.',
   unavailable: 'The Windows tab reader could not complete the scan. Try again from the extension dashboard in a regular Chrome window.',
 }
 
@@ -110,7 +114,10 @@ export function OpenTabs() {
     }}>Open scanner in a separate window</button>}
     {error && <section className="panel editor-body tab-reader-error" role="alert">
       <p>{scanErrors[error]}</p>
-      {error === 'setup' && <code>{`.\\windows-tab-reader\\register-open-tabs.ps1 -ExtensionId ${chrome.runtime.id}`}</code>}
+      {error === 'setup' && (__TAB_READER_INSTALLER__
+        ? <a className="button primary" href={chrome.runtime.getURL(__TAB_READER_INSTALLER__)}
+          download={`install-tab-reader-${chrome.runtime.id}.exe`}>Download Windows installer</a>
+        : <code>{`.\\windows-tab-reader\\register-open-tabs.ps1 -ExtensionId ${chrome.runtime.id}`}</code>)}
     </section>}
     {windows && windows.length > 0 && <div className="open-tab-profiles">
       {windows.map(({ browser, profile, titles }, index) => <section className="panel tab-window" key={index}>

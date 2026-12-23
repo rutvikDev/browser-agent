@@ -26,13 +26,14 @@ if ($LASTEXITCODE -ne 0) { throw 'Could not build the Windows tab connector.' }
 
 if ($ExtensionId) {
     $manifest = Join-Path $folder 'native-host.json'
-    @{
+    $manifestJson = @{
         name = 'com.smartbrowser.open_tabs'
         description = 'Smart Browser Assistant Windows tab reader'
         path = $launcher
         type = 'stdio'
         allowed_origins = @("chrome-extension://$ExtensionId/")
-    } | ConvertTo-Json | Set-Content -LiteralPath $manifest -Encoding utf8NoBOM
+    } | ConvertTo-Json
+    [IO.File]::WriteAllText($manifest, $manifestJson, [Text.UTF8Encoding]::new($false))
     $registration = 'HKCU:\Software\Google\Chrome\NativeMessagingHosts\com.smartbrowser.open_tabs'
     New-Item -Path $registration -Force | Out-Null
     Set-Item -LiteralPath $registration -Value $manifest
