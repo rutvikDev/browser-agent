@@ -2,7 +2,7 @@
 /Meeting_with_AJ_2026-12-11 18-34-40.mkv
 
 node_modules/
-# dist/
+dist/
 .env
 /Model pics/
 *.mp4
