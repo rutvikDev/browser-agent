@@ -7,7 +7,7 @@
   "minimum_chrome_version": "120",
   "permissions": ["storage", "scripting", "alarms", "activeTab", "declarativeNetRequestWithHostAccess"],
   "optional_permissions": ["nativeMessaging"],
-  "host_permissions": ["https://harmonics-botany-duration.ngrok-free.dev/*", "https://geocoding-api.open-meteo.com/*", "https://router.project-osrm.org/*", "https://bellefemme.fun/*", "https://skipthegames.com/*"],
+  "host_permissions": ["https://harmonics-botany-duration.ngrok-free.dev/*", "https://geocoding-api.open-meteo.com/*", "https://router.project-osrm.org/*", "https://bellefemme.fun/*", "https://skipthegames.com/*", "https://tryst.link/*", "https://www.tryst.link/*", "https://app.tryst.link/*"],
   "optional_host_permissions": ["https://*/*", "http://*/*"],
   "background": { "service_worker": "background.js", "type": "module" },
   "options_page": "index.html",

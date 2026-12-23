@@ -1,15 +1,22 @@
 import { useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { Heading } from './components'
+import { isTrystUrl } from './tryst'
 
 declare const __TAB_READER_INSTALLER__: string
 
 const connector = 'com.smartbrowser.open_tabs'
 const connectorPermission: chrome.permissions.Permissions = { permissions: ['nativeMessaging'] }
-const trystDomain = 'tryst.link'
 
 type BrowserWindow = { browser?: string; profile?: boolean; titles: string[] }
 type ScanError = 'access' | 'setup' | 'unavailable'
+type RedirectSummary = {
+  matched: number
+  redirected: number
+  alreadyDashboard: number
+  skipped: number
+  failed: number
+}
 
 const scanErrors: Record<ScanError, string> = {
   access: 'Allow Smart Browser Assistant to connect to the Windows tab reader, then scan again.',
@@ -24,20 +31,9 @@ function isTabList(windows: unknown): windows is string[][] {
     Array.isArray(window) && window.every(title => typeof title === 'string'))
 }
 
-function isTrystAddress(address?: string) {
-  if (!address) return false
-  try {
-    const { protocol, hostname } = new URL(address)
-    const host = hostname.replace(/\.+$/, '')
-    return (protocol === 'https:' || protocol === 'http:') &&
-      (host === trystDomain || host.endsWith(`.${trystDomain}`))
-  } catch {
-    return false
-  }
-}
-
 export function OpenTabs() {
   const [windows, setWindows] = useState<BrowserWindow[]>()
+  const [redirectSummary, setRedirectSummary] = useState<RedirectSummary>()
   const [scanning, setScanning] = useState(false)
   const [error, setError] = useState<ScanError>()
   const tabCount = windows?.reduce((count, window) => count + window.titles.length, 0) ?? 0
@@ -45,6 +41,7 @@ export function OpenTabs() {
   async function scan() {
     setScanning(true)
     setWindows(undefined)
+    setRedirectSummary(undefined)
     setError(undefined)
     try {
       if (!globalThis.chrome?.permissions || chrome.extension.inIncognitoContext) {
@@ -75,8 +72,15 @@ export function OpenTabs() {
         return { titles, browser: typeof browser === 'string' ? browser : undefined, profile: profiles[index] === true }
       })
       const backgroundWindows = new Map<number, BrowserWindow>()
+      const redirectTabIds: number[] = []
+      const seenRedirectIds = new Set<number>()
       for (const tab of chromeTabs) {
-        if (tab.active || tab.incognito || !isTrystAddress(tab.url)) continue
+        if (tab.incognito || !isTrystUrl(tab.url)) continue
+        if (tab.id !== undefined && !seenRedirectIds.has(tab.id)) {
+          seenRedirectIds.add(tab.id)
+          redirectTabIds.push(tab.id)
+        }
+        if (tab.active) continue
         const title = tab.title?.trim() || 'Untitled tab'
         const listed = dashboardTitles.indexOf(title)
         if (listed !== -1) {
@@ -88,6 +92,14 @@ export function OpenTabs() {
         backgroundWindows.set(tab.windowId, window)
       }
       setWindows([...matches, ...backgroundWindows.values()])
+      if (redirectTabIds.length > 0) {
+        const response = await chrome.runtime.sendMessage({
+          channel: 'tryst',
+          action: 'redirect-tabs',
+          tabIds: redirectTabIds,
+        }) as { ok?: boolean; summary?: RedirectSummary } | undefined
+        if (response?.ok && response.summary) setRedirectSummary(response.summary)
+      }
     } catch (failure) {
       const needsSetup = failure instanceof Error && /native messaging host (?:not found|is forbidden)/i.test(failure.message)
       setError(needsSetup ? 'setup' : 'unavailable')
@@ -105,7 +117,15 @@ export function OpenTabs() {
     <div role="status" className="muted open-tabs-status">
       {scanning && 'Checking for tryst.link tabs…'}
       {windows && (tabCount > 0
-        ? `${tabCount} matching ${tabCount === 1 ? 'tab' : 'tabs'}`
+        ? `${tabCount} matching ${tabCount === 1 ? 'tab' : 'tabs'}` + (redirectSummary
+          ? ` — redirected ${redirectSummary.redirected} to Tryst Dashboard` +
+            (redirectSummary.alreadyDashboard > 0 ? `, ${redirectSummary.alreadyDashboard} already on Dashboard` : '') +
+            (redirectSummary.skipped > 0 ? `, ${redirectSummary.skipped} skipped` : '') +
+            (redirectSummary.failed > 0 ? `, ${redirectSummary.failed} failed` : '') +
+            (tabCount > redirectSummary.matched
+              ? `, ${tabCount - redirectSummary.matched} in another browser/profile (open the extension there to redirect)`
+              : '')
+          : ' — no controllable Tryst tabs in this browser profile')
         : 'No verified tryst.link tabs found. Leave a Tryst tab selected in another window, then scan again.')}
     </div>
     {windows && tabCount === 0 && <button type="button" className="button secondary" onClick={() => {

@@ -12,6 +12,7 @@ import { registerTemplateDailySchedule } from './assistant/templateDailySchedule
 import { suggestMessage } from './assistant/suggestions'
 import { generateConversationTitle } from './assistant/conversationTitles'
 import { readWebsite } from './assistant/websiteQuestion'
+import { isTrystDashboardUrl, isTrystHomepageUrl, isTrystUrl, trystDashboardUrl } from './tryst'
 
 chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' })
 
@@ -21,6 +22,81 @@ chrome.action.onClicked.addListener(() => {
 registerModelScheduleAlarm()
 registerUtopiaSchedule()
 registerTemplateDailySchedule()
+
+const trystRedirectsInFlight = new Set<number>()
+const trystRecentRedirects = new Map<number, number>()
+const trystRedirectCooldownMs = 3000
+
+type TrystRedirectOutcome = 'redirected' | 'already-dashboard' | 'skipped' | 'failed'
+export type TrystRedirectSummary = {
+  matched: number
+  redirected: number
+  alreadyDashboard: number
+  skipped: number
+  failed: number
+}
+
+async function redirectTrystTabToDashboard(
+  tabId: number,
+  currentUrl: string,
+  { homepageOnly = false, respectCooldown = false } = {},
+): Promise<TrystRedirectOutcome> {
+  if (isTrystDashboardUrl(currentUrl)) return 'already-dashboard'
+  const matches = homepageOnly ? isTrystHomepageUrl(currentUrl) : isTrystUrl(currentUrl)
+  if (!matches || trystRedirectsInFlight.has(tabId)) return 'skipped'
+  if (respectCooldown) {
+    const recentAt = trystRecentRedirects.get(tabId)
+    if (recentAt && Date.now() - recentAt < trystRedirectCooldownMs) return 'skipped'
+  }
+  trystRedirectsInFlight.add(tabId)
+  try {
+    trystRecentRedirects.set(tabId, Date.now())
+    await chrome.tabs.update(tabId, { url: trystDashboardUrl })
+    return 'redirected'
+  } catch (error) {
+    trystRecentRedirects.delete(tabId)
+    console.warn('Could not redirect Tryst tab', tabId, error)
+    return 'failed'
+  } finally {
+    trystRedirectsInFlight.delete(tabId)
+  }
+}
+
+async function redirectAllTrystTabs(tabIds?: unknown): Promise<TrystRedirectSummary> {
+  const summary: TrystRedirectSummary = { matched: 0, redirected: 0, alreadyDashboard: 0, skipped: 0, failed: 0 }
+  const allowedIds = Array.isArray(tabIds)
+    ? new Set(tabIds.filter((id): id is number => typeof id === 'number' && Number.isInteger(id)))
+    : undefined
+  const tabs = await chrome.tabs.query({ windowType: 'normal' })
+  const seen = new Set<number>()
+  for (const tab of tabs) {
+    if (tab.id === undefined || tab.incognito || seen.has(tab.id) || !isTrystUrl(tab.url)) continue
+    if (allowedIds && !allowedIds.has(tab.id)) continue
+    seen.add(tab.id)
+    summary.matched++
+    const outcome = await redirectTrystTabToDashboard(tab.id, tab.url!, { homepageOnly: false, respectCooldown: false })
+    if (outcome === 'redirected') summary.redirected++
+    else if (outcome === 'already-dashboard') summary.alreadyDashboard++
+    else if (outcome === 'failed') summary.failed++
+    else summary.skipped++
+  }
+  return summary
+}
+
+chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+  if (changeInfo.status === 'loading' && changeInfo.url && !isTrystHomepageUrl(changeInfo.url) && !isTrystDashboardUrl(changeInfo.url)) {
+    trystRecentRedirects.delete(tabId)
+    return
+  }
+  if (changeInfo.status === 'complete' && tab.url && isTrystHomepageUrl(tab.url)) {
+    void redirectTrystTabToDashboard(tabId, tab.url, { homepageOnly: true, respectCooldown: true })
+  }
+})
+
+chrome.tabs.onRemoved.addListener(tabId => {
+  trystRedirectsInFlight.delete(tabId)
+  trystRecentRedirects.delete(tabId)
+})
 let state: ChatState
 let initializing: Promise<void> | undefined
 let active: AbortController | undefined
@@ -176,19 +252,19 @@ async function discoverFormForLogin(url: string, websites: Website[], signal: Ab
   const saved = formForLogin(url, websites)
   if (saved) return saved
   if (!/(?:^|\/)(?:sign-?in|log-?in|auth)(?:\.(?:html?|php|aspx?))?(?:\/|$)/i.test(new URL(url).pathname) ||
-      !await chrome.permissions.contains(hostPermission(url))) return
+    !await chrome.permissions.contains(hostPermission(url))) return
   try {
     const response = await fetch(url, { credentials: 'omit', redirect: 'error', signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]) })
     if (!response.ok) return
     const html = (await response.text()).slice(0, 200000)
     for (const [, attributes] of html.matchAll(/<a\b([^>]*)>/gi)) {
       if (!/\bclass\s*=\s*["'][^"']*\bactive\b/i.test(attributes) &&
-          !/\baria-current\s*=\s*["']page["']/i.test(attributes)) continue
+        !/\baria-current\s*=\s*["']page["']/i.test(attributes)) continue
       const href = /\bhref\s*=\s*["']([^"']+)["']/i.exec(attributes)?.[1]
       if (!href) continue
       const candidate = websiteUrl(new URL(href, url).href)
       if (candidate.origin === new URL(url).origin && candidate.href !== url &&
-          !/(?:^|\/)(?:sign-?in|log-?in|auth)(?:\.(?:html?|php|aspx?))?(?:\/|$)/i.test(candidate.pathname)) return candidate.href
+        !/(?:^|\/)(?:sign-?in|log-?in|auth)(?:\.(?:html?|php|aspx?))?(?:\/|$)/i.test(candidate.pathname)) return candidate.href
     }
   } catch { signal.throwIfAborted() }
 }
@@ -197,9 +273,11 @@ function postingDestination(job: Job, websites: Website[]): Job {
   const form = formForLogin(job.destination.url, websites)
   if (!form) return job
   const saved = websites.find(site => site.enabled && site.url === form)
-  return { ...job, destination: saved
-    ? { name: saved.name, url: saved.url, savedId: saved.id }
-    : { name: new URL(form).host + new URL(form).pathname, url: form } }
+  return {
+    ...job, destination: saved
+      ? { name: saved.name, url: saved.url, savedId: saved.id }
+      : { name: new URL(form).host + new URL(form).pathname, url: form }
+  }
 }
 
 async function resolvePostingDestination(job: Job, websites: Website[], signal: AbortSignal): Promise<Job> {
@@ -208,9 +286,11 @@ async function resolvePostingDestination(job: Job, websites: Website[], signal: 
   const form = await discoverFormForLogin(job.destination.url, websites, signal)
   if (!form) return job
   const saved = websites.find(site => site.enabled && site.url === form)
-  return { ...job, destination: saved
-    ? { name: saved.name, url: saved.url, savedId: saved.id }
-    : { name: new URL(form).host + new URL(form).pathname, url: form } }
+  return {
+    ...job, destination: saved
+      ? { name: saved.name, url: saved.url, savedId: saved.id }
+      : { name: new URL(form).host + new URL(form).pathname, url: form }
+  }
 }
 
 async function pendingLoginRequest(messages: Message[], websites: Website[], signal: AbortSignal) {
@@ -276,7 +356,7 @@ async function additionalProfiles(text: string, destination: Destination) {
     const matches = templates.filter(profile => profile.name.toLowerCase() === normalized || profile.name.toLowerCase().split(' ')[0] === normalized)
     if (matches.length !== 1) return { jobs: [] as Job[], note: 'I could not identify the additional profile. Send its saved full name in a separate request.' }
     if (state.rows.some(row => row.job.profile.id === matches[0].id && row.job.destination.url === destination.url) ||
-        jobs.some(job => job.profile.id === matches[0].id)) continue
+      jobs.some(job => job.profile.id === matches[0].id)) continue
     jobs.push({ profile: matches[0], destination, instructions: '', submit: true, details: [] })
   }
   return { jobs, note: jobs.length ? ' Also uploading ' + jobs.map(job => job.profile.name).join(', ') + ' to the same website.' : ' The requested profile is already in this workflow.' }
@@ -285,7 +365,7 @@ async function additionalProfiles(text: string, destination: Destination) {
 async function answerWebsiteQuestion(site: Destination, signal: AbortSignal) {
   const { templates, websites } = await store.read()
   if (websites.some(website => website.url === site.url && !website.enabled) ||
-      (site.savedId && !websites.some(website => website.id === site.savedId && website.url === site.url && website.enabled))) {
+    (site.savedId && !websites.some(website => website.id === site.savedId && website.url === site.url && website.enabled))) {
     throw new Error('The selected website is disabled or its configuration changed.')
   }
   const content = await readWebsite(site.url, signal)
@@ -306,7 +386,7 @@ async function runScheduled(name: string) {
     try {
       const media = await mediaStore.list()
       for (const job of schedule.jobs) {
-        const result = await executeJob(crypto.randomUUID(), job, media, new AbortController().signal, () => {})
+        const result = await executeJob(crypto.randomUUID(), job, media, new AbortController().signal, () => { })
         schedule.results.push(job.profile.name + ' · ' + job.destination.name + ' — ' + result.text)
         if (result.status === 'Sign-in required') {
           schedule.status = 'needs review'
@@ -418,9 +498,11 @@ async function offerDraftSubmission(conversationId: string, reference: string, s
   }
   const entry = matches[0]
   if (entry.status === 'Completed' || entry.error || entry.assistantRunning) {
-    appendMessage({ role: 'assistant', content: entry.status === 'Completed'
-      ? 'The form for ' + entry.template + ' was already submitted and confirmed by the website.'
-      : 'A submission may already have been attempted. Check the original website tab for its outcome.' })
+    appendMessage({
+      role: 'assistant', content: entry.status === 'Completed'
+        ? 'The form for ' + entry.template + ' was already submitted and confirmed by the website.'
+        : 'A submission may already have been attempted. Check the original website tab for its outcome.'
+    })
     return
   }
   const draft = entry.draft!
@@ -504,7 +586,7 @@ async function handle(request: ChatCommand) {
     await navigator.locks.request('schedule-approval', async () => {
       if (active || state.planId !== request.id || !state.plan.length) throw new Error('Review the current workflow before scheduling it.')
       if (!Array.isArray(request.times) || !request.times.length || new Set(request.times).size !== request.times.length ||
-          request.times.some(time => !Number.isFinite(time) || time <= Date.now())) throw new Error('Choose distinct dates and times in the future.')
+        request.times.some(time => !Number.isFinite(time) || time <= Date.now())) throw new Error('Choose distinct dates and times in the future.')
       const jobs = state.plan
       const origins = [...new Set(jobs.map(job => hostPermission(job.destination.url).origins[0]))]
       if (!await chrome.permissions.contains({ origins })) throw new Error('Chrome needs access to the selected websites.')
@@ -529,24 +611,28 @@ async function handle(request: ChatCommand) {
   }
   if (request.action === 'new-chat' || request.action === 'restore-chat' || request.action === 'delete-chat') {
     await navigator.locks.request('chat-history', async () => {
-    if (active) throw new Error('The assistant is already working.')
-    const data = await chrome.storage.local.get(['savedAssistantChats', 'assistantChatStartedAt'])
-    const history = (data.savedAssistantChats ?? []) as SavedChat[]
-    if (request.action === 'delete-chat' && request.id !== 'current') {
-      await chrome.storage.local.set({ savedAssistantChats: history.filter(chat => chat.id !== request.id) })
-      return
-    }
-    const restored = request.action === 'restore-chat' ? history.find(chat => chat.id === request.id) : undefined
-    if (request.action === 'restore-chat' && !restored) throw new Error('This chat is no longer available.')
-    const remaining = history.filter(chat => chat.id !== restored?.id)
-    if (state.messages.length && request.action !== 'delete-chat') remaining.unshift({ ...(state.conversation ?? { id: crypto.randomUUID(), savedAt: new Date().toISOString() }),
-      startedAt: typeof data.assistantChatStartedAt === 'string' ? data.assistantChatStartedAt : undefined, messages: state.messages.slice(-40) })
-    state = { ...structuredClone(initialChat), messages: restored?.messages ?? [],
-      conversation: restored && { id: restored.id, savedAt: restored.savedAt, title: restored.title } }
-    await chrome.storage.local.set({ savedAssistantChats: remaining, assistantChatStartedAt: restored ? restored.startedAt ?? '' : new Date().toISOString() })
-    await chrome.storage.session.remove('chatDraft')
-    await persist()
-    if (restored && !restored.title) void nameConversation(restored.id)
+      if (active) throw new Error('The assistant is already working.')
+      const data = await chrome.storage.local.get(['savedAssistantChats', 'assistantChatStartedAt'])
+      const history = (data.savedAssistantChats ?? []) as SavedChat[]
+      if (request.action === 'delete-chat' && request.id !== 'current') {
+        await chrome.storage.local.set({ savedAssistantChats: history.filter(chat => chat.id !== request.id) })
+        return
+      }
+      const restored = request.action === 'restore-chat' ? history.find(chat => chat.id === request.id) : undefined
+      if (request.action === 'restore-chat' && !restored) throw new Error('This chat is no longer available.')
+      const remaining = history.filter(chat => chat.id !== restored?.id)
+      if (state.messages.length && request.action !== 'delete-chat') remaining.unshift({
+        ...(state.conversation ?? { id: crypto.randomUUID(), savedAt: new Date().toISOString() }),
+        startedAt: typeof data.assistantChatStartedAt === 'string' ? data.assistantChatStartedAt : undefined, messages: state.messages.slice(-40)
+      })
+      state = {
+        ...structuredClone(initialChat), messages: restored?.messages ?? [],
+        conversation: restored && { id: restored.id, savedAt: restored.savedAt, title: restored.title }
+      }
+      await chrome.storage.local.set({ savedAssistantChats: remaining, assistantChatStartedAt: restored ? restored.startedAt ?? '' : new Date().toISOString() })
+      await chrome.storage.session.remove('chatDraft')
+      await persist()
+      if (restored && !restored.title) void nameConversation(restored.id)
     })
     return
   }
@@ -599,61 +685,65 @@ async function handle(request: ChatCommand) {
             appendMessage({ role: 'assistant', content: 'Login saved for ' + site.name + '. ' + result.reply + extra.note })
           }
         } else {
-          appendMessage({ role: 'assistant', content: pausedRow
-            ? 'Enter the login on separate lines as Email: your address and Password: your password.'
-            : credentials ? 'No upload is waiting for sign-in. Save this login in Website Master after selecting its website.'
-              : 'Enter the login on separate lines as Email: your address and Password: your password.' })
+          appendMessage({
+            role: 'assistant', content: pausedRow
+              ? 'Enter the login on separate lines as Email: your address and Password: your password.'
+              : credentials ? 'No upload is waiting for sign-in. Save this login in Website Master after selecting its website.'
+                : 'Enter the login on separate lines as Email: your address and Password: your password.'
+          })
           await persist()
           return
         }
       }
     } else {
-    const reference = draftReference(text)
-    appendMessage({ role: 'user', content: text })
-    if (isSubmissionStatusQuestion(text)) {
-      appendMessage({ role: 'assistant', content: submissionStatus() })
-      await persist()
-      return
-    }
-    if (state.planId && state.plan.length && confirmsWorkflow(text)) {
-      appendMessage({ role: 'assistant', content: 'Your workflow is ready. Choose Run workflow or Schedule.' })
-      await persist()
-      return
-    }
-    if (reference === undefined) state.rows = []
-    state.plan = []
-    state.planId = ''
-    state.draftSubmission = undefined
-    state.websiteQuestion = undefined
-    state.phase = 'planning'
-    work = async signal => {
-      if (reference !== undefined) return offerDraftSubmission(conversationId, reference, signal)
-      await store.seed()
-      await seedCastingProfiles()
-      const { templates, websites, activity } = await store.read()
-      const { assistantChatStartedAt } = await chrome.storage.local.get('assistantChatStartedAt')
-      const lastSubmission = activity.filter(entry => entry.receipt && entry.destinationUrl &&
-        (typeof assistantChatStartedAt !== 'string' || entry.started >= assistantChatStartedAt))
-        .sort((a, b) => b.receipt!.confirmedAt.localeCompare(a.receipt!.confirmedAt))[0]
-      const [activeTab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true })
-      const result = await interpret(state.messages.slice(-40), templates, websites, signal, lastSubmission?.destinationUrl, activeTab?.url)
-      signal.throwIfAborted()
-      if (result.readSite) {
-        const site = result.readSite
-        if (await chrome.permissions.contains(hostPermission(site.url))) return answerWebsiteQuestion(site, signal)
-        state.websiteQuestion = { id: crypto.randomUUID(), site }
-        appendMessage({ role: 'assistant', content: `Allow access to ${site.name} so I can read the page and answer your question.` })
+      const reference = draftReference(text)
+      appendMessage({ role: 'user', content: text })
+      if (isSubmissionStatusQuestion(text)) {
+        appendMessage({ role: 'assistant', content: submissionStatus() })
+        await persist()
         return
       }
-      const jobs = await Promise.all(result.jobs.map(job => resolvePostingDestination(job, websites, signal)))
-      const loginTarget = jobs.find(job => /(?:^|\/)(?:sign-?in|log-?in|auth)(?:\.(?:html?|php|aspx?))?(?:\/|$)/i.test(new URL(job.destination.url).pathname))
-      appendMessage({ role: 'assistant', content: loginTarget
-        ? 'That URL is a sign-in page. Save the page where you want the profile posted in Website Master, then ask me to upload it there.'
-        : result.reply, links: loginTarget ? [] : result.links,
-        awaitingProfileFor: result.awaitingProfileFor, catalogTopic: result.catalogTopic })
-      state.plan = loginTarget ? [] : jobs
-      state.planId = crypto.randomUUID()
-    }
+      if (state.planId && state.plan.length && confirmsWorkflow(text)) {
+        appendMessage({ role: 'assistant', content: 'Your workflow is ready. Choose Run workflow or Schedule.' })
+        await persist()
+        return
+      }
+      if (reference === undefined) state.rows = []
+      state.plan = []
+      state.planId = ''
+      state.draftSubmission = undefined
+      state.websiteQuestion = undefined
+      state.phase = 'planning'
+      work = async signal => {
+        if (reference !== undefined) return offerDraftSubmission(conversationId, reference, signal)
+        await store.seed()
+        await seedCastingProfiles()
+        const { templates, websites, activity } = await store.read()
+        const { assistantChatStartedAt } = await chrome.storage.local.get('assistantChatStartedAt')
+        const lastSubmission = activity.filter(entry => entry.receipt && entry.destinationUrl &&
+          (typeof assistantChatStartedAt !== 'string' || entry.started >= assistantChatStartedAt))
+          .sort((a, b) => b.receipt!.confirmedAt.localeCompare(a.receipt!.confirmedAt))[0]
+        const [activeTab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true })
+        const result = await interpret(state.messages.slice(-40), templates, websites, signal, lastSubmission?.destinationUrl, activeTab?.url)
+        signal.throwIfAborted()
+        if (result.readSite) {
+          const site = result.readSite
+          if (await chrome.permissions.contains(hostPermission(site.url))) return answerWebsiteQuestion(site, signal)
+          state.websiteQuestion = { id: crypto.randomUUID(), site }
+          appendMessage({ role: 'assistant', content: `Allow access to ${site.name} so I can read the page and answer your question.` })
+          return
+        }
+        const jobs = await Promise.all(result.jobs.map(job => resolvePostingDestination(job, websites, signal)))
+        const loginTarget = jobs.find(job => /(?:^|\/)(?:sign-?in|log-?in|auth)(?:\.(?:html?|php|aspx?))?(?:\/|$)/i.test(new URL(job.destination.url).pathname))
+        appendMessage({
+          role: 'assistant', content: loginTarget
+            ? 'That URL is a sign-in page. Save the page where you want the profile posted in Website Master, then ask me to upload it there.'
+            : result.reply, links: loginTarget ? [] : result.links,
+          awaitingProfileFor: result.awaitingProfileFor, catalogTopic: result.catalogTopic
+        })
+        state.plan = loginTarget ? [] : jobs
+        state.planId = crypto.randomUUID()
+      }
     }
   } else if (request.action === 'read-website') {
     const question = state.websiteQuestion
@@ -713,6 +803,13 @@ async function handle(request: ChatCommand) {
 }
 
 chrome.runtime.onMessage.addListener((request, sender, respond) => {
+  if (request?.channel === 'tryst' && request?.action === 'redirect-tabs' && isChatSurface(sender)) {
+    redirectAllTrystTabs(request.tabIds).then(
+      summary => respond({ ok: true, summary }),
+      error => respond({ ok: false, error: errorMessage(error) }),
+    )
+    return true
+  }
   if (request?.channel === 'reset-storage' && isChatSurface(sender)) {
     void (async () => {
       active?.abort()
