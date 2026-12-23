@@ -13,6 +13,22 @@ Use Node.js 22.12 or newer and Chrome 120 or newer.
 
 After rebuilding, use **Reload** on the extension’s Chrome settings card. Click the toolbar icon to open the chat popup. Its **Open dashboard** button opens the full workspace.
 
+## View open browser tabs
+
+In Smart Browser Assistant, open **Tryst** in the dashboard sidebar and click **Scan browser windows**. The extension lists only tabs on `tryst.link` or a subdomain. It checks each browser window and uses Tab Search wherever supported. In other browsers it briefly selects likely Tryst tabs to verify their addresses and restores the previous selection.
+
+On a new Windows computer, open PowerShell 7 in the built extension folder and register the bundled tab reader once using the ID from the extension card in `chrome://extensions`.
+
+```powershell
+.\windows-tab-reader\register-open-tabs.ps1 -ExtensionId YOUR_EXTENSION_ID
+```
+
+Allow the extension to connect to the tab reader when Chrome prompts. Chrome starts the reader automatically when you scan. The scan displays titles from open windows across browser profiles on the desktop.
+
+The reader gets titles from Windows accessibility on demand and displays them locally. It supports native tab strips in Chromium and Firefox-based browsers, including Chrome, Microsoft Edge, Firefox, and AdsPower SunBrowser. Some browsers and layouts, such as collapsed tab groups, may omit tabs from the accessibility tree. Expand a collapsed group and scan again to include those tabs.
+
+For a standalone viewer, run `.\native\register-open-tabs.ps1` without an extension ID and open **Chrome Tab Titles** from the Windows Start menu.
+
 ## Use AI chat
 
 To schedule a workflow, choose **Schedule** in its preview or ask for a future submission. Add one row for each date and time. Chrome runs the approved workflow in the background at each time, or after reopening if it was closed when a run was due. Use **Schedules** to check results or cancel pending runs. Open a profile in **Profiles** to see its pending schedule count.
@@ -23,6 +39,7 @@ To schedule a workflow, choose **Schedule** in its preview or ask for a future s
    Ask about saved profiles, linked files, or the content of a website by name or URL. For a website Chrome has yet to grant access to, choose **Read website** when prompted.
 
    To visit a site yourself, ask “Open Casting Profile” and select **Open website** in the reply.
+
 3. Check the profile, destination URL, instructions and submission mode for each job. Click **Run workflow** to authorize the batch. You can close the popup and reopen it to see progress. **Stop** ends further actions. Each profile has one **Open website** button to view its destination.
 4. The model reads the available controls at runtime. The extension applies the selected data and photos, verifies the entries and follows supported same-site steps. For publish requests it attempts the selected submit action once. A recognized confirmation marks the job completed. Check the destination tab when the outcome is uncertain.
 
@@ -72,17 +89,17 @@ For Google Forms, save the responder link ending in `/viewform`. Name your templ
 
 ## Test cases
 
-| Scenario | Expected result |
-| --- | --- |
-| Product Portal | Proposes title, description, category, date, and featured checkbox. With an image mapped to Product image, applying the workflow attaches that image. Otherwise it reports the required attachment. Submit the completed demo yourself. |
-| Inventory Management | Maps item name, quantity, location, notes, and availability. Reports the missing batch identifier. Mapping a value that violates the batch format blocks the apply step before values are written. |
-| Event Registration | Maps attendee name, date, time, venue, and attendance. Shows the color picker as a manual field and leaves the required confirmation unchecked. |
-| Casting Profile and Performer Intake | Use the same casting template on both pages. Expect eight text or choice fields to match and three images to attach to the differently labeled file fields. |
-| Form changes | Navigate the opened tab to another page or reload it after review. Applying values should fail and the replacement page should stay untouched. |
-| Google Forms | On an authorized responder form, verify that question names are used for short answers, paragraphs, dates, and single-choice questions. A redirect to the same form with Google account routing can be scanned. A redirect to a different form stops the workflow. |
-| Website permissions | Disable a site to remove it from the workflow selector. Revoke host access in Website Master and check that Chrome requires access to run a new workflow. Demo sites share one host grant. |
-| Media management | Add an image and video, verify the previews, associate them with a template, and reload the dashboard. Remove a referenced file and check that the template and workflow report its absence. |
-| Activity | Cancel a run, finish a submitted run, or start one while the demo server is stopped. Check the corresponding statuses and details in Activity History. |
+| Scenario                             | Expected result                                                                                                                                                                                                                                                    |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Product Portal                       | Proposes title, description, category, date, and featured checkbox. With an image mapped to Product image, applying the workflow attaches that image. Otherwise it reports the required attachment. Submit the completed demo yourself.                            |
+| Inventory Management                 | Maps item name, quantity, location, notes, and availability. Reports the missing batch identifier. Mapping a value that violates the batch format blocks the apply step before values are written.                                                                 |
+| Event Registration                   | Maps attendee name, date, time, venue, and attendance. Shows the color picker as a manual field and leaves the required confirmation unchecked.                                                                                                                    |
+| Casting Profile and Performer Intake | Use the same casting template on both pages. Expect eight text or choice fields to match and three images to attach to the differently labeled file fields.                                                                                                        |
+| Form changes                         | Navigate the opened tab to another page or reload it after review. Applying values should fail and the replacement page should stay untouched.                                                                                                                     |
+| Google Forms                         | On an authorized responder form, verify that question names are used for short answers, paragraphs, dates, and single-choice questions. A redirect to the same form with Google account routing can be scanned. A redirect to a different form stops the workflow. |
+| Website permissions                  | Disable a site to remove it from the workflow selector. Revoke host access in Website Master and check that Chrome requires access to run a new workflow. Demo sites share one host grant.                                                                         |
+| Media management                     | Add an image and video, verify the previews, associate them with a template, and reload the dashboard. Remove a referenced file and check that the template and workflow report its absence.                                                                       |
+| Activity                             | Cancel a run, finish a submitted run, or start one while the demo server is stopped. Check the corresponding statuses and details in Activity History.                                                                                                             |
 
 ## Scope
 

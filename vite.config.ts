@@ -7,6 +7,15 @@ import { parseEnv } from 'node:util'
 export default defineConfig({
   base: './',
   plugins: [react(), tailwind(), {
+    name: 'windows-tab-reader',
+    apply: 'build',
+    generateBundle() {
+      for (const file of ['open-tabs.cs', 'register-open-tabs.ps1']) {
+        const source = readFileSync(new URL(`./native/${file}`, import.meta.url))
+        this.emitFile({ type: 'asset', fileName: `windows-tab-reader/${file}`, source })
+      }
+    },
+  }, {
     name: 'local-schedule-credentials',
     apply: 'build',
     generateBundle() {

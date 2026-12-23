@@ -726,6 +726,11 @@ main { max-width: 1256px; margin: auto; padding: 32px 28px 47px; }
 .tile-icon.blue { background: #e4f0ff; color: #2862a6; }
 .record { display: flex; align-items: center; gap: 12px; padding: 15px 18px; }
 .record + .record { border-top: 1px solid #edf0f5; }
+.open-tab-profiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.open-tabs-status:not(:empty) { margin-block: 0 12px; }
+.tab-reader-error code { display: block; overflow-wrap: anywhere; margin-top: 8px; }
+.tab-window ul { margin: 0; padding: 0; list-style: none; }
+.tab-window .record { display: block; overflow-wrap: anywhere; }
 .utopia-toolbar, .utopia-controls, .utopia-status { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
 .utopia-toolbar { gap: 12px 20px; }
 .utopia-controls label { display: flex; flex-direction: row; align-items: center; gap: 8px; white-space: nowrap; }
