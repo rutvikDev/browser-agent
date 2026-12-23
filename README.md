@@ -17,7 +17,7 @@ After rebuilding, use **Reload** on the extension’s Chrome settings card. Clic
 
 In Smart Browser Assistant, open **Tryst** in the dashboard sidebar and click **Scan browser windows**. The extension lists only tabs on `tryst.link` or a subdomain. It checks each browser window and uses Tab Search wherever supported. In other browsers it briefly selects likely Tryst tabs to verify their addresses and restores the previous selection.
 
-When building on Windows, `npm run build` bundles the tab reader installer. On a new Windows computer, load the built extension and click **Download Windows installer** when **Tryst** asks for setup. Open the downloaded file, click **Install**, and return to **Tryst → Scan browser windows**. The download filename supplies the Chrome extension ID. If you use a copy of `windows-tab-reader/install-tab-reader.exe` from the release folder, paste the ID from the Smart Browser Assistant card in `chrome://extensions`.
+When building on Windows, `npm run build` bundles the tab reader installer. On a new Windows computer, load the built extension and click **Download Windows installer** on the **Tryst** page. Open the downloaded file, click **Install**, and return to **Tryst → Scan browser windows**. The download filename supplies the Chrome extension ID. If you use a copy of `windows-tab-reader/install-tab-reader.exe` from the release folder, paste the ID from the Smart Browser Assistant card in `chrome://extensions`. Builds without the Windows compiler keep the installer from `dist` when its bundled native sources match.
 
 To register the reader using Windows PowerShell 5.1 or PowerShell 7, run the following from the built extension folder.
 

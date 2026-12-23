@@ -14,6 +14,22 @@ const windowsFramework = process.platform === 'win32' && process.env.WINDIR
     .find(framework => existsSync(join(framework, 'csc.exe')))
   : undefined
 const tabReaderInstaller = 'windows-tab-reader/install-tab-reader.exe'
+const tabReaderSources = ['open-tabs.cs', 'install-open-tabs.cs']
+
+function existingTabReaderInstaller() {
+  const installer = new URL(`./dist/${tabReaderInstaller}`, import.meta.url)
+  if (!existsSync(installer)) return undefined
+  // A build without the Windows compiler can keep an installer for matching native sources.
+  const sourcesMatch = tabReaderSources.every(file => {
+    const packaged = new URL(`./dist/windows-tab-reader/${file}`, import.meta.url)
+    const source = new URL(`./native/${file}`, import.meta.url)
+    return existsSync(packaged) &&
+      readFileSync(packaged, 'utf8').replace(/\r\n/g, '\n') === readFileSync(source, 'utf8').replace(/\r\n/g, '\n')
+  })
+  return sourcesMatch ? readFileSync(installer) : undefined
+}
+
+const existingInstaller = windowsFramework ? undefined : existingTabReaderInstaller()
 
 function buildTabReaderInstaller(framework: string) {
   const temporary = mkdtempSync(join(tmpdir(), 'smart-browser-tab-reader-'))
@@ -38,19 +54,18 @@ function buildTabReaderInstaller(framework: string) {
 export default defineConfig({
   base: './',
   define: {
-    __TAB_READER_INSTALLER__: JSON.stringify(windowsFramework ? tabReaderInstaller : ''),
+    __TAB_READER_INSTALLER__: JSON.stringify(windowsFramework || existingInstaller ? tabReaderInstaller : ''),
   },
   plugins: [react(), tailwind(), {
     name: 'windows-tab-reader',
     apply: 'build',
     generateBundle() {
-      for (const file of ['open-tabs.cs', 'register-open-tabs.ps1']) {
+      for (const file of [...tabReaderSources, 'register-open-tabs.ps1']) {
         const source = readFileSync(new URL(`./native/${file}`, import.meta.url))
         this.emitFile({ type: 'asset', fileName: `windows-tab-reader/${file}`, source })
       }
-      if (windowsFramework) {
-        this.emitFile({ type: 'asset', fileName: tabReaderInstaller, source: buildTabReaderInstaller(windowsFramework) })
-      }
+      const installer = windowsFramework ? buildTabReaderInstaller(windowsFramework) : existingInstaller
+      if (installer) this.emitFile({ type: 'asset', fileName: tabReaderInstaller, source: installer })
     },
   }, {
     name: 'local-schedule-credentials',
