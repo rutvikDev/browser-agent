@@ -176,8 +176,8 @@ async function runTemplateAction(tabId: number, title: string, stage: 'draft' | 
 }
 
 function verifyPostingCityCount(cities: string[]) {
-  if (!cities.length || cities.length > maxCitiesPerTemplate || new Set(cities.map(postingCityKey)).size !== cities.length) {
-    throw new Error(`The draft needs between 1 and ${maxCitiesPerTemplate} distinct posting cities.`)
+  if (cities.length !== maxCitiesPerTemplate || new Set(cities.map(postingCityKey)).size !== maxCitiesPerTemplate) {
+    throw new Error(`The draft needs exactly ${maxCitiesPerTemplate} distinct posting cities.`)
   }
 }
 

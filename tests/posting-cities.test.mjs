@@ -12,7 +12,7 @@ const hooks = registerHooks({
     return nextResolve(specifier, context)
   },
 })
-const { maxCitiesPerTemplate, planTemplatePostingCities, postingCityKey } = await import(moduleUrl)
+const { maxCitiesPerTemplate, planTemplateCityGroups, planTemplatePostingCities, postingCityKey } = await import(moduleUrl)
 const { parsePostingCityCatalog } = await import('../src/assistant/postingCityCatalog.ts')
 hooks.deregister()
 
@@ -74,7 +74,7 @@ test('uses the bundled JSON order for the Poughkeepsie/Fishkills calendar alias'
   const fetch = t.mock.method(globalThis, 'fetch', () => { throw new Error('Unexpected network request') })
   const limit = 2 * maxCitiesPerTemplate - 1
   const { cities } = await planTemplatePostingCities('Poughkeepsie/Fishkills (NY)', timezone, catalog, [], limit, allAvailable,
-    { minimum: 2, requirePrimary: true })
+    { minimum: 2, primaryMode: 'required' })
   const expected = catalog.byLocation.get('poughkeepsie').map(place => place.city).filter(city => city !== 'Poughkeepsie')
   assert.deepEqual(cities.map(place => place.city), ['Poughkeepsie', ...expected].slice(0, limit))
   assert.equal(new Set(cities.map(place => postingCityKey(place.city))).size, cities.length)
@@ -114,22 +114,90 @@ test('does not substitute a nearby city for a required primary location', async 
   const fetch = t.mock.method(globalThis, 'fetch', () => { throw new Error('Unexpected network request') })
   await assert.rejects(planTemplatePostingCities('Albany', timezone, catalog, [], maxCitiesPerTemplate, async cities => ({
     cities: cities.filter(city => city.city !== 'Albany'), unavailable: [primary],
-  }), { minimum: 2, requirePrimary: true }), /Could not verify Albany as the primary posting city/)
+  }), { minimum: 2, primaryMode: 'required' }), /Could not verify Albany as the primary posting city/)
   assert.equal(fetch.mock.callCount(), 0)
 })
 
-test('keeps the primary city for an existing pair when there are no unused nearby cities', async t => {
-  const primary = place('Albany')
-  const nearby = [place('Latham'), place('Troy')]
-  const catalog = makeCatalog({ albany: { cities: [primary, ...nearby] } }, [primary, ...nearby])
+test('orders the verified nearby cities by popularity and repeats only the top two', async t => {
+  const cities = ['Albany', 'Troy', 'Schenectady', 'Guilderland', 'Halfmoon', 'Clifton Park', 'Rotterdam', 'Saratoga']
+    .map((city, index) => ({ ...place(city), popularityRank: index + 1 }))
+  const catalog = makeCatalog({ albany: { cities: [...cities].reverse() } }, cities)
   const fetch = t.mock.method(globalThis, 'fetch', () => { throw new Error('Unexpected network request') })
-  const { cities } = await planTemplatePostingCities('Albany', timezone, catalog, ['Latham', 'Troy (NY)'], maxCitiesPerTemplate,
-    allAvailable, { minimum: 1, requirePrimary: true })
-  assert.deepEqual(cities, [primary])
+  const plan = await planTemplateCityGroups('Albany', timezone, catalog, [], async candidates => ({
+    cities: candidates.filter(city => city.city !== 'Schenectady'),
+    unavailable: candidates.filter(city => city.city === 'Schenectady'),
+  }))
+  assert.deepEqual(plan.groups.map(group => group.map(city => city.city)), [
+    ['Albany', 'Troy', 'Guilderland', 'Halfmoon', 'Rotterdam'],
+    ['Albany', 'Troy', 'Guilderland', 'Clifton Park', 'Saratoga'],
+  ])
+  assert.deepEqual(plan.unavailable.map(city => city.city), ['Schenectady'])
   assert.equal(fetch.mock.callCount(), 0)
 })
 
-test('tops up a mapped location using only same-state catalog cities and road checks without Ollama', async t => {
+test('uses Westchester, New York first for both Tarrytown templates', async t => {
+  const catalog = await bundledCatalog()
+  const fetch = t.mock.method(globalThis, 'fetch', () => { throw new Error('Unexpected network request') })
+  const checked = []
+  const plan = await planTemplateCityGroups('Tarrytown (NY)', timezone, catalog, ['Westchester'], async cities => {
+    checked.push(cities[0])
+    return allAvailable(cities)
+  })
+  assert.deepEqual(checked.map(({ city, region }) => [city, region]), [['Westchester', 'New York']])
+  assert.deepEqual(plan.groups.map(group => group.map(({ city }) => city)), [
+    ['Westchester', 'Bronx', 'Manhattan', 'Yonkers', 'White Plains'],
+    ['Westchester', 'Bronx', 'Manhattan', 'Stamford', 'Greenwich'],
+  ])
+  const withoutWestchester = async cities => ({
+    cities: cities.filter(place => place.city !== 'Westchester'),
+    unavailable: cities.filter(place => place.city === 'Westchester'),
+  })
+  const fallback = await planTemplateCityGroups('Tarrytown', timezone, catalog, [], withoutWestchester)
+  assert.deepEqual(fallback.groups.map(group => group.map(({ city }) => city)), [
+    ['Bronx', 'Mt Vernon', 'Manhattan', 'Yonkers', 'White Plains'],
+    ['Bronx', 'Mt Vernon', 'Manhattan', 'Stamford', 'Greenwich'],
+  ])
+  const missing = await planTemplateCityGroups('Tarrytown', timezone, catalog, [], withoutWestchester, {
+    number: 1, cities: ['Westchester', 'Bronx', 'Yonkers', 'White Plains', 'Mt Vernon'],
+  })
+  assert.deepEqual(missing.groups[1].map(({ city }) => city), ['Bronx', 'New Rochelle', 'Manhattan', 'Stamford', 'Greenwich'])
+  assert.equal(fetch.mock.callCount(), 0)
+})
+
+test('promotes the highest-ranked available city when the scheduled city is missing from the picker', async t => {
+  const catalog = await bundledCatalog()
+  const fetch = t.mock.method(globalThis, 'fetch', () => { throw new Error('Unexpected network request') })
+  const plan = await planTemplateCityGroups('Albany', timezone, catalog, [], async cities => ({
+    cities: cities.filter(place => !['Albany', 'Troy'].includes(place.city)),
+    unavailable: cities.filter(place => ['Albany', 'Troy'].includes(place.city)),
+  }))
+  assert.deepEqual(plan.groups.map(group => group.map(({ city }) => city)), [
+    ['Schenectady', 'Pittsfield', 'Guilderland', 'Halfmoon', 'Rotterdam'],
+    ['Schenectady', 'Pittsfield', 'Guilderland', 'Clifton Park', 'Saratoga'],
+  ])
+  assert.equal(fetch.mock.callCount(), 0)
+})
+
+test('uses lower ranks when a saved template already uses the proposed exclusive cities', async t => {
+  const catalog = await bundledCatalog()
+  const fetch = t.mock.method(globalThis, 'fetch', () => { throw new Error('Unexpected network request') })
+  const existing = { number: 1, cities: ['Harrisburg', 'York', 'Hershey', 'Lebanon', 'Carlisle'] }
+  const { groups } = await planTemplateCityGroups('Harrisburg', timezone, catalog, [], allAvailable, existing)
+  assert.deepEqual(groups.map(group => group.map(city => city.city)), [
+    [], ['Harrisburg', 'Lancaster', 'Reading', 'Hanover', 'Ephrata'],
+  ])
+  assert.equal(fetch.mock.callCount(), 0)
+})
+
+test('requires enough verified cities for both five-city templates', async t => {
+  const cities = ['Albany', 'Troy', 'Schenectady', 'Guilderland', 'Halfmoon'].map(city => place(city))
+  const catalog = makeCatalog({ albany: { cities } }, cities)
+  const fetch = t.mock.method(globalThis, 'fetch', () => { throw new Error('Unexpected network request') })
+  await assert.rejects(planTemplateCityGroups('Albany', timezone, catalog, [], allAvailable), /Confirmed 5 of 7 posting cities/)
+  assert.equal(fetch.mock.callCount(), 0)
+})
+
+test('checks the 100 km road limit for additional catalog cities, including drives over an hour', async t => {
   const primary = place('Poughkeepsie')
   const curated = place('Carmel Hamlet')
   const catalog = makeCatalog({
@@ -140,7 +208,7 @@ test('tops up a mapped location using only same-state catalog cities and road ch
   const fetch = t.mock.method(globalThis, 'fetch', async input => {
     const url = new URL(input)
     assert.equal(url.searchParams.get('destinations'), '1;2;3;4')
-    return routeResponse(url, [2400, 1800, 3600, 3601], [41000, 30000, 60000, 61000])
+    return routeResponse(url, [2400, 1800, 4200, 3500], [41000, 30000, 100000, 100001])
   })
   const result = await planTemplatePostingCities('Poughkeepsie (NY)', timezone, catalog, ['Dover Plains'], 4, async cities => {
     checked.push(cities.map(place => place.city))
@@ -148,7 +216,7 @@ test('tops up a mapped location using only same-state catalog cities and road ch
   })
   assert.deepEqual(checked, [['Poughkeepsie', 'Carmel Hamlet'], ['Newburgh', 'Beacon', 'Rhinebeck']])
   assert.deepEqual(result.cities.map(place => place.city), ['Poughkeepsie', 'Carmel Hamlet', 'Newburgh', 'Rhinebeck'])
-  assert.equal(result.cities.at(-1).drive.maxMinutes, 60)
+  assert.equal(result.cities.at(-1).drive.maxMinutes, 70)
   assert.equal(fetch.mock.callCount(), 1)
 })
 
@@ -246,7 +314,7 @@ test('geocodes the calendar city in its selected state if it is absent from the 
   const { cities } = await planTemplatePostingCities('Jersey City Heights, NJ', timezone, catalog, [], 2, allAvailable)
   assert.deepEqual(cities.map(place => place.city), ['Hoboken', 'Jersey City'])
   const withPrimary = await planTemplatePostingCities('Jersey City Heights, NJ', timezone, catalog, [], 3, allAvailable,
-    { minimum: 2, requirePrimary: true })
+    { minimum: 2, primaryMode: 'required' })
   assert.deepEqual(withPrimary.cities.map(place => place.city), ['Jersey City Heights', 'Hoboken', 'Jersey City'])
 })
 
@@ -259,8 +327,55 @@ test('does not repeat or borrow cities from another state when there are too few
       return stateResponse('New York')
     }
     assert.equal(url.searchParams.get('destinations'), '1;2')
-    return routeResponse(url, [1500, 4000], [20000, 50000])
+    return routeResponse(url, [1500, 4000], [20000, 100001])
   })
   await assert.rejects(planTemplatePostingCities('Dover Plains', timezone, catalog, [], 5, allAvailable),
     /Confirmed 2 of 5 posting cities for Dover Plains/)
+})
+
+test('applies the shared top two and alternate split to Ollama-ranked catalog cities within the road radius', async t => {
+  const [primary, ...nearby] = ['Albany', 'Latham', 'Troy', 'Schenectady', 'Guilderland', 'Cohoes', 'Watervliet', 'Delmar', 'Gloversville']
+    .map(city => place(city))
+  const catalog = makeCatalog({ troy: { cities: [nearby[1]] } }, [primary, ...nearby])
+  const order = ['Gloversville', 'Schenectady', 'Troy', 'Cohoes', 'Watervliet', 'Latham', 'Guilderland']
+  let invalidRanking = false
+  const mock = t.mock.method(globalThis, 'fetch', async (input, options) => {
+    const url = new URL(input)
+    if (url.pathname !== '/api/chat') {
+      assert.equal(url.searchParams.get('destinations'), '1;2;3;4;5;6;7;8')
+      return routeResponse(url, [1200, 1400, 1800, 1600, 1000, 1300, 3600, 4200],
+        [18000, 21000, 40000, 25000, 16000, 19000, 100001, 100000])
+    }
+    const request = JSON.parse(options.body)
+    if (request.format.required[0] === 'state') return stateResponse('New York')
+    const data = JSON.parse(request.messages[1].content.split('\n\nFollow the system instructions')[0])
+    assert.equal(data.maxRoadDistanceKm, 100)
+    assert.deepEqual(data.candidates.map(city => city.city).sort(), [...order].sort())
+    assert.equal(data.candidates.find(city => city.city === 'Gloversville').driveMinutes, 70)
+    assert.deepEqual(request.format.properties.rankedIds.items.enum, data.candidates.map(city => city.id))
+    const rankedIds = order.map(name => data.candidates.find(city => city.city === name).id)
+    if (invalidRanking) rankedIds[0] = 999
+    return Response.json({ message: { content: JSON.stringify({ rankedIds }) } })
+  })
+  const check = async candidates => ({
+    cities: candidates.filter(city => city.city !== 'Gloversville'),
+    unavailable: candidates.filter(city => city.city === 'Gloversville'),
+  })
+  const result = await planTemplateCityGroups('Albany', timezone, catalog, [], check)
+  assert.deepEqual(result.groups.map(group => group.map(city => city.city)), [
+    ['Albany', 'Schenectady', 'Troy', 'Cohoes', 'Latham'],
+    ['Albany', 'Schenectady', 'Troy', 'Watervliet', 'Guilderland'],
+  ])
+  assert.deepEqual(result.unavailable.map(city => city.city), ['Gloversville'])
+  assert.equal(mock.mock.callCount(), 3)
+  const withoutScheduled = await planTemplateCityGroups('Albany', timezone, catalog, [], async candidates => ({
+    cities: candidates.filter(city => city.city !== 'Albany'),
+    unavailable: candidates.filter(city => city.city === 'Albany'),
+  }))
+  assert.deepEqual(withoutScheduled.groups.map(group => group.map(({ city }) => city)), [
+    ['Gloversville', 'Guilderland', 'Schenectady', 'Troy', 'Watervliet'],
+    ['Gloversville', 'Guilderland', 'Schenectady', 'Cohoes', 'Latham'],
+  ])
+  invalidRanking = true
+  await assert.rejects(planTemplateCityGroups('Albany', timezone, catalog, [], check), /Expected a complete ranking of the supplied catalog city IDs/)
 })

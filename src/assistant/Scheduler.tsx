@@ -23,7 +23,7 @@ import { photosForTemplate } from './photoLibrary'
 import { attachTemplatePhotos, loadModelPhotos, type ModelPhotos } from './templatePhotos'
 import { TemplatePhotoReview, type TemplatePhotoReviewGroup, type TemplatePhotoSelections } from './TemplatePhotoReview'
 import { recordTemplateDailyStatus, saveTemplateDailySchedule, takeTemplateDailyRun, templateDailyKey, templateDailyStatusKey, type TemplateDailySchedule, type TemplateDailyStatus } from './templateDailySchedule'
-import { formatDriveEstimate, maxCitiesPerTemplate, planTemplatePostingCities, postingCityKey, type PostingCity } from './postingCities'
+import { formatDriveEstimate, planTemplateCityGroups, postingCityKey, type PostingCity } from './postingCities'
 import { parsePostingCityCatalog } from './postingCityCatalog'
 import {
   defaultModelScheduleUrl, defaultModelScheduleZone, modelScheduleAlarm, modelScheduleDate, modelScheduleResultKey, modelScheduleSettingsKey,
@@ -509,14 +509,14 @@ export function ModelSchedulePreview({ onNotify, active = true, photoFolderUpdat
         import('../../JSON/skipthegames-city-coordinates.json?raw'),
       ])
       const catalog = parsePostingCityCatalog(cityMappings.default, cityList.default, coordinates.default)
-      const cityPlans = new Map<string, ReturnType<typeof planTemplatePostingCities>>()
+      const cityPlans = new Map<string, ReturnType<typeof planTemplateCityGroups>>()
       const earlierOpenings = new Map([...kept.values()].flatMap(run => run.openingPattern ? [[run.key, run.openingPattern] as const] : []))
-      function planCities(city: string, exclude: string[], limit: number, minimum: number, category?: string) {
-        const key = JSON.stringify([city, exclude, limit, minimum, category])
+      function planCities(city: string, exclude: string[], category?: string, existing?: { number: 1 | 2; cities: string[] }) {
+        const key = JSON.stringify([city, exclude, category, existing])
         const saved = cityPlans.get(key)
         if (saved) return saved
-        const plan = planTemplatePostingCities(city, timeZone, catalog, exclude, limit,
-          cities => availablePostingCities(cities, category), { minimum, requirePrimary: true }).catch(reason => {
+        const plan = planTemplateCityGroups(city, timeZone, catalog, exclude,
+          cities => availablePostingCities(cities, category), existing).catch(reason => {
           cityPlans.delete(key)
           throw reason
         })
@@ -571,6 +571,38 @@ export function ModelSchedulePreview({ onNotify, active = true, photoFolderUpdat
             }
           }
           const entry = { model: job.model.name, city: job.city }
+          const slots = [{ key: job.firstKey, number: 1 }, { key: job.secondKey, number: 2 }] as const
+          const existing = slots.find(slot => saves.has(slot.key))
+          const existingRun = existing && kept.get(existing.key)
+          if (existing && !existingRun?.reusedCities?.length && !existingRun?.cities?.some(place => place.added)) {
+            throw new Error(`Check the save for Template ${existing.number} to verify its posting cities before preparing the other template.`)
+          }
+          const exclude = [...new Set(job.model.locations.map(postingCityKey))].filter(city => city !== postingCityKey(job.city)).sort()
+          setStages([job.firstKey], 'Finding posting cities & reading source…')
+          reportProgress([job.firstKey], `Finding posting cities for ${job.city} and reading the source template…`)
+          const reference = await readSource()
+          setStages([job.firstKey], 'Checking Skipthegames posting cities…')
+          const plan = await planCities(job.city, exclude, reference.draft.category, existing && {
+            number: existing.number, cities: selectedPostingCities(existingRun).map(postingCityKey).sort(),
+          })
+          for (const { key, number } of slots) {
+            if (saves.has(key)) continue
+            const run = kept.get(key)
+            const selected = photosByKey.get(key)
+            if (run?.tabId === undefined || !selected) continue
+            const original = run.photoFingerprints ?? []
+            const replacement = selected.flatMap(photo => photo.fingerprints)
+            const samePhotos = original.length === replacement.length && original.every((value, index) => value === replacement[index])
+            const cities = selectedPostingCities(run).map(postingCityKey)
+            const expected = plan.groups[number - 1].map(place => postingCityKey(place.city))
+            if (samePhotos && cities.length === expected.length && cities.every((city, index) => city === expected[index])) continue
+            const tab = await chrome.tabs.get(run.tabId).catch(() => undefined)
+            const url = tab?.pendingUrl || tab?.url
+            if (url && templatePageStage(url)) await closeTemplateSourceTab(run.tabId, url)
+            kept.delete(key)
+            editable.delete(key)
+            earlierOpenings.delete(key)
+          }
           setStages([job.firstKey], 'Preparing photos…')
           await Promise.all([job.firstKey, job.secondKey].map(async key => {
             const run = kept.get(key)
@@ -578,7 +610,6 @@ export function ModelSchedulePreview({ onNotify, active = true, photoFolderUpdat
             update({ ...run, error: false, message: 'Uploading model photos to draft…' })
             reportTemplateProgress(run, 'Uploading model photos to the existing draft…')
             try {
-              const reference = await readSource()
               const selection = readPhotoSet(run.key)
               const attached = await attachTemplatePhotos(run.tabId, selection.photos)
               const photoBadge = formatPhotoAttachmentStatus(reference.name, selection, attached).trim()
@@ -600,28 +631,10 @@ export function ModelSchedulePreview({ onNotify, active = true, photoFolderUpdat
               update(failedRun)
             }
           }))
-          const existingFirst = kept.get(job.firstKey)
-          const existingSecond = kept.get(job.secondKey)
-          if (existingFirst && existingSecond) return
-          const scheduledKey = postingCityKey(job.city)
-          const existing = existingFirst ?? existingSecond
-          const existingCities = selectedPostingCities(existing).map(postingCityKey)
-          const exclude = [...new Set([...job.model.locations.map(postingCityKey), ...existingCities])]
-            .filter(city => city !== scheduledKey).sort()
-          const limit = existing ? maxCitiesPerTemplate : 2 * maxCitiesPerTemplate - 1
-          const minimum = existingCities.some(city => city !== scheduledKey) ? 1 : 2
-          setStages([job.firstKey], 'Finding posting cities & reading source…')
-          reportProgress([job.firstKey], `Finding posting cities for ${job.city} and reading the source template…`)
-          const reference = await readSource()
-          setStages([job.firstKey], 'Checking Skipthegames posting cities…')
-          const plan = await planCities(job.city, exclude, limit, minimum, reference.draft.category)
           setStages([job.firstKey], undefined)
-          const [primary, ...nearby] = plan.cities
-          const splitAt = existingFirst ? 0 : existingSecond ? nearby.length : Math.ceil(nearby.length / 2)
-          await Promise.all([
-            existingFirst ?? prepare({ ...entry, key: job.firstKey, number: 1 }, { cities: [primary, ...nearby.slice(0, splitAt)] }, plan.unavailable),
-            existingSecond ?? prepare({ ...entry, key: job.secondKey, number: 2 }, { cities: [primary, ...nearby.slice(splitAt)] }, existingFirst ? plan.unavailable : undefined),
-          ])
+          const missing = slots.filter(slot => !kept.has(slot.key))
+          await Promise.all(missing.map((slot, index) => prepare({ ...entry, ...slot },
+            { cities: plan.groups[slot.number - 1] }, index === 0 ? plan.unavailable : undefined)))
         }
         async function finalize(run: TemplateRun) {
           const { key, tabId, model, city, number, cities, openingPattern, copy, previousIds, photoBadge, photoFingerprints } = run
@@ -691,7 +704,6 @@ export function ModelSchedulePreview({ onNotify, active = true, photoFolderUpdat
           }
           const otherKey = newSlots[0]?.number === 1 ? job.secondKey : job.firstKey
           const otherSave = newSlots.length === 1 ? saves.get(otherKey) : undefined
-          const primary = postingCityKey(job.city)
           if (otherSave?.savedId !== undefined) {
             reportProgress([job.firstKey], 'Checking the existing template’s posting cities…')
             const template = listed.get(otherSave.savedId)
@@ -702,26 +714,6 @@ export function ModelSchedulePreview({ onNotify, active = true, photoFolderUpdat
             const run = templateSaveResult(verified, kept.get(otherKey))
             kept.set(otherKey, run)
             update(run)
-          }
-          for (const { key, number } of newSlots) {
-            const run = kept.get(key)
-            const selected = photosByKey.get(key)
-            if (run?.tabId === undefined || !selected) continue
-            const original = run.photoFingerprints ?? []
-            const replacement = selected.flatMap(photo => photo.fingerprints)
-            const samePhotos = original.length === replacement.length && original.every((value, index) => value === replacement[index])
-            const cities = selectedPostingCities(run).map(postingCityKey)
-            const sibling = kept.get(number === 1 ? job.secondKey : job.firstKey)
-            const siblingCities = selectedPostingCities(sibling).map(postingCityKey)
-            const sharedNearby = cities.some(city => city !== primary && siblingCities.includes(city))
-            const primaryOnlyPair = cities.length === 1 && siblingCities.length === 1 && siblingCities[0] === primary
-            if (samePhotos && run.cities?.length && cities.includes(primary) && !sharedNearby && !primaryOnlyPair) continue
-            const tab = await chrome.tabs.get(run.tabId).catch(() => undefined)
-            const url = tab?.pendingUrl || tab?.url
-            if (url && templatePageStage(url)) await closeTemplateSourceTab(run.tabId, url)
-            kept.delete(key)
-            editable.delete(key)
-            earlierOpenings.delete(key)
           }
           let source: ReturnType<typeof readModelTemplateSource> | undefined
           const readSource = () => (source ??= readModelTemplateSource(templates, job.model, job.city, savedIds))
@@ -750,17 +742,6 @@ export function ModelSchedulePreview({ onNotify, active = true, photoFolderUpdat
               }
               await scheduledAlready
               return
-            }
-            const [firstCities, secondCities] = pair.map(run => selectedPostingCities(run).map(postingCityKey))
-            if (firstCities.some(city => city !== primary && secondCities.includes(city))) {
-              throw new Error('A nearby posting city is already used by the other template.')
-            }
-            if (firstCities.length === 1 && secondCities.length === 1 && firstCities[0] === primary && secondCities[0] === primary) {
-              throw new Error('At least one nearby posting city is needed to create two different templates.')
-            }
-            for (const run of drafts) {
-              const assigned = selectedPostingCities(run).map(postingCityKey)
-              if (!assigned.includes(primary)) throw new Error(`Template ${run.number} needs ${job.city} as a posting city.`)
             }
             const proofreadResults = await Promise.all(drafts.map(async run => {
               try {

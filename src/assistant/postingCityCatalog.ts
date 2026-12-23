@@ -126,7 +126,9 @@ type CoordinateIndex = {
 
 export function parsePostingCityCatalog(json: string, cityList: string, coordinatesJson = '{}') {
   const byLocation = new Map<string, PostingCity[]>()
-  const mappings = JSON.parse(json.replace(/^\uFEFF/, '')) as Record<string, { cities: PostingCity[] }>
+  const mappings = JSON.parse(json.replace(/^\uFEFF/, '')) as Record<string, { cities: (PostingCity & {
+    popularityRank?: number; drivingDistanceKm?: number; drivingTimeMinutes?: number
+  })[] }>
   if (!mappings || typeof mappings !== 'object' || Array.isArray(mappings)) throw new Error('Invalid template city mappings.')
   for (const [location, entry] of Object.entries(mappings)) {
     const key = postingCityKey(location)
@@ -136,8 +138,14 @@ export function parsePostingCityCatalog(json: string, cityList: string, coordina
         !place.region.trim() || typeof place.countryCode !== 'string' || !/^[A-Z]{2}$/.test(place.countryCode)) {
         throw new Error('Invalid template city entry for ' + location + '.')
       }
-      return { city: place.city.trim(), region: place.region.trim(), countryCode: place.countryCode }
-    })
+      const rank = place.popularityRank
+      const { drivingDistanceKm, drivingTimeMinutes } = place
+      const drive = typeof drivingDistanceKm === 'number' && Number.isFinite(drivingDistanceKm) && drivingDistanceKm >= 0 &&
+        typeof drivingTimeMinutes === 'number' && Number.isFinite(drivingTimeMinutes) && drivingTimeMinutes >= 0
+        ? { distanceKm: drivingDistanceKm, minMinutes: drivingTimeMinutes, maxMinutes: drivingTimeMinutes } : undefined
+      return { rank: typeof rank === 'number' && Number.isSafeInteger(rank) && rank > 0 ? rank : Number.MAX_SAFE_INTEGER,
+        city: { city: place.city.trim(), region: place.region.trim(), countryCode: place.countryCode, ...(drive && { drive }) } }
+    }).sort((left, right) => left.rank - right.rank).map(({ city }) => city)
     byLocation.set(key, cities)
   }
   const groups = JSON.parse(cityList.replace(/^\uFEFF/, '')) as Record<string, unknown>

@@ -153,7 +153,7 @@ try {
     const bytes = new Uint8Array(await (await fetch(img.src)).arrayBuffer())
     return 'data:image/jpeg;base64,' + btoa(String.fromCharCode(...bytes))
   })))
-  const actualPhotos = (uploads, first) => uploads.filter(upload => upload.cities.includes('New Cumberland') === first).map(upload => upload.data)
+  const actualPhotos = (uploads, first) => uploads.filter(upload => upload.cities.includes('York') === first).map(upload => upload.data)
   await firstPreview.getByRole('img').first().waitFor()
   await secondPreview.getByRole('img').first().waitFor()
   const defaultFirst = await previewBytes(firstPreview)
@@ -168,8 +168,9 @@ try {
   await page.waitForFunction(() => globalThis.photoTest.uploads.length === 6)
   const defaults = await page.evaluate(() => globalThis.photoTest.uploads)
   const cityGroups = [...new Map(defaults.map(upload => [upload.cities.join(','), upload.cities])).values()]
-  assert.deepEqual(cityGroups.sort((a, b) => b[1].localeCompare(a[1])), [
-    ['Harrisburg', 'New Cumberland', 'Hershey'], ['Harrisburg', 'Carlisle', 'York'],
+  assert.deepEqual(cityGroups.sort((a, b) => b[3].localeCompare(a[3])), [
+    ['Harrisburg', 'Lancaster', 'Reading', 'York', 'Hershey'],
+    ['Harrisburg', 'Lancaster', 'Reading', 'Lebanon', 'Carlisle'],
   ])
   assert.deepEqual(actualPhotos(defaults, true), defaultFirst)
   assert.deepEqual(actualPhotos(defaults, false), defaultSecond)
@@ -245,7 +246,7 @@ try {
   await page.getByRole('button', { name: /Continue for Nora/ }).click()
   await page.waitForFunction(() => globalThis.photoTest.uploads.length === 24)
   assert.deepEqual(await page.evaluate(() => globalThis.photoTest.uploads.slice(22).map(upload => upload.cities)),
-    Array.from({ length: 2 }, () => ['Albany', 'Latham', 'Guilderland', 'Halfmoon', 'Rotterdam']))
+    Array.from({ length: 2 }, () => ['Albany', 'Troy', 'Schenectady', 'Halfmoon', 'Rotterdam']))
   await page.waitForFunction(async () => {
     const key = 'model-schedule-template-saves'
     const entries = (await chrome.storage.local.get(key))[key]?.entries ?? []

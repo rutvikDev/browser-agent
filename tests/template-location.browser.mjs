@@ -20,11 +20,13 @@ try {
   const page = await browser.newPage()
   const contentType = 'text/html; charset=utf-8'
   const proofread = '/account/create_your_post/proofread?cache_id=1'
-  const cityChoices = { 'New York': ['Poughkeepsie', 'Carmel Hamlet', 'Newburgh'], Connecticut: ['Danbury'] }
+  const cityChoices = { 'New York': ['Poughkeepsie', 'Carmel Hamlet', 'Newburgh', 'Beacon', 'Peekskill'], Connecticut: ['Danbury'] }
   const cities = [
     { city: 'Poughkeepsie', region: 'New York', countryCode: 'US' },
     { city: 'Carmel Hamlet', region: 'New York', countryCode: 'US' },
     { city: 'Danbury', region: 'Connecticut', countryCode: 'US' },
+    { city: 'Beacon', region: 'New York', countryCode: 'US' },
+    { city: 'Peekskill', region: 'New York', countryCode: 'US' },
   ]
   let submitted
   await page.route('https://skipthegames.com/**', async route => {
@@ -111,7 +113,7 @@ try {
 
   const postingCities = result.cities.filter(place => place.added).map(place => place.city)
   await assert.rejects(() => createTemplateProofread(result.tabId, result.copy.title, result.copy.titleCity, [postingCities[0], postingCities[0]]),
-    /between 1 and 5 distinct posting cities/)
+    /exactly 5 distinct posting cities/)
   await page.locator('#posting-cities').evaluate(el => el.insertAdjacentHTML('afterbegin', '<div id="extra-city">City:<strong>Newburgh</strong><a href="#">remove city</a></div>'))
   await assert.rejects(() => createTemplateProofread(result.tabId, result.copy.title, result.copy.titleCity, postingCities), /outside the verified selection/)
   await page.locator('#extra-city').evaluate(el => el.remove())

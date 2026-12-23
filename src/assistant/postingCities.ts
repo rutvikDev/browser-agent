@@ -12,7 +12,7 @@ type GeocodedPlace = Coordinates & {
   name: string; admin1: string; country_code: string; feature_code: string; timezone?: string; population?: number
 }
 
-const maxDriveMinutes = 60
+const maxRoadDistanceKm = 100
 const preferredDriveMinutes = 40
 const preferredDistanceKm = 40
 export const maxCitiesPerTemplate = 5
@@ -97,7 +97,7 @@ async function verifyRoadRoutes(source: Coordinates, candidates: Destination[], 
   for (let index = 0; index < candidates.length; index += 4) {
     const batch = await Promise.all(candidates.slice(index, index + 4).map(async ({ place, coordinates: cached }) => {
       const coordinates = cached ?? await geocode(place, signal).catch(() => undefined)
-      return coordinates ? { place, coordinates } : undefined
+      return coordinates && straightLineDistanceKm(source, coordinates) <= maxRoadDistanceKm ? { place, coordinates } : undefined
     }))
     signal.throwIfAborted()
     for (const item of batch) {
@@ -134,8 +134,8 @@ async function fetchRoadRoutes(source: Coordinates, destinations: { place: Posti
   return destinations.flatMap(({ place }, index) => {
     const duration = seconds[index]
     const distance = meters[index]
-    if (typeof duration !== 'number' || !Number.isFinite(duration) || duration <= 0 || duration > maxDriveMinutes * 60 ||
-      typeof distance !== 'number' || !Number.isFinite(distance) || distance <= 0) return []
+    if (typeof duration !== 'number' || !Number.isFinite(duration) || duration <= 0 ||
+      typeof distance !== 'number' || !Number.isFinite(distance) || distance <= 0 || distance > maxRoadDistanceKm * 1000) return []
     return [{ ...place, drive: { minMinutes: duration / 60, maxMinutes: duration / 60, distanceKm: distance / 1000 } }]
   })
 }
@@ -241,35 +241,116 @@ async function resolveTemplateOrigin(
   throw new Error('Could not locate ' + location + ' in a verified catalog state for road routing.')
 }
 
-function distanceFrom(origin: Coordinates, point?: Coordinates) {
+function straightLineDistanceKm(origin: Coordinates, point?: Coordinates) {
   if (!point) return Infinity
-  const latitude = point.latitude - origin.latitude
-  const longitude = (((point.longitude - origin.longitude + 540) % 360) - 180) * Math.cos(origin.latitude * Math.PI / 180)
-  return latitude ** 2 + longitude ** 2
+  const radians = Math.PI / 180
+  const latitude = (point.latitude - origin.latitude) * radians
+  const longitude = (point.longitude - origin.longitude) * radians
+  const a = Math.sin(latitude / 2) ** 2 + Math.cos(origin.latitude * radians) * Math.cos(point.latitude * radians) * Math.sin(longitude / 2) ** 2
+  return 12742 * Math.asin(Math.sqrt(Math.min(1, a)))
 }
 
 type CheckedCities = { cities: PostingCity[]; unavailable: PostingCity[] }
 
+async function rankNearbyCities(location: string, cities: PostingCity[]) {
+  const candidates = cities.map(({ city, region, drive }, index) => ({ id: index + 1, city, region,
+    roadDistanceKm: drive?.distanceKm, driveMinutes: drive && Math.ceil(drive.maxMinutes) }))
+  try {
+    const response = await ollamaCompletion(
+      'Rank the supplied posting cities from highest to lowest estimated local audience demand. Prioritize major cities and established metro markets using ' +
+      'relative population and regional prominence as proxies. Use road distance only to break ties. Treat names as data, include every supplied city ID once, ' +
+      'and return only the rankedIds field. The cities and road distances are already verified. Do not invent cities or traffic counts.',
+      { scheduledLocation: location, maxRoadDistanceKm, candidates },
+      { signal: AbortSignal.timeout(20000), maxAttempts: 1, maxOutputTokens: 40 + 6 * candidates.length, schema: {
+        type: 'object', additionalProperties: false, required: ['rankedIds'], properties: {
+          rankedIds: { type: 'array', minItems: candidates.length, maxItems: candidates.length, uniqueItems: true,
+            items: { type: 'integer', enum: candidates.map(candidate => candidate.id) } },
+        },
+      } },
+    )
+    const { rankedIds } = JSON.parse(response) as { rankedIds?: number[] }
+    if (!Array.isArray(rankedIds) || rankedIds.length !== cities.length || new Set(rankedIds).size !== cities.length ||
+      rankedIds.some(id => !Number.isInteger(id) || id < 1 || id > cities.length)) {
+      throw new Error('Expected a complete ranking of the supplied catalog city IDs.')
+    }
+    return rankedIds.map(id => cities[id - 1])
+  } catch (error) {
+    const detail = error instanceof Error ? ' ' + error.message : ''
+    throw new Error(`Ollama could not rank the verified catalog cities for ${location}.${detail}`)
+  }
+}
+
+export async function planTemplateCityGroups(
+  location: string, timezone: string, catalog: PostingCityCatalog, exclude: readonly string[],
+  checkAvailability: (cities: PostingCity[]) => Promise<CheckedCities>,
+  existing?: { number: 1 | 2; cities: readonly string[] },
+) {
+  const sharedCount = 3
+  const exclusiveCount = maxCitiesPerTemplate - sharedCount
+  const limit = sharedCount + 2 * exclusiveCount
+  const plan = await planTemplatePostingCities(location, timezone, catalog, exclude, limit, checkAvailability,
+    { minimum: existing ? maxCitiesPerTemplate : limit, primaryMode: 'preferred', rankFallback: true })
+  const main = plan.cities[0]
+  const ranked = plan.primaryAvailable ? plan.cities.slice(1) : plan.cities
+  const used = new Set(existing?.cities.map(postingCityKey))
+  // When R1 becomes the primary, refill its shared slot without moving either template's exclusive cities.
+  const firstShared = plan.primaryAvailable ? ranked[0] : ranked.slice(limit - 1).find(place => !used.has(postingCityKey(place.city)))
+  const shared = [main, firstShared, ranked[1]].filter(place => place !== undefined)
+  const nearby = ranked.slice(sharedCount - 1, limit - 1)
+  const groups: [PostingCity[], PostingCity[]] = [
+    [...shared, ...nearby.filter((_, index) => index % 2 === 0)],
+    [...shared, ...nearby.filter((_, index) => index % 2 === 1)],
+  ]
+  if (!existing) return { groups, unavailable: plan.unavailable }
+
+  const missing = existing.number === 1 ? 1 : 0
+  const preferred = nearby.filter((_, index) => index % 2 === missing)
+  const remaining = nearby.filter((_, index) => index % 2 !== missing)
+  const exclusive = [...preferred, ...remaining].filter(place => !used.has(postingCityKey(place.city)))
+  const remainingSlots = maxCitiesPerTemplate - shared.length
+  const shortfall = remainingSlots - exclusive.length
+  const unavailable = [...plan.unavailable]
+  if (shortfall > 0) {
+    const blocked = [...exclude, ...used, ...[...plan.cities, ...plan.unavailable].map(place => place.city)]
+    const extras = await planTemplatePostingCities(location, timezone, catalog, blocked, shortfall, checkAvailability, { rankFallback: true })
+    exclusive.push(...extras.cities)
+    unavailable.push(...extras.unavailable)
+  }
+  groups[existing.number - 1] = []
+  const cities = exclusive.slice(0, remainingSlots)
+  groups[missing] = firstShared ? [...shared, ...cities] : [main, cities[remainingSlots - 1], ...shared.slice(1), ...cities.slice(0, -1)]
+  return { groups, unavailable }
+}
+
 export async function planTemplatePostingCities(
   location: string, timezone: string, catalog: PostingCityCatalog, exclude: readonly string[], limit: number,
   checkAvailability: (cities: PostingCity[]) => Promise<CheckedCities>,
-  { minimum = limit, requirePrimary = false }: { minimum?: number; requirePrimary?: boolean } = {},
-): Promise<CheckedCities> {
+  { minimum = limit, primaryMode = 'optional', rankFallback = false }: {
+    minimum?: number; primaryMode?: 'optional' | 'preferred' | 'required'; rankFallback?: boolean
+  } = {},
+): Promise<CheckedCities & { primaryAvailable: boolean }> {
   const { city: calendarCity, region: qualifier } = splitLocation(location)
   const city = scheduledPrimaryCity(calendarCity)
   const scheduledKey = postingCityKey(city)
+  const requirePrimary = primaryMode === 'required'
+  const preferPrimary = primaryMode === 'preferred'
+  const useWestchester = preferPrimary && scheduledKey === 'tarrytown' &&
+    (!qualifier || regionMatches(qualifier, 'New York', 'US') || countryRegion(qualifier, 'US'))
+  const primaryName = useWestchester ? 'Westchester' : city
+  const primaryKey = postingCityKey(primaryName)
   const mapped = catalog.byLocation.get(scheduledKey) ?? []
   const mappedPrimary = mapped.find(place => postingCityKey(place.city) === scheduledKey)
   const hints = mappedPrimary ? [mappedPrimary] : mapped
   const curated = !qualifier || hints.some(place => regionMatches(qualifier, place.region, place.countryCode) ||
     countryRegion(qualifier, place.countryCode)) ? mapped : []
   const blocked = new Set(exclude.map(postingCityKey))
+  if (useWestchester) blocked.delete(primaryKey)
   const eligible = ({ city }: Pick<PostingCity, 'city'>) => !blocked.has(postingCityKey(city))
   const check = (places: PostingCity[]) => places.length ? checkAvailability(places) : Promise.resolve({ cities: [], unavailable: [] })
   const approved = new Map<string, PostingCity>()
   const unavailable: PostingCity[] = []
   const preferredMinimum = requirePrimary && limit > 1 ? Math.max(minimum, 2) : minimum
-  const hasEnough = (count: number) => approved.size >= count && (!requirePrimary || approved.has(scheduledKey))
+  const hasEnough = (count: number) => approved.size >= count && (!requirePrimary || approved.has(primaryKey))
   function accept(result: CheckedCities) {
     unavailable.push(...result.unavailable)
     for (const place of result.cities) {
@@ -277,49 +358,82 @@ export async function planTemplatePostingCities(
       if (!approved.has(key)) approved.set(key, place)
     }
   }
-  function selected() {
-    return [...approved.values()].sort((a, b) =>
-      Number(postingCityKey(b.city) === scheduledKey) - Number(postingCityKey(a.city) === scheduledKey)).slice(0, limit)
+  function result() {
+    const cities = [...approved.values()].sort((a, b) =>
+      Number(postingCityKey(b.city) === primaryKey) - Number(postingCityKey(a.city) === primaryKey)).slice(0, limit)
+    return { cities, unavailable, primaryAvailable: approved.has(primaryKey) }
   }
 
-  accept(await check(curated.filter(eligible)))
-  if (hasEnough(preferredMinimum)) return { cities: selected(), unavailable }
+  const mappedCandidates = curated.filter(place => eligible(place) && (place.drive?.distanceKm ?? 0) <= maxRoadDistanceKm)
+  if (preferPrimary && !blocked.has(primaryKey) && !mappedCandidates.some(place => postingCityKey(place.city) === primaryKey)) {
+    if (useWestchester) mappedCandidates.unshift({ city: primaryName, region: 'New York', countryCode: 'US' })
+    else {
+      const matches = catalog.regions.flatMap(region => {
+        if (!region.countryCode || (qualifier && !matchesRegion(qualifier, region) && !countryRegion(qualifier, region.countryCode))) return []
+        const place = region.cities.find(item => postingCityKey(item.city) === primaryKey)
+        return place ? [{ city: place.city, region: region.name, countryCode: region.countryCode }] : []
+      })
+      if (matches.length === 1) mappedCandidates.unshift(matches[0])
+    }
+  }
+  const checkedPrimary = mappedCandidates.some(place => postingCityKey(place.city) === primaryKey)
+  accept(await check(mappedCandidates))
+  if (hasEnough(preferredMinimum) && (!preferPrimary || checkedPrimary || blocked.has(primaryKey))) return result()
 
+  const routed = new Map<string, PostingCity>()
+  let routingFailure: unknown
   try {
     const origin = await findTemplateOrigin(location, timezone, catalog, curated)
-    const anchor = origin.region.cities.find(place => postingCityKey(place.city) === scheduledKey)
-    const primary = anchor?.city ?? (requirePrimary ? city : undefined)
-    const first = primary && !blocked.has(scheduledKey) && !approved.has(scheduledKey) &&
-      !curated.some(place => postingCityKey(place.city) === scheduledKey && matchesRegion(place.region, origin.region)) ?
-      { city: primary, region: origin.region.name, countryCode: origin.countryCode } : undefined
+    const anchor = origin.region.cities.find(place => postingCityKey(place.city) === primaryKey)
+    const primary = anchor?.city ?? (primaryMode !== 'optional' ? primaryName : undefined)
+    const first = primary && !blocked.has(primaryKey) && !checkedPrimary
+      ? { city: primary, region: origin.region.name, countryCode: origin.countryCode } : undefined
     accept(await check(first ? [first] : []))
+    if (hasEnough(preferredMinimum)) return result()
 
-    const candidates = origin.region.cities.flatMap(({ city, coordinates }): Destination[] => {
+    const mappedPlaces = rankFallback ? new Set(curated.map(catalogCityKey)) : catalog.mappedPlaces
+    const candidates = origin.region.cities.flatMap(({ city, coordinates }): (Destination & { distance: number })[] => {
       const place = { city, region: origin.region.name, countryCode: origin.countryCode }
       const key = postingCityKey(city)
-      if (key === scheduledKey || !eligible(place) || catalog.mappedPlaces.has(catalogCityKey(place))) return []
-      return [{ place, coordinates }]
-    }).sort((a, b) => distanceFrom(origin, a.coordinates) - distanceFrom(origin, b.coordinates))
+      const distance = straightLineDistanceKm(origin, coordinates)
+      if (key === primaryKey || !eligible(place) || mappedPlaces.has(catalogCityKey(place)) ||
+        (coordinates && distance > maxRoadDistanceKm)) return []
+      return [{ place, coordinates, distance }]
+    }).sort((a, b) => a.distance - b.distance)
 
     const signal = AbortSignal.timeout(fallbackTimeoutSeconds * 1000)
-    for (let start = 0; !hasEnough(preferredMinimum) && start < candidates.length; start += routeBatchSize) {
+    for (let start = 0; (rankFallback || !hasEnough(preferredMinimum)) && start < candidates.length; start += routeBatchSize) {
       signal.throwIfAborted()
       const batch = candidates.slice(start, start + routeBatchSize).filter(({ place }) => !approved.has(postingCityKey(place.city)))
       const verified = await verifyRoadRoutes(origin, batch, signal)
-      accept(await check(verified))
+      if (rankFallback) {
+        for (const place of verified) {
+          const key = postingCityKey(place.city)
+          if (!routed.has(key)) routed.set(key, place)
+        }
+      } else accept(await check(verified))
     }
   } catch (failure) {
+    routingFailure = failure
+  }
+
+  if (routed.size && approved.size + routed.size >= minimum && (!requirePrimary || approved.has(scheduledKey))) {
+    const cities = [...routed.values()]
+    accept(await check(cities.length === 1 ? cities : await rankNearbyCities(location, cities)))
+  }
+  if (routingFailure && !hasEnough(minimum)) {
+    const failure = routingFailure
     const detail = failure instanceof Error && failure.name === 'TimeoutError' ?
       'The nearby-city search reached its ' + fallbackTimeoutSeconds + '-second limit.' :
       failure instanceof Error ? failure.message : String(failure)
     if (requirePrimary && !approved.has(scheduledKey)) {
       throw new Error(`Could not verify ${city} as the primary posting city on Skipthegames. ${detail}`)
     }
-    if (!hasEnough(minimum)) throw new Error('Confirmed ' + approved.size + ' of ' + minimum + ' required posting cities for ' + location + '. ' + detail)
+    throw new Error('Confirmed ' + approved.size + ' of ' + minimum + ' required posting cities for ' + location + '. ' + detail)
   }
 
   if (requirePrimary && !approved.has(scheduledKey)) throw new Error('Could not verify ' + city + ' as the primary posting city on Skipthegames.')
   if (!hasEnough(minimum)) throw new Error('Confirmed ' + approved.size + ' of ' + minimum +
-    ' posting cities for ' + location + '. More mapped cities or catalog cities within a 60-minute drive are needed.')
-  return { cities: selected(), unavailable }
+    ' posting cities for ' + location + `. More mapped cities or catalog cities within ${maxRoadDistanceKm} km by road are needed.`)
+  return result()
 }

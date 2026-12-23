@@ -219,7 +219,7 @@ function App() {
       </main>
       <footer className="release-footer">
         {releaseVersion && <span className="release-version">Version {releaseVersion}</span>}
-        <time dateTime="2026-12-21">21 Dec 2026</time>
+        <time dateTime="2026-12-23">23 Dec 2026</time>
       </footer>
     </div>
     {toast && <div className={`toast ${toast.error ? 'error' : ''}`} role={toast.error ? 'alert' : 'status'}>{toast.message}<button className="icon-button" onClick={() => setToast(undefined)} aria-label="Dismiss message"><X size={17} /></button></div>}

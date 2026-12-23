@@ -1,14 +1,14 @@
-# Smart Browser Assistant — Release Notes (`v1.0.0`)
+# Smart Browser Assistant — Release Notes (`v2.0.0`)
 
 **Product:** Smart Browser Assistant (Chrome Extension)  
-**Version:** `1.0.0`  
-**Release Date:** December 17, 2026
+**Version:** `2.0.0`  
+**Release Date:** December 23, 2026
 
 ---
 
 ## Overview
 
-Smart Browser Assistant `1.0.0` delivers automated **Templates & Scheduling** and **Utopia Guide** publishing workflows for managing daily model schedules, template creation, bulk post scheduling, and forum reply drafting.
+Smart Browser Assistant `2.0.0` delivers automated **Templates & Scheduling** and **Utopia Guide** publishing workflows for managing daily model schedules, template creation, bulk post scheduling, and forum reply drafting.
 
 ---
 
@@ -21,7 +21,9 @@ The default workspace brings together daily schedule syncing, automated template
 - **Model Schedule Sync & Template Preparation**
   - Connects to a configurable schedule API (with customizable URL, timezone defaulting to `America/New_York`, and optional Bearer token authentication) and checks automatically every day at `06:00` in the configured timezone.
   - Prepares Skipthegames templates from reference posts by rewriting ad copy while preserving exact rates, durations, contact details, links, and booking instructions, and cycling through 13 title styles.
-  - Includes the scheduled city on both templates and splits verified nearby cities between them, with up to five cities per template. A new template skips nearby cities already used by its saved counterpart. The extension uses the location mapping first, validates cities against the posting picker, and searches the resolved state within a 60-minute drive when more coverage is needed.
+  - Uses five verified cities per template. Both templates share the scheduled city and the two highest-ranked nearby cities. Template 1 gets nearby ranks 3 and 5, while Template 2 gets ranks 4 and 6. For a saved counterpart, the extension fills any overlapping exclusive slots with the next verified unused cities.
+  - Uses a 100 km road-distance limit for nearby locations. When the mapping needs more cities, Ollama ranks catalog candidates by estimated market popularity before the extension checks the posting picker and applies the same template split.
+  - Tries Westchester, New York first for Tarrytown. If the preferred posting city is unavailable, both templates promote the highest-ranked verified nearby city to the first slot and fill its vacated shared slot from the next available city. The split cities keep their original assignments.
   - Selects sequential numbered model photos from a linked local folder while automatically excluding private ID and verification files.
 
 - **Bulk Post Scheduler**
