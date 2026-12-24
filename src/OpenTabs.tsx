@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { Heading } from './components'
+import { isTrystUrl } from './tryst'
 
 declare const __TAB_READER_INSTALLER__: string
 
 const connector = 'com.smartbrowser.open_tabs'
 const connectorPermission: chrome.permissions.Permissions = { permissions: ['nativeMessaging'] }
 const resumeScanKey = 'tryst.resumeScan'
-const trystDomain = 'tryst.link'
 
 type BrowserWindow = { browser?: string; profile?: boolean; titles: string[] }
 type ScanError = 'access' | 'reload' | 'setup' | 'unavailable'
@@ -26,20 +26,10 @@ function isTabList(windows: unknown): windows is string[][] {
     Array.isArray(window) && window.every(title => typeof title === 'string'))
 }
 
-function isTrystAddress(address?: string) {
-  if (!address) return false
-  try {
-    const { protocol, hostname } = new URL(address)
-    const host = hostname.replace(/\.+$/, '')
-    return (protocol === 'https:' || protocol === 'http:') &&
-      (host === trystDomain || host.endsWith(`.${trystDomain}`))
-  } catch {
-    return false
-  }
-}
-
 export function OpenTabs() {
   const [windows, setWindows] = useState<BrowserWindow[]>()
+  const [scannedTabIds, setScannedTabIds] = useState<number[]>([])
+  const [redirecting, setRedirecting] = useState(false)
   const [scanning, setScanning] = useState(false)
   const [error, setError] = useState<ScanError>()
   const [scanDetails, setScanDetails] = useState('')
@@ -50,6 +40,7 @@ export function OpenTabs() {
   const scan = useCallback(async (resuming = false) => {
     setScanning(true)
     setWindows(undefined)
+    setScannedTabIds([])
     setError(undefined)
     setScanDetails('')
     try {
@@ -99,8 +90,15 @@ export function OpenTabs() {
         return { titles, browser: typeof browser === 'string' ? browser : undefined, profile: profiles[index] === true }
       })
       const backgroundWindows = new Map<number, BrowserWindow>()
+      const redirectTabIds: number[] = []
+      const seenRedirectIds = new Set<number>()
       for (const tab of chromeTabs) {
-        if (tab.active || tab.incognito || !isTrystAddress(tab.url)) continue
+        if (tab.incognito || !isTrystUrl(tab.url)) continue
+        if (tab.id !== undefined && !seenRedirectIds.has(tab.id)) {
+          seenRedirectIds.add(tab.id)
+          redirectTabIds.push(tab.id)
+        }
+        if (tab.active) continue
         const title = tab.title?.trim() || 'Untitled tab'
         const listed = dashboardTitles.indexOf(title)
         if (listed !== -1) {
@@ -112,6 +110,7 @@ export function OpenTabs() {
         backgroundWindows.set(tab.windowId, window)
       }
       setWindows([...matches, ...backgroundWindows.values()])
+      setScannedTabIds(redirectTabIds)
     } catch (failure) {
       const details = failure instanceof Error ? failure.message : typeof failure === 'string' ? failure : ''
       const needsSetup = /(?:native messaging host (?:not found|is forbidden)|failed to start native messaging host|native host has exited)/i.test(details)
@@ -122,6 +121,20 @@ export function OpenTabs() {
       setScanning(false)
     }
   }, [])
+
+  const runRedirect = useCallback(async () => {
+    if (redirecting || scanning || scannedTabIds.length === 0) return
+    setRedirecting(true)
+    try {
+      await chrome.runtime.sendMessage({
+        channel: 'tryst',
+        action: 'redirect-tabs',
+        tabIds: scannedTabIds,
+      })
+    } finally {
+      setRedirecting(false)
+    }
+  }, [redirecting, scanning, scannedTabIds])
 
   useEffect(() => {
     if (sessionStorage.getItem(resumeScanKey) === null) return
@@ -161,6 +174,12 @@ export function OpenTabs() {
         <div className="panel-head"><h2>{browser ? `${browser} ${profile ? 'profile' : 'window'}` : 'Window'} {index + 1}</h2></div>
         <ul>{titles.map((title, position) => <li key={position} className="record">{title}</li>)}</ul>
       </section>)}
+    </div>}
+    {windows && tabCount > 0 && !error && <div className="manual-run-panel">
+      <button type="button" className="button primary" onClick={() => void runRedirect()}
+        disabled={redirecting || scanning || scannedTabIds.length === 0}>
+        Run
+      </button>
     </div>}
   </div>
 }

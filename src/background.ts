@@ -12,6 +12,7 @@ import { registerTemplateDailySchedule } from './assistant/templateDailySchedule
 import { suggestMessage } from './assistant/suggestions'
 import { generateConversationTitle } from './assistant/conversationTitles'
 import { readWebsite } from './assistant/websiteQuestion'
+import { isTrystDashboardUrl, isTrystUrl, trystDashboardUrl } from './tryst'
 
 chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' })
 
@@ -21,6 +22,68 @@ chrome.action.onClicked.addListener(() => {
 registerModelScheduleAlarm()
 registerUtopiaSchedule()
 registerTemplateDailySchedule()
+
+const trystRedirectsInFlight = new Set<number>()
+
+type TrystRedirectOutcome = 'redirected' | 'already-dashboard' | 'skipped' | 'failed'
+export type TrystRedirectSummary = {
+  matched: number
+  redirected: number
+  alreadyDashboard: number
+  skipped: number
+  failed: number
+}
+
+async function redirectTrystTabToDashboard(
+  tabId: number,
+  currentUrl: string,
+): Promise<TrystRedirectOutcome> {
+  if (isTrystDashboardUrl(currentUrl)) return 'already-dashboard'
+  if (!isTrystUrl(currentUrl) || trystRedirectsInFlight.has(tabId)) return 'skipped'
+  trystRedirectsInFlight.add(tabId)
+  try {
+    await chrome.tabs.update(tabId, { url: trystDashboardUrl })
+    return 'redirected'
+  } catch (error) {
+    console.warn('Could not redirect Tryst tab', tabId, error)
+    return 'failed'
+  } finally {
+    trystRedirectsInFlight.delete(tabId)
+  }
+}
+
+async function redirectAllTrystTabs(tabIds?: unknown): Promise<TrystRedirectSummary> {
+  const summary: TrystRedirectSummary = { matched: 0, redirected: 0, alreadyDashboard: 0, skipped: 0, failed: 0 }
+  const allowedIds = Array.isArray(tabIds)
+    ? new Set(tabIds.filter((id): id is number => typeof id === 'number' && Number.isInteger(id)))
+    : undefined
+  const tabs = await chrome.tabs.query({ windowType: 'normal' })
+  const seen = new Set<number>()
+  for (const tab of tabs) {
+    if (tab.id === undefined || tab.incognito || seen.has(tab.id) || !isTrystUrl(tab.url)) continue
+    if (allowedIds && !allowedIds.has(tab.id)) continue
+    seen.add(tab.id)
+    summary.matched++
+    const outcome = await redirectTrystTabToDashboard(tab.id, tab.url!)
+    if (outcome === 'redirected') summary.redirected++
+    else if (outcome === 'already-dashboard') summary.alreadyDashboard++
+    else if (outcome === 'failed') summary.failed++
+    else summary.skipped++
+  }
+  if (allowedIds) {
+    for (const id of allowedIds) {
+      if (!seen.has(id)) {
+        summary.matched++
+        summary.skipped++
+      }
+    }
+  }
+  return summary
+}
+
+chrome.tabs.onRemoved.addListener(tabId => {
+  trystRedirectsInFlight.delete(tabId)
+})
 let state: ChatState
 let initializing: Promise<void> | undefined
 let active: AbortController | undefined
@@ -713,6 +776,13 @@ async function handle(request: ChatCommand) {
 }
 
 chrome.runtime.onMessage.addListener((request, sender, respond) => {
+  if (request?.channel === 'tryst' && request?.action === 'redirect-tabs' && isChatSurface(sender)) {
+    redirectAllTrystTabs(request.tabIds).then(
+      summary => respond({ ok: true, summary }),
+      error => respond({ ok: false, error: errorMessage(error) }),
+    )
+    return true
+  }
   if (request?.channel === 'reset-storage' && isChatSurface(sender)) {
     void (async () => {
       active?.abort()
